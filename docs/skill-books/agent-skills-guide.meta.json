@@ -1,0 +1,6 @@
+{
+  "name": "Addy Osmani의 Agent Skills",
+  "useCase": "기능 개발 단계별 Skill 선택",
+  "description": "새 기능을 만들면서 지금 어떤 일을 에이전트에 맡기고 무엇을 확인할지 정할 때 쓰세요. 회의실 예약 기능의 요구사항을 정하고, 작은 작업으로 나누고, 배포 여부를 판단하는 예제로 26개 Skill의 쓰임을 살펴볼 수 있습니다.",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

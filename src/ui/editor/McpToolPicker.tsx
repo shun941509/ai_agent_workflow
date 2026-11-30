@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {McpPin} from '../../domain/mcp-scope';
 import {api} from '../client';
 
-interface Detail {asset:{name:string};payload:{tools?:string[];readOnlyTools?:string[]}}
+interface Detail {asset:{name:string};payload:{builtin?:'library';tools?:string[];readOnlyTools?:string[]}}
 interface Option {id:string;label:string}
 export default function McpToolPicker({pins,ceiling,chosen,allowMultiple,onChoose}:{
   pins:McpPin[];ceiling?:string[];chosen:string[];allowMultiple:boolean;onChoose:(id:string)=>void;
@@ -20,7 +20,7 @@ export default function McpToolPicker({pins,ceiling,chosen,allowMultiple,onChoos
     Promise.allSettled(unique.map(async pin=>{
       const detail=await api<Detail>('asset.read',{id:pin.assetId,version:pin.version},request.signal);
       return (detail.payload.tools??[]).map(tool=>({id:'mcp.'+pin.assetId+'.'+tool,
-        label:detail.asset.name+' · '+pin.version+'판 · '+tool+(detail.payload.readOnlyTools?.includes(tool)?' (조회)':' (승인 필요)')}));
+        label:detail.asset.name+' · '+pin.version+'판 · '+tool+(detail.payload.builtin==='library'&&detail.payload.readOnlyTools?.includes(tool)?' (조회)':' (승인 필요)')}));
     })).then(results=>{
       if(request.signal.aborted)return;
       const options=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);

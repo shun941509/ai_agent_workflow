@@ -8,7 +8,7 @@ import {charge,type User} from './auth';
 import {toolScopeOwner} from './guest-work';
 import {all,digest,key,now,one,set,tx} from './db';
 import {model} from './model';
-import {pins} from './assets';
+import {pins,type Payload} from './assets';
 import {bindRunAssets} from './run-assets';
 import type {McpPin} from '../domain/mcp-scope';
 import {project,getVersion,owned,canProject,canReadProjectEdition,runnable,stripGraphGrants,type Project} from './projects';
@@ -358,9 +358,23 @@ async function execute(id:string,lease:string){
      const details=x.details?restoredPrivacy.value(Object.values(JSON.parse(x.details))):[];
      return [{role:'user' as const,content:details.length?question+'\n'+JSON.stringify(details):question},{role:'assistant' as const,content:x.output}];
    });
- const readOnly=(name:string,pin?:McpPin)=>{const ext=assets.connector(name,pin);return name==='reservations.list'||name==='knowledge.search'||Boolean(ext?.payload.readOnlyTools?.includes(ext.tool));};
+ const inSandbox=c.scope.startsWith('test:');
+ function externalMcpTarget(payload:Payload){
+   const test=inSandbox&&(c.mode!=='test'||Boolean(payload.testUrl));
+   const url=test?payload.testUrl:payload.url;
+   requireThat(url,409,'격리 시험 환경이 없는 연결입니다.');
+   return {url,test};
+ }
+ const readOnly=(name:string,pin?:McpPin)=>{
+   const connection=assets.connector(name,pin);
+   return name==='reservations.list'||name==='knowledge.search'||(connection?.payload.builtin==='library'&&connection.tool==='reservations.list');
+ };
  const definitions=new Map<string,ReturnType<typeof externalDefinitions>>();
  const services:EngineServices={knowledge,sourceIndex:publishedSourceIndex,
+   externalMcpUrl:(name,pin)=>{
+     const connection=assets.connector(name,pin);
+     return connection&&connection.payload.builtin!=='library' ? externalMcpTarget(connection.payload).url : undefined;
+   },
    toolDefinition:async(name,pin)=>{
      authorizeDispatch();
      const ext=assets.connector(name,pin);
@@ -368,7 +382,7 @@ async function execute(id:string,lease:string){
      if(ext.payload.builtin==='library')return {description:'예약 목록 조회',parameters:{type:'object',properties:{},additionalProperties:false}};
      const edition=JSON.stringify(pin);
      let pending=definitions.get(edition);
-     if(!pending){pending=externalDefinitions(ext.payload,c.scope.startsWith('test:'));definitions.set(edition,pending);}
+     if(!pending){pending=externalDefinitions(ext.payload,externalMcpTarget(ext.payload).test);definitions.set(edition,pending);}
      const definition=(await pending).get(ext.tool);
      requireThat(definition,422,'연결한 MCP 서버에서 도구의 인자 정의를 찾을 수 없습니다.');
      return definition;
@@ -386,13 +400,13 @@ async function execute(id:string,lease:string){
     if(connection?.payload.builtin==='library')
       requireThat(connection.tool==='reservations.list',403,'이 도서관 연결은 예약 조회만 지원합니다.');
     const ext=connection?.payload.builtin==='library'?undefined:connection;
-    const inSandbox=c.scope.startsWith('test:');
-    if(ext)requireThat(!inSandbox||ext.payload.testUrl,409,'격리 시험 환경이 없는 연결입니다.');
+    const target=ext?externalMcpTarget(ext.payload):undefined;
     const libraryOwner=toolScopeOwner(user.id,c.scope);
-    const call=(opId:string)=>ext?externalMcp(ext.payload,ext.tool,args,inSandbox):library(connection?.tool??name,args,libraryOwner,c.scope,opId,action.approved);
+    const call=(opId:string)=>ext&&target?externalMcp(ext.payload,ext.tool,args,target.test):library(connection?.tool??name,args,libraryOwner,c.scope,opId,action.approved);
     if(!ext&&inSandbox){const fixture=one<{data:string}>('SELECT data FROM run_fixtures WHERE conversation=?',c.id);await library('studio.seed',{reservations:fixture?JSON.parse(fixture.data).reservations||[]:[]},libraryOwner,c.scope);authorizeDispatch();}
     if(readOnly(name,action.connector))return call(action.operationId);
     requireThat(action.approved,403,'이 행동에 대한 실행자의 승인이 필요합니다.');
+    requireThat(!target||action.externalMcpUrl===target.url,403,'승인한 MCP 서버 주소와 일치하지 않습니다.');
     const argsText=canonical(args);
     let dispatchId=action.operationId;
     let old=one<Operation>('SELECT * FROM operations WHERE id=?',dispatchId);

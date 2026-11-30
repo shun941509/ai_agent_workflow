@@ -1,0 +1,601 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How Workflow Studio answers a question",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-question-to-answer-20261129-025703/question-to-answer.html",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/shun941509/ai_agent_workflow.git",
+      "revision": "81964598803c880708635905cecec4d71573a6de"
+    },
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "person",
+      "label": "Run owner"
+    },
+    {
+      "id": "browser",
+      "label": "Browser · RunPanel"
+    },
+    {
+      "id": "api",
+      "label": "Studio API server"
+    },
+    {
+      "id": "worker",
+      "label": "Execution worker"
+    }
+  ],
+  "mainPath": [
+    "ask",
+    "start",
+    "enqueue",
+    "claim",
+    "execute",
+    "persist",
+    "read",
+    "answer"
+  ],
+  "nodes": [
+    {
+      "id": "ask",
+      "lane": "person",
+      "col": 0,
+      "type": "external",
+      "label": "Submit a question",
+      "sublabel": "질문 실행",
+      "sources": [
+        {
+          "path": "docs/DEVELOPER_GUIDE.ko.md",
+          "line": 30,
+          "end_line": 32
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 840,
+          "end_line": 845
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 863,
+          "end_line": 865
+        }
+      ],
+      "icon": "person",
+      "explanation": "In the editor, 시험 실행 opens the results tab. Type the question and select 질문 실행 to submit it."
+    },
+    {
+      "id": "start",
+      "lane": "browser",
+      "col": 0,
+      "type": "frontend",
+      "label": "Send run.start",
+      "sublabel": "Question + request key",
+      "sources": [
+        {
+          "path": "src/ui/client.ts",
+          "line": 7,
+          "end_line": 13
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 589,
+          "end_line": 605
+        },
+        {
+          "path": "src/app/api/studio/route.ts",
+          "line": 29,
+          "end_line": 43
+        }
+      ],
+      "explanation": "RunPanel sends a JSON action and data to /api/studio. The request carries the question, request key and conversation or design selection. The Studio API checks the session."
+    },
+    {
+      "id": "enqueue",
+      "lane": "api",
+      "col": 0,
+      "type": "database",
+      "label": "Queue the question",
+      "sublabel": "studio.sqlite · runs",
+      "sources": [
+        {
+          "path": "docs/DEVELOPER_GUIDE.ko.md",
+          "line": 32,
+          "end_line": 37
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 232,
+          "end_line": 253
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 275,
+          "end_line": 286
+        }
+      ],
+      "explanation": "A new conversation stores its selected graph in conversations. A later question in that conversation uses the pinned graph. In the same SQLite transaction the server stores the question and request key as a queued row in runs and returns that run. A repeat of the same request by the same owner returns the existing run. Conflicting reuse of its key returns HTTP 409.",
+      "tag": "New chat saves its graph"
+    },
+    {
+      "id": "poll",
+      "lane": "browser",
+      "col": 1,
+      "type": "frontend",
+      "label": "Poll run.get",
+      "sublabel": "Read by run ID",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 343,
+          "end_line": 352
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 449,
+          "end_line": 462
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 600,
+          "end_line": 611
+        }
+      ],
+      "explanation": "Polling starts with the run ID returned by run.start. It can observe queued or running before any answer exists and also refreshes the selected waiting run."
+    },
+    {
+      "id": "claim",
+      "lane": "worker",
+      "col": 0,
+      "type": "messagebus",
+      "label": "Claim queued run",
+      "sublabel": "Set running + lease",
+      "sources": [
+        {
+          "path": "src/server/worker.ts",
+          "line": 7,
+          "end_line": 11
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 429,
+          "end_line": 441
+        }
+      ],
+      "explanation": "workOne takes a queued run in a transaction, assigns a lease and executes it. A worker can also reclaim a running run after its lease expires."
+    },
+    {
+      "id": "execute",
+      "lane": "worker",
+      "col": 1,
+      "type": "backend",
+      "label": "Execute graph",
+      "sublabel": "Checkpoint block progress",
+      "sources": [
+        {
+          "path": "src/engine/index.ts",
+          "line": 280,
+          "end_line": 301
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 376,
+          "end_line": 378
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 419,
+          "end_line": 425
+        }
+      ],
+      "explanation": "The engine evaluates the conversation’s graph. It saves progress under the worker lease. A configured manual, model-backed run can check the agent’s scope before its first block. A fully out-of-scope request completes with scope guidance. For a mixed request, execution uses the in-scope input."
+    },
+    {
+      "id": "persist",
+      "lane": "worker",
+      "col": 2,
+      "type": "database",
+      "label": "Save run outcome",
+      "sublabel": "Output, prompt or error",
+      "sources": [
+        {
+          "path": "src/server/runs.ts",
+          "line": 419,
+          "end_line": 426
+        },
+        {
+          "path": "src/engine/index.ts",
+          "line": 289,
+          "end_line": 301
+        }
+      ],
+      "explanation": "The worker writes the engine status, output, checkpoint, optional prompt and error into runs and clears the lease. If execution suspends, the saved prompt tells the screen what input the run needs."
+    },
+    {
+      "id": "read",
+      "lane": "api",
+      "col": 2,
+      "type": "database",
+      "label": "Read stored run",
+      "sublabel": "Return state and output",
+      "sources": [
+        {
+          "path": "src/app/api/studio/route.ts",
+          "line": 92,
+          "end_line": 99
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 125,
+          "end_line": 151
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 78,
+          "end_line": 78
+        }
+      ],
+      "explanation": "For each run.get, the server checks the caller and builds its response from the stored run and checkpoint. A completed response carries the output. A waiting response carries the pending prompts. A failed response can include an error."
+    },
+    {
+      "id": "answer",
+      "lane": "browser",
+      "col": 2,
+      "type": "frontend",
+      "label": "Show run result",
+      "sublabel": "Display answer or error",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 803,
+          "end_line": 814
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 822,
+          "end_line": 825
+        }
+      ],
+      "icon": "success",
+      "explanation": "RunPanel shows the saved status, formats the answer text and displays any error. For a completed question, this is where its answer appears. A tool receipt can be unresolved independently of the run state."
+    },
+    {
+      "id": "prompt",
+      "lane": "browser",
+      "col": 3,
+      "type": "frontend",
+      "label": "Show reply form",
+      "sublabel": "Choose form by prompt.kind",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 816,
+          "end_line": 820
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 163,
+          "end_line": 181
+        },
+        {
+          "path": "docs/DEVELOPER_GUIDE.ko.md",
+          "line": 34,
+          "end_line": 35
+        }
+      ],
+      "explanation": "RunPanel presents the matching question, tool approval, selection, human review, event reply or file attachment. The worker has already saved the waiting state."
+    },
+    {
+      "id": "decide",
+      "lane": "person",
+      "col": 3,
+      "type": "external",
+      "label": "Review the prompt",
+      "sublabel": "Approve, decline or reply",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 163,
+          "end_line": 181
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 290,
+          "end_line": 304
+        },
+        {
+          "path": "src/engine/operations.ts",
+          "line": 446,
+          "end_line": 463
+        }
+      ],
+      "icon": "decision",
+      "explanation": "The signed-in run owner can respond. For an untimed human review, the decision is open until someone responds or stops the run. The guide specifies no escalation owner."
+    },
+    {
+      "id": "reply",
+      "lane": "browser",
+      "col": 4,
+      "type": "frontend",
+      "label": "Send run.reply",
+      "sublabel": "Run ID + wait ID",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 535,
+          "end_line": 544
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 816,
+          "end_line": 820
+        }
+      ],
+      "explanation": "RunPanel sends the value or approval decision with the identifiers for the exact run and wait. A conflicting reply causes the browser to reload the run."
+    },
+    {
+      "id": "requeue",
+      "lane": "api",
+      "col": 4,
+      "type": "database",
+      "label": "Store reply",
+      "sublabel": "Requeue the same run",
+      "sources": [
+        {
+          "path": "src/server/runs.ts",
+          "line": 290,
+          "end_line": 304
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 309,
+          "end_line": 315
+        }
+      ],
+      "explanation": "The API validates the prompt and the response, persists the reply, clears the displayed prompt and changes this run back to queued."
+    },
+    {
+      "id": "resume",
+      "lane": "worker",
+      "col": 4,
+      "type": "backend",
+      "label": "Reclaim the run",
+      "sublabel": "Load checkpoint + reply",
+      "sources": [
+        {
+          "path": "src/server/runs.ts",
+          "line": 419,
+          "end_line": 425
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 429,
+          "end_line": 441
+        }
+      ],
+      "explanation": "The worker takes a new lease and passes the saved checkpoint and unconsumed reply into executeGraph. Later blocks may complete, wait again, stop or fail."
+    },
+    {
+      "id": "open",
+      "lane": "person",
+      "col": 4,
+      "type": "security",
+      "label": "Decision pending",
+      "sublabel": "Untimed review unanswered",
+      "sources": [
+        {
+          "path": "src/engine/session.ts",
+          "line": 113,
+          "end_line": 131
+        },
+        {
+          "path": "src/engine/operations.ts",
+          "line": 446,
+          "end_line": 463
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 288,
+          "end_line": 289
+        }
+      ],
+      "icon": "waiting",
+      "explanation": "Open branch while the run owner has made no decision and the run has not been stopped. The guide names no escalation owner. Waits with a configured deadline can wake separately."
+    },
+    {
+      "id": "receipt",
+      "lane": "person",
+      "col": 2,
+      "type": "security",
+      "icon": "waiting",
+      "label": "Recheck tool receipt",
+      "sublabel": "Tool outcome unresolved",
+      "explanation": "If an operation is marked unknown, the run owner can select 원래 요청의 처리 결과 다시 확인. The server attempts to reconcile the original operation and returns a refreshed run. The receipt may still be unknown.",
+      "sources": [
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 107,
+          "end_line": 111
+        },
+        {
+          "path": "src/ui/RunPanel.tsx",
+          "line": 824,
+          "end_line": 825
+        },
+        {
+          "path": "src/server/runs.ts",
+          "line": 324,
+          "end_line": 332
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "ask-start",
+      "from": "ask",
+      "to": "start",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "start-enqueue",
+      "from": "start",
+      "to": "enqueue",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enqueue-claim",
+      "from": "enqueue",
+      "to": "claim",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "claim-execute",
+      "from": "claim",
+      "to": "execute",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "execute-persist",
+      "from": "execute",
+      "to": "persist",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "persist-read",
+      "from": "persist",
+      "to": "read",
+      "label": "saved row",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read-answer",
+      "from": "read",
+      "to": "answer",
+      "label": "state + output",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enqueue-poll",
+      "from": "enqueue",
+      "to": "poll",
+      "label": "run ID",
+      "role": "async",
+      "variant": "dashed"
+    },
+    {
+      "id": "poll-read",
+      "from": "poll",
+      "to": "read",
+      "label": "run.get",
+      "role": "async",
+      "variant": "dashed"
+    },
+    {
+      "id": "read-prompt",
+      "from": "read",
+      "to": "prompt",
+      "label": "waiting",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "prompt-decide",
+      "from": "prompt",
+      "to": "decide",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "decide-reply",
+      "from": "decide",
+      "to": "reply",
+      "label": "respond",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "decide-open",
+      "from": "decide",
+      "to": "open",
+      "label": "no reply",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "reply-requeue",
+      "from": "reply",
+      "to": "requeue",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "requeue-resume",
+      "from": "requeue",
+      "to": "resume",
+      "label": "queued",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "resume-execute",
+      "from": "resume",
+      "to": "execute",
+      "label": "resume",
+      "role": "return",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "route": "bottom-channel"
+    },
+    {
+      "id": "unknown-receipt",
+      "from": "answer",
+      "to": "receipt",
+      "role": "branch",
+      "variant": "dashed",
+      "label": "receipt unknown"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Which graph runs?",
+      "items": [
+        "A new test conversation uses the current draft or a saved version. A new live conversation uses the published version.",
+        "Follow-up questions keep the graph saved when their conversation began."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "What happens while waiting?",
+      "items": [
+        "A prompt can ask for input, tool approval, a selection, human review, an event reply or a file.",
+        "An unanswered, untimed review stays open unless stopped. The guide names no escalation owner. A configured deadline can wake the worker."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "What if something goes wrong?",
+      "items": [
+        "Reusing a request key with changed input returns HTTP 409. An identical submission returns the existing run.",
+        "A failed or stopped run offers 같은 입력으로 새 실행. This starts a new run with the original input and design.",
+        "If a tool outcome is unknown, the owner can recheck its receipt. Until confirmed, the outcome remains unresolved."
+      ]
+    }
+  ]
+}

@@ -3,9 +3,10 @@ export interface ResourcePayload {
   content:string; files?:ResourceFile[]; requiresScripts?:boolean;
   builtin?:'library'; url?:string; testUrl?:string; credentialEnv?:string; tools?:string[]; readOnlyTools?:string[];
 }
+export interface ResourceMcpCheck {tools:string[]; confirmation:string}
 
 export interface ConflictDraft {
-  id:string; baseVersion:number; name:string; payload:ResourcePayload; toolsText:string; readOnlyText:string;
+  id:string; baseVersion:number; name:string; payload:ResourcePayload; mcpCheck?:ResourceMcpCheck;
 }
 
 // Keep a conflict local to this history entry, including binary Skill attachments larger

@@ -1,0 +1,6 @@
+{
+  "name": "AG-UI Atlas",
+  "useCase": "에이전트와 앱 화면 연결",
+  "description": "에이전트의 답변을 채팅창에 실시간으로 표시하거나 보고서를 보내기 전에 사용자 승인을 받는 기능을 만들 때 쓰세요. 가이드에서 23개 Skill의 실행 흐름과 구현 예시를 살펴볼 수 있습니다.",
+  "source": "https://github.com/ag-ui-protocol/ag-ui"
+}

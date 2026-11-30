@@ -1,6 +1,6 @@
 .lh-resume-heading[data-expanded="false"] {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--title-lines, 2);
   overflow: hidden;
 }

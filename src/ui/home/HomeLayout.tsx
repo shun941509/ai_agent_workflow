@@ -19,22 +19,25 @@ type Props = {
 export { ResumeHeading };
 
 export default function HomeLayout({ resume, title, description, facts, artwork, onOpen, onIntro, busy, steps, practiceNote }: Props) {
-  return <div className="lh-home"><div className="lh-content">
-    <section className="lh-feature" aria-labelledby="lh-project-name">
-      <div className="lh-copy">
-        <p className="lh-context"><span aria-hidden="true" />{resume ? '이어서 작업' : '시작할 실습'}</p>
+  return <article className="lh-home" aria-labelledby="lh-project-name"><section className="lh-content">
+    <header className="lh-feature">
+      <section className="lh-copy">
+        <section className="lh-meta" aria-label="실습 정보">
+          <p className="lh-context">{resume ? '이어서 작업' : '시작할 실습'}</p>
+          <p className="lh-facts">{facts}</p>
+        </section>
         {resume ? <ResumeHeading key={typeof title === 'string' ? title : 'library'} title={title} /> : <h1 id="lh-project-name">{title}</h1>}
         <p className="lh-summary">{description}</p>
-        <div className="lh-facts">{facts}</div>
-        <div className="lh-actions">
+      </section>
+      <section className="lh-actions" aria-label="실습 시작 방법">
           <button className="lh-open" type="button" onClick={onOpen} disabled={busy}>
             {resume ? '편집기 다시 열기' : '실습 시작하기'}<ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.8}/>
           </button>
           {!resume && onIntro && <button className="lh-intro" type="button" data-lesson-trigger="home-intro" onClick={onIntro}>입문 실습 보기</button>}
-        </div>
-      </div>
+      </section>
+    </header>
+    <section className="lh-guide-body" aria-label="설계와 실습 순서">
       {artwork}
-    </section>
     {steps && steps.length > 0 && <section className="lh-practice" aria-labelledby="lh-steps-heading">
       <div className="lh-practice-intro">
         <h2 id="lh-steps-heading">실습 순서</h2>
@@ -53,9 +56,10 @@ export default function HomeLayout({ resume, title, description, facts, artwork,
         </div>}
       </li>)}</ol>
     </section>}
-  </div></div>;
+    </section>
+  </section></article>;
 }
 
-export const libraryTitle = <>내 자료로 <br/>안내하기</>;
-export const libraryDescription = <>도서관 이용규정으로 대출 질문에 답하고,<br className="lh-wide-break"/> 근거를 담은 안내 파일을 만듭니다.</>;
-export const libraryPracticeNote = <>같은 질문으로 규정을 고치기 전과 후의<br className="lh-wide-break"/> 답변을 비교하세요.</>;
+export const libraryTitle = '내 자료로 안내하기';
+export const libraryDescription = '도서관 이용규정으로 대출 질문에 답하고, 근거를 담은 안내 파일을 만듭니다.';
+export const libraryPracticeNote = '같은 질문으로 규정을 고치기 전과 후의 답변을 비교하세요.';

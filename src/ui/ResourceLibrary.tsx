@@ -2,11 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { BookOpen, ChevronRight, Database, FileText, FolderSearch, LockKeyhole, Plus, Search, Trash2, Unplug } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronRight, Database, FileText, LockKeyhole, Plus, Search, Trash2, Unplug } from 'lucide-react';
 import TrashList, { type TrashEntry } from './TrashList';
 import StudioDialog from './StudioDialog';
 import {intentHash,StudioApiError} from './client';
-import {clearConflictDraft,conflictEntry,readConflictDraft,writeConflictDraft,type ResourceFile as FileEntry,type ResourcePayload as Payload} from './resource-conflict-draft';
+import {clearConflictDraft,conflictEntry,readConflictDraft,writeConflictDraft,type ResourceFile as FileEntry,type ResourceMcpCheck,type ResourcePayload as Payload} from './resource-conflict-draft';
 import {useResourceLeave, type ResourceLeaveGuard} from './use-resource-leave';
 import {rememberResourceList,rememberResourceViewport,resourceListKey,resourceListPosition,type ResourceKind as Kind,type ResourceListPosition,type ResourceRoute} from './resource-navigation';
 import './ResourceLibrary.css';
@@ -18,6 +18,7 @@ type Visibility='private'|'link'|'public';
 export interface AssetItem {id:string;name:string;kind:Kind;visibility:Visibility;version:number;mine:boolean;revision?:number;token?:string;publicVersion?:number;releasedVersions?:number[];exampleLesson?:MaterialLesson}
 export type TrashedAsset = TrashEntry & Pick<AssetItem, 'name' | 'kind' | 'version'> & {exampleLesson?:MaterialLesson|null};
 interface ResourceDetail {asset:AssetItem;version:number;payload:Payload;receivedAsset?:AssetItem}
+type McpCheckStatus={state:'pending'}|{state:'checked';result:ResourceMcpCheck}|{state:'failed';error:string};
 interface SkillImport {
   files:FileEntry[]; content:string; main:string; name:string; removed:string[]; overwrite:boolean;
   changed:string[]; replace:string[];
@@ -40,12 +41,12 @@ const catalogScopes=[['public','모두에게 공개'],['shared','직접 받은 �
 const libraryScopes=[['all','전체'],['mine','내 자료'],['shared','직접 받은 자료'],['public','모두에게 공개']] as const;
 const kindDescriptions:Record<Kind,string>={
   document:'Agent가 답변의 근거로 읽을 원문',knowledge:'질문에 맞는 원문을 검색할 자료집',
-  skill:'작업 방법을 기록한 SKILL.md와 부속 파일',mcp:'허용한 도구를 제공하는 서버 연결',
+  skill:'작업 방법을 기록한 SKILL.md와 부속 파일',mcp:'Workflow에 도구를 제공하는 서버 연결',
 };
 const kindIcons={document:FileText,knowledge:Database,skill:BookOpen,mcp:Unplug};
 function KindIcon({kind}:{kind:Kind}) {
   const Icon=kindIcons[kind];
-  return <span className={'rl-icon '+kind} aria-hidden="true"><Icon size={19}/></span>;
+  return <span className="rl-icon" aria-hidden="true"><Icon size={19}/></span>;
 }
 const limit=5_000_000;
 function b64(bytes:Uint8Array) {
@@ -155,12 +156,11 @@ function ResourceCopyField({label, value, identifierLabel, copy, notify}:{
   </div>;
 }
 function message(e:unknown){return e instanceof Error?e.message:'요청을 처리하지 못했습니다.';}
-function names(input:string){return [...new Set(input.split(/[,\n]/).map(s=>s.trim()).filter(Boolean))];}
-function blank(kind:Kind):Payload {return kind==='mcp'?{content:'',url:'',tools:[],readOnlyTools:[]}:{content:'',files:kind==='skill'?[]:undefined};}
+function blank(kind:Kind):Payload {return kind==='mcp'?{content:'',url:''}:{content:'',files:kind==='skill'?[]:undefined};}
 
 function draftKey(kind:Kind) { return kind==='knowledge'?'document':kind; }
 function changedPayload(draft:Payload, original?:Payload) {
-  const textFields=['content','url','testUrl','credentialEnv'] as const;
+  const textFields=['content','url','credentialEnv'] as const;
   if (textFields.some(field=>(draft[field]??'')!==(original?.[field]??''))) return true;
   if (!!draft.requiresScripts !== !!original?.requiresScripts) return true;
   const files=draft.files??[], previous=original?.files??[];
@@ -174,8 +174,7 @@ function replaceMainFile(files:FileEntry[],data:string):FileEntry[] {
 
 function ComparisonSide({title,name,kind,payload}:{title:string;name:string;kind:Kind;payload:Payload}) {
   const fields=kind==='mcp'?[
-    ['MCP 서버 주소',payload.url],['시험용 서버 주소',payload.testUrl],['허용 도구',payload.tools?.join(', ')],
-    ['조회 전용 도구',payload.readOnlyTools?.join(', ')],['자격증명 환경변수',payload.credentialEnv],
+    ['MCP 서버 주소',payload.url],['확인한 도구',payload.tools?.join(', ')],['자격증명 환경변수',payload.credentialEnv],
   ]:[];
   return <section><h3>{title}</h3><p>{name}</p>{kind==='mcp'?
     <dl>{fields.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'없음'}</dd></div>)}</dl>:
@@ -221,7 +220,8 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
   const lastDraftField=useRef<HTMLElement|null>(null);
   const [busy,setBusy]=useState(false),[err,setErr]=useState(''),[notice,setNotice]=useState('');
   const copyField=useCopyField(mode==='view'&&!busy?detail:null);
-  const [toolsText,setToolsText]=useState(''),[readOnlyText,setReadOnlyText]=useState('');
+  const [mcpCheck,setMcpCheck]=useState<McpCheckStatus|null>(null);
+  const mcpCheckNumber=useRef(0);
   const [pendingImport,setPendingImport]=useState<SkillImport|null>(null);
   const [conflictKey,setConflictKey]=useState<string>();
   const [latest,setLatest]=useState<ResourceDetail|null>(null);
@@ -231,8 +231,9 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
   const saveButton=useRef<HTMLButtonElement>(null);
   const editMode=mode==='create'||mode==='edit';
   const original=mode==='edit'?detail:null;
+  const confirmedMcp=kind==='mcp'&&mcpCheck?.state==='checked'?mcpCheck.result:undefined;
   const dirty=editMode && (name!==(original?.asset.name??'') || changedPayload(payload,original?.payload)
-    || toolsText!==(original?.payload.tools??[]).join('\n') || readOnlyText!==(original?.payload.readOnlyTools??[]).join('\n')
+    || confirmedMcp && JSON.stringify(confirmedMcp.tools)!==JSON.stringify(original?.payload.tools??[])
     || mode==='create' && Object.entries(kindDrafts.current).some(([key,draft])=>key!==draftKey(kind)&&changedPayload(draft)));
   const leave=useResourceLeave(dirty || !!conflictKey, leaveGuard, () => {
     clearConflict();
@@ -245,10 +246,10 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
   useEffect(()=>{
     if(!conflictKey||!detail||mode!=='edit')return;
     let active=true;
-    void writeConflictDraft(conflictKey,{id:detail.asset.id,baseVersion:detail.version,name,payload,toolsText,readOnlyText})
+    void writeConflictDraft(conflictKey,{id:detail.asset.id,baseVersion:detail.version,name,payload,mcpCheck:confirmedMcp})
       .then(()=>{if(active)setBackupError(false);}).catch(()=>{if(active)setBackupError(true);});
     return ()=>{active=false;};
-  },[conflictKey,detail,mode,name,payload,toolsText,readOnlyText]);
+  },[conflictKey,detail,mode,name,payload,confirmedMcp]);
   function continueEditing() {
     leave.keep();
     requestAnimationFrame(()=>{if(lastDraftField.current?.isConnected)lastDraftField.current.focus();});
@@ -345,12 +346,14 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
   },[deleteTarget]);
   useEffect(()=>{folderPicker.current?.setAttribute('webkitdirectory','');},[mode,kind]);
   function show(value:ResourceDetail){
+    clearMcpCheck();
     setLatest(null);setConflictKey(undefined);setPendingImport(null);setBackupError(false);
     setDetail(value);setKind(value.asset.kind);setName(value.asset.name);setPayload(value.payload);
     setSelectedFile(value.payload.files?.find(f=>f.path.toLowerCase()==='skill.md')?.path??'SKILL.md');
     setVisible(value.asset.visibility);setMode('view');
   }
   async function readDetail(id:string,version?:string,sharedToken?:string|null) {
+    clearMcpCheck();
     const seq=++requestNumber.current;setBusy(true);setErr('');setNotice('');
     try {
       const result:ResourceDetail=await actions.current.api('asset.read',{
@@ -364,7 +367,8 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       if(key && draft?.id===id && (!version || version===String(draft.baseVersion))) {
         const base:ResourceDetail=result.version===draft.baseVersion?result:await actions.current.api('asset.read',{id,version:draft.baseVersion});
         if(seq!==requestNumber.current)return;
-        show(base);setMode('edit');setName(draft.name);setPayload(draft.payload);setToolsText(draft.toolsText);setReadOnlyText(draft.readOnlyText);
+        show(base);setMode('edit');setName(draft.name);setPayload(draft.payload);
+        if(draft.mcpCheck)setMcpCheck({state:'checked',result:draft.mcpCheck});
         setSelectedFile(draft.payload.files?.find(f=>f.path.toLowerCase()==='skill.md')?.path??'SKILL.md');
         setConflictKey(key);
         return;
@@ -385,9 +389,10 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       }
       void readDetail(initial,initialVersion,token);
     } else resetList();
-    return()=>{requestNumber.current++;};
+    return()=>{requestNumber.current++;mcpCheckNumber.current++;};
   },[initial,initialVersion,token,sharedCatalog]);
   function resetList(){
+    clearMcpCheck();
     setLatest(null);setConflictKey(undefined);setPendingImport(null);setBackupError(false);
     requestNumber.current++;setBusy(false);setMode('list');setDetail(null);setErr('');setNotice('');
     setDeleteTarget(null);receipt.current=null;
@@ -446,12 +451,14 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     }
   }
   function start(type:Kind='document'){
+    clearMcpCheck();
     kindDrafts.current={};
     setKind(type);setName('');setPayload(blank(type));setDetail(null);setMode('create');setErr('');setNotice('');
-    setSelectedFile('SKILL.md');setToolsText('');setReadOnlyText('');
+    setSelectedFile('SKILL.md');
   }
   function selectKind(next:Kind){
     if(kind===next||busy)return;
+    clearMcpCheck();
     // 참고 자료와 지식 저장소는 같은 원문을 사용한다. Skill 파일과 MCP 설정은 종류별로 보관한다.
     kindDrafts.current[draftKey(kind)]=payload;
     setPayload(kindDrafts.current[draftKey(next)]??blank(next));
@@ -459,10 +466,27 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
   }
   function edit(){
     if(!detail)return;setPayload(detail.payload);setName(detail.asset.name);
-    setToolsText((detail.payload.tools??[]).join('\n'));setReadOnlyText((detail.payload.readOnlyTools??[]).join('\n'));
+    clearMcpCheck();
     setMode('edit');setErr('');setNotice('');
   }
   function change(p:Partial<Payload>){setPayload(old=>({...old,...p}));}
+  function clearMcpCheck(){
+    mcpCheckNumber.current++;
+    setMcpCheck(null);
+  }
+  function mcpSettings(){
+    return {url:payload.url, ...(isAdmin&&payload.credentialEnv?{credentialEnv:payload.credentialEnv}:{})};
+  }
+  async function checkMcp(){
+    const sequence=++mcpCheckNumber.current;
+    setMcpCheck({state:'pending'});
+    try {
+      const result:ResourceMcpCheck=await api('asset.mcpCheck',mcpSettings());
+      if(sequence===mcpCheckNumber.current)setMcpCheck({state:'checked',result});
+    }catch(error){
+      if(sequence===mcpCheckNumber.current)setMcpCheck({state:'failed',error:message(error)});
+    }
+  }
   function chooseImportFile(trigger:HTMLButtonElement,picker:HTMLInputElement|null){
     importTrigger.current=trigger;
     picker?.click();
@@ -526,18 +550,21 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     const seq=requestNumber.current;
     setBusy(true);setErr('');setNotice('');
     try {
-      const body:Partial<Payload>={...payload};
+      const body:Partial<Payload>=kind==='mcp'?mcpSettings():{...payload};
       if(kind==='skill') {
         body.files=replaceMainFile(body.files??[],b64(strToU8(payload.content)));
         checkBundleSize(body.files);
         delete body.content;
       }
-      if(kind==='mcp') {body.tools=names(toolsText);body.readOnlyTools=names(readOnlyText);}
+      const mcpConfirmation=confirmedMcp?.confirmation;
       const savedName=asCopy?name.trim().slice(0,117)+' 사본':name;
       const id=asCopy?undefined:detail?.asset.id;
-      const requestKey=await assetRequestKey(id?['edition',id,baseVersion,kind,savedName,body]:['save',detail?.asset.id,kind,savedName,body]);
-      const saved:AssetItem=await api('asset.save',{id,baseVersion,kind,name:savedName,payload:body,requestKey});
+      const intent:unknown[]=id?['edition',id,baseVersion,kind,savedName,body]:['save',detail?.asset.id,kind,savedName,body];
+      if(kind==='mcp')intent.push(mcpConfirmation??null);
+      const requestKey=await assetRequestKey(intent);
+      const saved:AssetItem=await api('asset.save',{id,baseVersion,kind,name:savedName,payload:body,requestKey,mcpConfirmation});
       if(seq===requestNumber.current){
+        clearMcpCheck();
         finishAssetRequest(requestKey);
         clearConflict();
         savedDetail(saved,asCopy?'작성한 초안을 내 자료에 독립 사본으로 저장했습니다.':saved.version+'판을 저장했습니다.');
@@ -547,7 +574,7 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       if(seq!==requestNumber.current)return;
       if(!asCopy&&detail&&e instanceof StudioApiError&&e.status===409){
         const key=conflictEntry(detail.asset.id,true)!;
-        try{await writeConflictDraft(key,{id:detail.asset.id,baseVersion:detail.version,name,payload,toolsText,readOnlyText});}
+        try{await writeConflictDraft(key,{id:detail.asset.id,baseVersion:detail.version,name,payload,mcpCheck:confirmedMcp});}
         catch{if(seq===requestNumber.current)setBackupError(true);}
         if(seq===requestNumber.current){
           if(latest)setNotice('비교를 연 뒤 새 판이 저장되었습니다. 최신판과 다시 비교하세요.');
@@ -635,14 +662,17 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     publishedUrl.searchParams.set('edition','published');
   }
   const attachmentChanges=latest&&kind==='skill'?compareAttachments(payload,latest.payload):[];
+  const comparedMcpTools=confirmedMcp?.tools??(latest?.payload.url===payload.url&&
+    latest?.payload.credentialEnv===payload.credentialEnv?latest?.payload.tools:undefined);
   const fixedUrl=publishedUrl && detail?.asset.releasedVersions?.includes(detail.version) ? new URL(publishedUrl) : null;
   if (fixedUrl && detail) fixedUrl.searchParams.set('edition',String(detail.version));
-  return <><section ref={library} className="resource-library" aria-label={sectionTitle} onClickCapture={event=>{
+  return <><section ref={library} className="resource-library" data-mode={mode} aria-label={sectionTitle} onClickCapture={event=>{
     if(mode!=='list')return;
     const control=(event.target as Element).closest<HTMLElement>('[data-resource-return],.project-folder-link');
     if(control)rememberResourceList({...filters,focus:control.dataset.resourceReturn??'trash',scrollY:window.scrollY});
   }}>
-    <header className="rl-header"><div>{mode!=='list'&&<button className="rl-back" type="button" onClick={()=>leave.proceed(toList)}>← {sectionTitle}</button>}
+    <header className="rl-header"><div>{mode!=='list'&&<button className="rl-back" type="button" aria-label={'← '+sectionTitle} onClick={()=>leave.proceed(toList)}>
+      <ArrowLeft size={16} aria-hidden="true"/>{sectionTitle}</button>}
       <h1 ref={heading} tabIndex={-1}>{mode==='list'?sectionTitle:mode==='create'?'새 자료 등록':mode==='edit'?'자료 수정':mode==='loading'?(err?'자료를 열 수 없습니다':'자료 열기'):detail?.asset.name}</h1>
       {mode==='loading'&&busy&&<p role="status">자료를 불러오는 중입니다.</p>}
       {mode==='list'&&<p>{sharedCatalog?'공유된 판을 골라 내 Workflow에 연결하거나 내 자료에 사본을 만드세요.':'Agent에 연결할 원문, 작업 지침, 지식 저장소와 도구를 관리합니다.'}</p>}</div>
@@ -653,13 +683,16 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       await readDetail(initial,initialVersion,token);
       requestAnimationFrame(()=>heading.current?.focus());
     }}>다시 불러오기</button>}
-    {mode==='list'&&<div className="rl-list-surface">
+    {mode==='list'&&<section className="rl-list-surface" aria-label="자료 찾기">
+      <aside className="rl-index" aria-label="자료 색인">
+      <h2>자료 범위</h2>
       <div className="rl-scope" role={sharedCatalog?'tablist':'group'} aria-label="자료 범위"
         onKeyDown={sharedCatalog?switchCatalogTab:undefined}>{(sharedCatalog?catalogScopes:libraryScopes).map(([key,label])=>
         <button key={key} data-resource-return={'scope-'+key}
           {...(sharedCatalog?{role:'tab',id:'catalog-scope-'+key,'aria-selected':scope===key,'aria-controls':'catalog-results',tabIndex:scope===key?0:-1}:{'aria-pressed':scope===key})}
           onClick={()=>filterList({scope:key,focus:'scope-'+key})}>{label}</button>)}</div>
-      <div {...(sharedCatalog?{id:'catalog-results',role:'tabpanel','aria-labelledby':'catalog-scope-'+scope}:{})}>
+      </aside>
+      <div className="rl-register" {...(sharedCatalog?{id:'catalog-results',role:'tabpanel','aria-labelledby':'catalog-scope-'+scope}:{})}>
       <div className="rl-filter"><label className="rl-field rl-search"><span>검색</span><span className="rl-search-control"><Search size={17} aria-hidden="true"/>
         <input ref={searchInput} data-resource-return="search" type="search" placeholder="이름으로 찾기" value={query} onChange={e=>filterList({query:e.target.value})}/></span></label>
         <Field label="종류"><select data-resource-return="kind" aria-label="종류" value={kindFilter} onChange={e=>filterList({kind:e.target.value as Kind|'all'})}><option value="all">모든 종류</option>
@@ -674,17 +707,21 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
           onClick={event=>askDelete(a,event.currentTarget)}><Trash2 size={16} aria-hidden="true"/></button>}</li>)}</ul></div>:
         sharedCatalog&&!scoped.length?<div className="rl-empty"><h2>{scope==='shared'?'직접 받은 자료가 없습니다':'모두에게 공개된 자료가 없습니다'}</h2>
           {scope==='shared'&&<p>받은 비밀 링크를 열면 이곳에서 자료를 다시 찾을 수 있습니다.</p>}</div>:
-        <div className="rl-empty"><FolderSearch size={28} aria-hidden="true"/><h2>{assets.length?'조건에 맞는 자료가 없습니다':'아직 등록한 자료가 없습니다'}</h2>
+        <div className="rl-empty"><h2>{assets.length?'조건에 맞는 자료가 없습니다':'아직 등록한 자료가 없습니다'}</h2>
           <p>{assets.length?'범위, 종류 또는 검색어를 바꿔 보세요.':'안내문을 등록하거나 SKILL.md 파일을 가져와 시작하세요.'}</p>
+          {!assets.length&&!sharedCatalog&&!hasFilters&&<div className="rl-first-files">{(['document','skill'] as const).map(id=>
+            <button key={id} type="button" data-resource-return={'first-'+id} onClick={()=>start(id)}>
+              <KindIcon kind={id}/>{id==='document'?'원문 작성하기':'Skill 가져오기'}<ChevronRight size={16} aria-hidden="true"/>
+            </button>)}</div>}
           {hasFilters&&<button type="button" onClick={resetFilters}>검색 조건 초기화</button>}</div>}
       </div>
-    </div>}
+    </section>}
     {editMode&&<form className="rl-form" inert={busy} onFocusCapture={event=>{
       if(event.target.matches('input:not([hidden]),textarea,select'))lastDraftField.current=event.target;
     }} onSubmit={e=>{e.preventDefault();if(!busy)void (conflictKey?compareLatest():save());}}>
       {mode==='create'&&<fieldset className="rl-kind-field"><legend>자료 종류</legend><div className="rl-kindchoices">{(Object.keys(labels) as Kind[]).map(id=><button type="button" key={id}
-        aria-pressed={id===kind} disabled={busy||(id==='mcp'&&isAdmin===false)} onClick={()=>selectKind(id)}>
-        <strong><KindIcon kind={id}/>{labels[id]}</strong><small>{id==='mcp'&&isAdmin===false?'관리자만 등록할 수 있습니다.':kindDescriptions[id]}</small></button>)}</div></fieldset>}
+        aria-pressed={id===kind} disabled={busy} onClick={()=>selectKind(id)}>
+        <strong><KindIcon kind={id}/>{labels[id]}</strong><small>{kindDescriptions[id]}</small></button>)}</div></fieldset>}
       <Field label="이름"><input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder={kind==='skill'?'예: 근거 인용 Skill':'예: 도서관 이용규정'}/></Field>
       {kind==='skill'&&<><fieldset><legend>Skill 가져오기</legend><div className="rl-actions">
         <button type="button" disabled={busy} onClick={event=>chooseImportFile(event.currentTarget,mdPicker.current)}>.md 파일</button>
@@ -696,11 +733,20 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
         </fieldset><label className="rl-check"><input type="checkbox" checked={!!payload.requiresScripts} onChange={e=>change({requiresScripts:e.target.checked})}/>이 Skill은 작업에 스크립트 실행이 꼭 필요합니다</label>
         {payload.requiresScripts&&<p className="rl-error">이 버전에서는 필수 스크립트를 실행할 수 없어 Agent 실행과 게시가 제한됩니다.</p>}</>}
       {kind!=='mcp'?<Field label={kind==='skill'?'SKILL.md 지침':'자료 본문'}><textarea required rows={9} value={payload.content} onChange={e=>change({content:e.target.value})} placeholder={kind==='skill'?'# 목적\n\n작업 단계를 입력하세요.':'Agent가 참고하거나 검색할 원문을 입력하세요.'}/></Field>:
-        <><Field label="MCP 서버 주소"><input type="url" required placeholder="https://example.com/mcp" value={payload.url??''} onChange={e=>change({url:e.target.value})}/></Field>
-        <Field label="시험용 서버 주소"><input type="url" value={payload.testUrl??''} onChange={e=>change({testUrl:e.target.value})}/></Field>
-        <Field label="허용 도구 이름 (줄 또는 쉼표로 구분)"><textarea required rows={3} value={toolsText} onChange={e=>setToolsText(e.target.value)}/></Field>
-        <Field label="조회 전용 도구"><textarea rows={2} value={readOnlyText} onChange={e=>setReadOnlyText(e.target.value)}/></Field>
-        <Field label="서버 자격증명 환경변수 이름"><input value={payload.credentialEnv??''} placeholder="STUDIO_CONNECTOR_LIBRARY" onChange={e=>change({credentialEnv:e.target.value})}/></Field></>}
+        <>{!isAdmin&&<small id="mcp-address-help">인증이 필요 없는 공개 HTTP 또는 HTTPS 서버 주소를 입력하세요.</small>}
+        <Field label="MCP 서버 주소"><input type="url" required placeholder="https://example.com/mcp" aria-describedby={!isAdmin?'mcp-address-help':undefined} value={payload.url??''}
+          onChange={e=>{clearMcpCheck();change({url:e.target.value,credentialEnv:undefined});}}/></Field>
+        {isAdmin&&<Field label="서버 자격증명 환경변수 이름"><input value={payload.credentialEnv??''} placeholder="STUDIO_CONNECTOR_LIBRARY"
+          onChange={e=>{clearMcpCheck();change({credentialEnv:e.target.value});}}/></Field>}
+        <section aria-label="MCP 서버 확인">
+          <button type="button" disabled={busy||!payload.url?.trim()||mcpCheck?.state==='pending'} onClick={()=>void checkMcp()}>연결 확인</button>
+          {mcpCheck?.state==='pending'&&<p role="status">MCP 서버에 연결하는 중입니다.</p>}
+          {mcpCheck?.state==='failed'&&<p className="rl-error" role="alert">연결 확인 실패. {mcpCheck.error} 서버에 연결되지 않아도 저장할 수 있습니다.</p>}
+          {confirmedMcp&&<><p className="rl-notice" role="status">연결을 확인했습니다. 도구 {confirmedMcp.tools.length}개</p>
+            {confirmedMcp.tools.length>0&&<ul className="rl-mcp-tools" aria-label="확인한 MCP 도구" tabIndex={0}>
+              {confirmedMcp.tools.map(tool=><li key={tool}>{tool}</li>)}
+            </ul>}</>}
+        </section></>}
       {kind==='skill'&&filesView()}
       {conflictKey&&<section className="rl-conflict" aria-labelledby="resource-conflict-title">
         <h2 id="resource-conflict-title">다른 판이 먼저 저장됐습니다</h2>
@@ -711,39 +757,44 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
         {conflictKey&&<button type="button" disabled={busy} onClick={()=>void save(true)}>내 사본으로 저장</button>}
         <button ref={saveButton} disabled={busy} className="rl-primary" type="submit">{busy?'처리 중…':conflictKey?'최신판과 비교':mode==='edit'?'새 버전 저장':'등록'}</button></div>
     </form>}
-    {mode==='view'&&detail&&<div className="rl-form rl-detail-layout"><div className="rl-actions rl-view-actions"><KindIcon kind={kind}/><strong>{labels[kind]}</strong>
-        <select aria-label="자료 버전" value={detail.version} disabled={busy} onChange={e=>onRoute({id:detail.asset.id,edition:e.target.value,token:token??undefined})}>
-          {(canManage?Array.from({length:detail.asset.version},(_,i)=>detail.asset.version-i):detail.asset.releasedVersions??[detail.version]).map(n=><option value={n} key={n}>{n}판{n===detail.asset.publicVersion?' · 게시됨':canManage&&n===detail.asset.version?' · 최신':''}</option>)}</select>
-        </div>
-      <section className="rl-document"><h2>{kind==='mcp'?'연결 정보':kind==='skill'?'작업 지침':'원문'}</h2>
-      {kind==='mcp'?<><dl className="rl-details">
-        <dt>{payload.builtin==='library'?'연결 대상':'서버 주소'}</dt><dd>{payload.builtin==='library'?'작업실 도서관 MCP':payload.url}</dd>
-        {canManage&&<><dt>시험 연결</dt><dd>{payload.builtin==='library'?'격리 시험 지원':payload.testUrl||'미등록'}</dd></>}</dl>
-        <section><h2>Workflow에 연결할 도구</h2>{payload.tools?.map(tool=>{
-          const identifier='mcp.'+detail.asset.id+'.'+tool;
-          return <ResourceCopyField key={tool} label={tool+' · '+(payload.readOnlyTools?.includes(tool)?'조회 전용':'실행 승인 필요')}
-            identifierLabel={tool+' 도구 식별자'} value={identifier} copy={copyField} notify={setNotice}/>;
-        })}</section></>:
-        <SourcePreview body={payload.content} code={false}/>}
-      {kind==='skill'&&payload.requiresScripts&&<p className="rl-error">필수 스크립트 실행 미지원</p>}
-      </section>
+    {mode==='view'&&detail&&<div className="rl-form rl-detail-layout">
       <aside className="rl-info" aria-label="자료 정보"><h2>자료 정보</h2>
-        <dl><div><dt>자료판</dt><dd>{detail.version}판</dd></div><div><dt>공유 범위</dt><dd>{scopes[detail.asset.visibility]}</dd></div>
+        <Field label="자료 버전">
+          <select aria-label="자료 버전" value={detail.version} disabled={busy} onChange={e=>onRoute({id:detail.asset.id,edition:e.target.value,token:token??undefined})}>
+            {(canManage?Array.from({length:detail.asset.version},(_,i)=>detail.asset.version-i):detail.asset.releasedVersions??[detail.version]).map(n=><option value={n} key={n}>{n}판{n===detail.asset.publicVersion?' · 게시됨':canManage&&n===detail.asset.version?' · 최신':''}</option>)}
+          </select>
+        </Field>
+        <dl><div><dt>종류</dt><dd>{labels[kind]}</dd></div><div><dt>공유 범위</dt><dd>{scopes[detail.asset.visibility]}</dd></div>
           <div><dt>사용 권한</dt><dd>{detail.asset.mine?'소유자':'공유된 판 열람'}</dd></div></dl>
-      {sharedCatalog&&<div className="rl-catalog-use">
+      {sharedCatalog&&<section className="rl-catalog-use" aria-label="선택한 판 사용">
         <p>Workflow에 연결하면 선택한 {detail.version}판을 사용합니다. 사본은 내 자료에 독립적으로 보관됩니다.</p>
         <div className="rl-actions">
           {onConnect&&<button type="button" className="rl-primary" disabled={busy} onClick={()=>onConnect(detail.asset,detail.version)}>내 Workflow에 연결</button>}
           <button type="button" disabled={busy} onClick={()=>void copy()}>내 사본 만들기</button>
         </div>
-      </div>}
-      {(!sharedCatalog||kind==='skill'&&!!payload.files?.length)&&<div className="rl-actions">{canManage&&payload.builtin!=='library'&&detail.version===detail.asset.version&&<button disabled={busy} className="rl-primary" onClick={edit}>수정</button>}
+      </section>}
+      {(!sharedCatalog||kind==='skill'&&!!payload.files?.length)&&<div className="rl-actions rl-edition-actions">{canManage&&payload.builtin!=='library'&&detail.version===detail.asset.version&&<button disabled={busy} className="rl-primary" onClick={edit}>수정</button>}
         {!sharedCatalog&&onConnect&&!detail.asset.mine&&detail.asset.releasedVersions?.includes(detail.version)&&<button type="button" className="rl-primary" disabled={busy} onClick={()=>onConnect(detail.asset,detail.version)}>내 Workflow에 연결</button>}
         {!sharedCatalog&&<button disabled={busy} onClick={()=>void copy()}>이 버전의 사본 만들기</button>}
         {kind==='skill'&&payload.files?.length?<button onClick={()=>exportBundle(payload.files!,name)}>Skill ZIP 다운로드</button>:null}
         {canManage&&<button type="button" className="rl-delete" disabled={busy} onClick={event=>askDelete(detail.asset,event.currentTarget)}>
           <Trash2 size={16} aria-hidden="true"/>자료 삭제</button>}</div>}
       </aside>
+      <section className="rl-document"><h2>{kind==='mcp'?'연결 정보':kind==='skill'?'작업 지침':'원문'}</h2>
+      {kind==='mcp'?<><dl className="rl-details">
+        <dt>{payload.builtin==='library'?'연결 대상':'서버 주소'}</dt><dd>{payload.builtin==='library'?'작업실 도서관 MCP':payload.url}</dd>
+        {canManage&&(payload.builtin==='library'||payload.testUrl)&&<><dt>시험 연결</dt><dd>{payload.builtin==='library'?'격리 시험 지원':payload.testUrl}</dd></>}</dl>
+        <section><h2>Workflow에 연결할 도구</h2>{!payload.tools?.length&&<p>이 자료판에 확인된 도구가 없습니다.
+          {canManage&&detail.version===detail.asset.version&&' 수정에서 연결을 확인하고 새 버전을 저장하세요.'}</p>}
+        {payload.tools?.map(tool=>{
+          const identifier='mcp.'+detail.asset.id+'.'+tool;
+          const readOnly=payload.builtin==='library'&&payload.readOnlyTools?.includes(tool);
+          return <ResourceCopyField key={tool} label={tool+' · '+(readOnly?'조회 전용':'실행 승인 필요')}
+            identifierLabel={tool+' 도구 식별자'} value={identifier} copy={copyField} notify={setNotice}/>;
+        })}</section></>:
+        <SourcePreview body={payload.content} code={false}/>}
+      {kind==='skill'&&payload.requiresScripts&&<p className="rl-error">필수 스크립트 실행 미지원</p>}
+      </section>
       {kind==='skill'&&filesView()}
       {canManage&&<fieldset className="rl-sharing"><legend><LockKeyhole size={15} aria-hidden="true"/> 공유 설정</legend>
         <p>현재 공개 범위 · <strong>{scopes[detail.asset.visibility]}</strong>{detail.asset.visibility!=='private'&&detail.asset.publicVersion&&' · '+detail.asset.publicVersion+'판 게시 중'}</p>
@@ -786,7 +837,7 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       {err&&<p className="rl-error" role="alert">{err}</p>}
       <div className="rl-comparison"><ComparisonSide title={'최신 '+latest.version+'판'} name={latest.asset.name} kind={kind} payload={latest.payload}/>
         <ComparisonSide title={detail.version+'판에서 편집한 내 초안'} name={name} kind={kind} payload={kind==='mcp'?
-          {...payload,tools:names(toolsText),readOnlyTools:names(readOnlyText)}:payload}/></div>
+          {...payload,tools:comparedMcpTools}:payload}/></div>
       {kind==='skill'&&<section><h3>부속 파일 차이</h3>
         {attachmentChanges.length===0?<p>부속 파일이 같습니다.</p>:<ul className="rl-import-removed">
           {attachmentChanges.map(f=><li key={f.path}>{f.path} · {f.status}</li>)}</ul>}</section>}

@@ -175,10 +175,120 @@ async function checkResourceDrafts(ctx:BrowserContext) {
     await expect(decision).toHaveCount(0);
   }finally{await page.close();}
 }
+async function checkPublicMcpRegistration(ctx:BrowserContext,reader:BrowserContext) {
+  const page=await ctx.newPage();
+  const recipient=await reader.newPage();
+  const name='직접 등록한 MCP '+crypto.randomUUID().slice(0,8);
+  const endpoint='http://example.com/mcp';
+  const unavailable='https://example.com/unavailable';
+  const empty='http://example.com/empty';
+  const delayed='https://example.com/delayed';
+  const checked='https://example.com/checked';
+  const help='인증이 필요 없는 공개 HTTP 또는 HTTPS 서버 주소를 입력하세요.';
+  const checkRequests:string[]=[];
+  const releaseDelayed=Promise.withResolvers<void>();
+  try {
+    assert.equal((await api(ctx,'bootstrap')).admin,false);
+    await page.route('**/api/studio',async route=>{
+      if(route.request().method()!=='POST')return route.fallback();
+      const {action,data}=route.request().postDataJSON();
+      if(action!=='asset.mcpCheck')return route.fallback();
+      const url:string=data.url;
+      assert.deepEqual(data,{url});
+      checkRequests.push(url);
+      if(url===unavailable)return route.fulfill({status:502,json:{error:'MCP 서버에 연결할 수 없습니다.'}});
+      if(url===empty)return route.fulfill({json:{data:{tools:[],confirmation:'mock-empty'}}});
+      if(url===delayed){
+        await releaseDelayed.promise;
+        return route.fulfill({json:{data:{tools:['stale'],confirmation:'mock-delayed'}}});
+      }
+      assert.equal(url,checked);
+      return route.fulfill({json:{data:{tools:['lookup','search'],confirmation:'mock-checked'}}});
+    });
+    await page.setViewportSize({width:1280,height:900});
+    await page.goto('/?view=assets');
+    const lib=page.getByRole('region',{name:'도구 및 자료',exact:true});
+    await lib.getByRole('button',{name:'자료 등록',exact:true}).click();
+    const mcp=lib.getByRole('button',{name:/^MCP 연결/});
+    await mcp.focus();
+    await mcp.press('Enter');
+    await expect(mcp).toHaveAttribute('aria-pressed','true');
+    const address=lib.getByLabel('MCP 서버 주소',{exact:true});
+    await expect(address).toHaveAccessibleDescription(help);
+    for(const label of ['시험용 서버 주소','허용 도구 이름 (줄 또는 쉼표로 구분)','조회 전용 도구','서버 자격증명 환경변수 이름']){
+      await expect(lib.getByLabel(label,{exact:true})).toHaveCount(0);
+    }
+    await lib.getByLabel('이름',{exact:true}).fill(name);
+    await address.fill(endpoint);
+    await lib.getByRole('button',{name:'등록',exact:true}).click();
+    await expect(lib.getByRole('heading',{name,exact:true})).toBeVisible();
+    await expect(lib.getByText(endpoint,{exact:true})).toBeVisible();
+    await expect(lib.getByText(/이 자료판에 확인된 도구가 없습니다/)).toBeVisible();
+    assert.deepEqual(checkRequests,[]);
+    await expect(lib.getByRole('group',{name:'공유 설정'})).toContainText('현재 공개 범위 · 나만 사용');
+    const id=new URL(page.url()).searchParams.get('asset');
+    assert.ok(id);
+    const privateRead=await reader.request.post('/api/studio',{data:{action:'asset.read',data:{id}}});
+    assert.equal(privateRead.status(),403);
+
+    await page.setViewportSize({width:1440,height:900});
+    await lib.getByRole('button',{name:'수정',exact:true}).click();
+    await expect(address).toHaveValue(endpoint);
+    await address.fill(unavailable);
+    const check=lib.getByRole('button',{name:'연결 확인',exact:true});
+    const save=lib.getByRole('button',{name:'새 버전 저장',exact:true});
+    await check.press('Enter');
+    await expect(lib.getByRole('alert')).toContainText('연결 확인 실패. MCP 서버에 연결할 수 없습니다.');
+    await save.click();
+    await expect(lib.getByLabel('자료 버전')).toHaveValue('2');
+    await expect(lib.getByText(unavailable,{exact:true})).toBeVisible();
+    const visibility=lib.getByLabel('공유 범위',{exact:true});
+    const latestLink=lib.getByRole('textbox',{name:'최신 게시판 주소'});
+    const readerLib=recipient.getByRole('region',{name:'도구 및 자료',exact:true});
+    for(const scope of ['link','public'] as const){
+      await visibility.selectOption(scope);
+      await lib.getByRole('button',{name:'2판 공유',exact:true}).click();
+      await expect(lib.getByText('2판을 공유했습니다.',{exact:true})).toBeVisible();
+      const href=await latestLink.inputValue();
+      assert.equal(new URL(href).searchParams.has('token'),scope==='link');
+      await recipient.goto(href);
+      await expect(readerLib.getByRole('heading',{name,exact:true})).toBeVisible();
+      await expect(readerLib.getByText('이 자료판에 확인된 도구가 없습니다.',{exact:true})).toBeVisible();
+      await expect(readerLib.getByRole('button',{name:'내 Workflow에 연결',exact:true})).toBeEnabled();
+    }
+    await lib.getByRole('button',{name:'수정',exact:true}).click();
+    await address.fill(empty);
+    await check.click();
+    await expect(lib.getByRole('status').filter({hasText:'연결을 확인했습니다.'})).toHaveText('연결을 확인했습니다. 도구 0개');
+    const toolList=lib.getByRole('list',{name:'확인한 MCP 도구'});
+    await expect(toolList).toHaveCount(0);
+
+    await address.fill(delayed);
+    await check.click();
+    await expect(lib.getByRole('status').filter({hasText:'MCP 서버에 연결하는 중입니다.'})).toBeVisible();
+    await expect(save).toBeEnabled();
+    await address.fill(checked);
+    await check.click();
+    await expect(toolList.getByRole('listitem')).toHaveText(['lookup','search']);
+    const staleResponse=page.waitForResponse(response=>response.request().method()==='POST'&&
+      response.request().postDataJSON()?.action==='asset.mcpCheck'&&response.request().postDataJSON()?.data.url===delayed);
+    releaseDelayed.resolve();
+    await staleResponse;
+    const saving=page.waitForRequest(request=>request.method()==='POST'&&request.postDataJSON()?.action==='asset.save');
+    await save.click();
+    const body=(await saving).postDataJSON().data;
+    assert.deepEqual(body.payload,{url:checked});
+    assert.equal(body.mcpConfirmation,'mock-checked');
+    await expect(lib.getByLabel('자료 버전')).toHaveValue('3');
+    assert.deepEqual(checkRequests,[unavailable,empty,delayed,checked]);
+    console.log('PASS 1280/1440px: registered and shared public HTTP/HTTPS MCP without confirmation; checked tool results, discarded stale responses, and saved after failure.');
+  }finally{releaseDelayed.resolve();await recipient.close();await page.close();}
+}
 try {
-  await verifyResourceEditing(browser,baseURL);
   const operator=await registerBrowserAccount(owner);
   await registerBrowserAccount(visitor);
+  await checkPublicMcpRegistration(owner,visitor);
+  await verifyResourceEditing(browser,baseURL);
   const first=await api(owner,'asset.save',{name:'자료함 열기',kind:'document',payload:{content:'테스트 전용 안내문'}});
   const page=await owner.newPage();await page.goto('/?asset='+first.id);
   const lib=page.getByRole('region',{name:'도구 및 자료'});

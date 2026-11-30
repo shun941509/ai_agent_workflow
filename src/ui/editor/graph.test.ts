@@ -452,6 +452,8 @@ test('자료 블록은 실제 원문 첫 문장만 보여주며 등록 자료는
   assert.equal(materialPreview({...material, config:{content:'\n다섯 권까지\n반납은 창구에서'}}), '다섯 권까지');
   assert.equal(materialPreview({...material, type:'instruction.skill'}), '');
   assert.equal(materialPreview({...material, type:'ai.single_task'}), '');
+  const longLine = '가'.repeat(255) + '📄' + '나'.repeat(50_000);
+  assert.equal(materialPreview({...material, config:{content:longLine}}), '가'.repeat(255) + '…');
 });
 
 test('초급 템플릿과 자동 정렬에서 자료와 Skill이 안내 Agent 아래에 자리하고 선은 실제 포트에 닿는다', () => {

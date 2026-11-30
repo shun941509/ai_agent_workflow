@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOut, Menu, UserRound, X } from 'lucide-react';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './editor/Icons';
 import StudioMark from './StudioMark';
@@ -16,25 +16,33 @@ export const workspaceLabels = {
   shared: '공유 Agent',
   'shared-assets': '공유 도구 및 자료',
   guide: '가이드',
+  'skill-guides': '외부 Skill 추천',
 } as const;
 
 export type WorkspaceDestination = keyof typeof workspaceLabels;
 
-export type WorkspaceMenuAction = 'import';
-
 export function WorkspaceNav({
-  active, user, onNavigate, onMenuAction, onAccount, busy = false,
+  active, user, onNavigate, onAccount, busy = false,
 }: {
   active: WorkspaceDestination;
   user: { login: string };
   onNavigate: (destination: WorkspaceDestination) => void;
-  onMenuAction: (action: WorkspaceMenuAction) => void;
   onAccount: () => void;
   busy?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [compact, setCompact] = useState(false);
   const rail = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    try { setCompact(sessionStorage.getItem('studio-compact-navigation') === 'true'); } catch {}
+  }, []);
+
+  function toggleCompact() {
+    setCompact(!compact);
+    try { sessionStorage.setItem('studio-compact-navigation', String(!compact)); } catch {}
+  }
 
   useEffect(() => {
     if (!expanded) return;
@@ -59,17 +67,10 @@ export function WorkspaceNav({
 
   function pageButton(destination: WorkspaceDestination, icon: IconName) {
     return (
-      <button type="button" data-guide-menu={destination === 'guide' || undefined} aria-current={active === destination ? 'page' : undefined}
+      <button type="button" aria-label={workspaceLabels[destination]} title={workspaceLabels[destination]}
+        data-guide-menu={destination === 'guide' || undefined} aria-current={active === destination ? 'page' : undefined}
         disabled={busy && destination === 'editor'} onClick={() => navigate(destination)}>
-        <Icon name={icon} />{workspaceLabels[destination]}
-      </button>
-    );
-  }
-
-  function actionButton(action: WorkspaceMenuAction, label: string, icon: IconName) {
-    return (
-      <button type="button" aria-haspopup="dialog" onClick={() => onMenuAction(action)}>
-        <Icon name={icon} />{label}
+        <Icon name={icon} /><span>{workspaceLabels[destination]}</span>
       </button>
     );
   }
@@ -80,7 +81,7 @@ export function WorkspaceNav({
         const main = document.getElementById('workspace-content');
         if (main) { event.preventDefault(); main.focus(); }
       }}>본문으로 이동</a>
-      <aside ref={rail} id="workspace-navigation" className="workspace-rail" data-menu-open={expanded || undefined}
+      <aside ref={rail} id="workspace-navigation" className="workspace-rail" data-compact={compact || undefined} data-menu-open={expanded || undefined}
         onKeyDown={event => {
           if (event.key !== 'Escape' || !expanded || !toggle.current?.getClientRects().length) return;
           event.preventDefault();
@@ -94,7 +95,7 @@ export function WorkspaceNav({
           <button className="workspace-brand" type="button" aria-label="Workflow Studio 홈"
             onClick={() => navigate('home')}>
             <StudioMark />
-            <span>Workflow <br />Studio</span>
+            <strong>Workflow <b>Studio</b></strong>
           </button>
           <button ref={toggle} className="workspace-rail-toggle" type="button"
             aria-label="작업실 메뉴" aria-expanded={expanded} aria-controls="workspace-rail-content"
@@ -104,7 +105,15 @@ export function WorkspaceNav({
           </button>
         </div>
         <div id="workspace-rail-content" className="workspace-rail-content">
-          <nav className="workspace-rail-links" aria-label="작업 화면">
+          <div className="workspace-index-head">
+            <span>작업 화면</span>
+            <button type="button" aria-label={compact ? '탐색 막대 펼치기' : '탐색 막대 접기'}
+              title={compact ? '탐색 막대 펼치기' : '탐색 막대 접기'} aria-expanded={!compact}
+              aria-controls="workspace-destinations" onClick={toggleCompact}>
+              {compact ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            </button>
+          </div>
+          <nav id="workspace-destinations" className="workspace-rail-links" aria-label="작업 화면">
             {pageButton('home', 'home')}
             {pageButton('editor', 'workflow')}
             {pageButton('projects', 'folder')}
@@ -118,10 +127,10 @@ export function WorkspaceNav({
               <h2 id="workspace-examples-menu">예제</h2>
               {pageButton('templates', 'book')}
             </div>
-            <div role="group" aria-labelledby="workspace-design-menu">
-              <h2 id="workspace-design-menu">설계 도구</h2>
-              {actionButton('import', '설계 가져오기', 'folder')}
+            <div role="group" aria-labelledby="workspace-help-menu">
+              <h2 id="workspace-help-menu">도움말</h2>
               {pageButton('guide', 'info')}
+              {pageButton('skill-guides', 'skill')}
             </div>
           </nav>
           <div className="workspace-rail-account">
@@ -130,12 +139,11 @@ export function WorkspaceNav({
               <span className="workspace-avatar"><UserRound size={17} aria-hidden="true" /></span>
               <div>
                 <strong>{user.login}</strong>
-                <small>개인 계정</small>
               </div>
             </div>
-            <button className="workspace-logout" type="button" onClick={onAccount}>
+            <button className="workspace-logout" type="button" onClick={onAccount} title="로그아웃" aria-label="로그아웃">
               <LogOut size={15} aria-hidden="true" />
-              로그아웃
+              <span>로그아웃</span>
             </button>
           </div>
         </div>

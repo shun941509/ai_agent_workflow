@@ -46,6 +46,10 @@ export function db() {
     CREATE TABLE IF NOT EXISTS asset_creation_requests (
       owner TEXT NOT NULL, request_key TEXT NOT NULL, fingerprint TEXT NOT NULL,
       asset TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE, PRIMARY KEY(owner,request_key));
+    CREATE TABLE IF NOT EXISTS mcp_connection_checks (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES people(id), endpoint TEXT NOT NULL,
+      tools TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS mcp_connection_check_expiry ON mcp_connection_checks(expires);
     CREATE TABLE IF NOT EXISTS installed_lesson_materials (
       owner TEXT NOT NULL REFERENCES people, lesson TEXT NOT NULL, PRIMARY KEY(owner,lesson));
     CREATE TABLE IF NOT EXISTS work_document_materials (

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Lesson } from '../../domain/types';
 import { librarySteps } from '../home/LibrarySteps';
 import { OptionalPractice } from './OptionalPractice';
-import { InspectionExerciseLink } from './InspectionExerciseLink';
+import { LessonExerciseLink } from './LessonExerciseLink';
 import styles from './LessonHandout.module.css';
 
 type Props = {
@@ -33,7 +33,7 @@ export default function LessonHandout({ lesson, setup, action, actionHint = '내
       </div>
       <section className={styles.guide} aria-label="실습 안내">
         {setup}
-        <InspectionExerciseLink lessonId={lesson.id} />
+        <LessonExerciseLink lessonId={lesson.id} />
         {lesson.topic === '웹 디자인 개선' && <p>
           <a className="btn" href={'/examples/' + exampleFile} download={exampleFile}>
             <Download size={16} aria-hidden="true" />{reviewFollowup ? '리뷰 지적이 남은 주문 예제 내려받기' : '주문 관리 예제 내려받기'}
@@ -46,6 +46,9 @@ export default function LessonHandout({ lesson, setup, action, actionHint = '내
             <dd>{skill.example}</dd>
             <dd className={styles.targets}>{skill.bundled && '원본 Skill · '}사용하는 블록 · {skill.targets.map(target => target.title).join(', ')}</dd>
           </div>)}</dl>
+          {lesson.skillGuide && <p><a href={'/skill-books/' + encodeURIComponent(lesson.skillGuide.bookId)} target="_blank" rel="noopener noreferrer">
+            {lesson.skillGuide.title} 열기 (새 탭)
+          </a></p>}
         </section>}
         {lesson.level === '전문가' ? <details><summary>실습 순서 보기</summary>{steps}</details>
           : <><h3>실습 순서</h3>{steps}</>}

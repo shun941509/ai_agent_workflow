@@ -22,16 +22,77 @@ const optionalId = '신분증 지참은 선택 사항입니다.';
 const citation = '회원증을 처음 만들 때는 신분증을 가져오세요.';
 const changedInstruction = '답을 쓰고 다음 줄에 안내문의 근거 문장을 그대로 인용하세요.';
 
+async function expandDetails(guide: Locator, label: string) {
+  const summary = guide.locator('summary').filter({hasText:label});
+  await expect(summary).toBeVisible();
+  if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+  await expect(summary.locator('..')).toHaveJSProperty('open', true);
+}
+
+async function openGuideMenu(guide: Locator) {
+  const toggle = guide.getByRole('button', {name:/가이드 목차/});
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.press('Enter');
+  const menu = guide.getByRole('navigation', {name:'가이드 메뉴', exact:true});
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+async function chooseChapter(guide: Locator, name: string) {
+  const menu = await openGuideMenu(guide);
+  await menu.getByRole('link', {name, exact:true}).press('Enter');
+  await expect(menu).toBeHidden();
+}
+
+async function practiceSteps(guide: Locator) {
+  const steps = guide.getByRole('navigation', {name:'첫 실습 단계'});
+  if (!await steps.isVisible()) await expandDetails(guide, '편집기에서 따라 하기');
+  return steps;
+}
+
+async function verifyGuideSearch(page: Page, guide: Locator) {
+  const opener = guide.getByRole('button', { name: '가이드 검색', exact: true });
+  const dialog = page.getByRole('dialog', { name: '가이드 검색' });
+  const field = dialog.getByRole('searchbox');
+  await opener.press('Enter');
+  await expect(field).toBeFocused();
+  await field.fill('존재하지않는단어');
+  await expect(dialog.getByRole('status')).toHaveText('검색 결과 0개');
+  await dialog.getByRole('button', {name:'검색어 지우기'}).press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  const story = guide.getByRole('region', {name:'도서관 안내 데스크'});
+  await story.getByRole('button', {name:'이용규정 펼치기'}).press('Enter');
+  await expect(story.getByRole('heading', {level:2})).toHaveText(citation);
+  await opener.press('Enter');
+  await dialog.getByRole('link', {name:new RegExp(guideSteps[0].title)}).press('Enter');
+  await expect(guide.getByRole('heading', {name:guideSteps[0].title})).toBeFocused();
+  await expect(story.getByRole('button', {name:'이용규정 펼치기'})).toBeVisible();
+  await opener.press('Enter');
+  await field.fill('실행 실패');
+  const issue = guideHelp.find(item => item.id === 'run')!;
+  const link = dialog.getByRole('link', {name:new RegExp(issue.title)});
+  const target = new URL((await link.getAttribute('href'))!, page.url());
+  assert.equal(target.searchParams.get('issue'), 'run');
+  await link.press('Enter');
+  await expect(guide.getByRole('heading', {name:issue.title})).toBeFocused();
+  await expect(page).toHaveURL(url => url.searchParams.get('from') === 'guide');
+  await chooseChapter(guide, '처음 시작하기');
+}
+
 async function verifyNoviceLanding(page: Page, guide: Locator) {
   const quick = guide.getByRole('region', {name:'예제를 연 뒤 따라 할 세 단계'});
   const compare = guide.getByRole('region', {name:'질문을 구체적으로 쓰는 법'});
   const faq = guide.getByRole('region', {name:'첫 실습에서 자주 묻는 질문'});
-  await expect(guide.getByRole('heading', {name:'내 자료로 질문에 답하는 AI 만들기'})).toBeVisible();
+  await expect(guide.getByRole('heading', {name:guideSteps[0].title, exact:true})).toBeVisible();
+  await expandDetails(guide, '첫 실습 질문 모아 보기');
   await expect(compare.getByRole('group', {name:'넓게 물었을 때'})).toContainText('방문 목적');
   const specific = compare.getByRole('group', {name:'준비물을 지정했을 때'});
   await expect(specific).toContainText(question);
   await expect(specific).toContainText('신분증');
   await expect(compare).toContainText(citation);
+  await expandDetails(guide, '편집기에서 따라 하기');
   const pictures = quick.getByRole('img');
   await expect(pictures).toHaveCount(3);
   for (const [index, file] of ['quick-open.webp', 'quick-question.webp', 'quick-answer.webp'].entries()) {
@@ -50,7 +111,13 @@ async function verifyNoviceLanding(page: Page, guide: Locator) {
   };
   page.on('request', track);
   try {
+    const story = guide.getByRole('region', {name:'도서관 안내 데스크'});
+    await story.getByRole('button', {name:'이용규정 펼치기'}).press('Enter');
+    await story.getByRole('button', {name:'안내원의 답 보기'}).press('Enter');
+    await expect(story.getByRole('heading', {level:2})).toContainText('신분증');
+    await story.getByRole('button', {name:'처음부터 다시 보기'}).press('Enter');
     for (const [index, label] of ['시험 실행 열기', '질문 보내기', '답변 확인하기'].entries()) {
+      await expandDetails(guide, '편집기에서 따라 하기');
       await quick.getByRole('link', {name:label, exact:true}).press('Enter');
       await expect(page).toHaveURL(url => url.searchParams.get('step') === String(index+2));
       await expect(guide.getByRole('heading', {name:guideSteps[index+1].title})).toBeFocused();
@@ -61,27 +128,34 @@ async function verifyNoviceLanding(page: Page, guide: Locator) {
       ['답에 나온 준비물을 어떻게 확인하나요?', '자료 원문 도움말', 'source'],
       ['작업 지시를 바꿨는데 답이 그대로예요.', '지시 변경 도움말', 'instruction'],
     ]) {
+      await expandDetails(guide, '첫 실습 질문 모아 보기');
       const disclosure = faq.locator('summary').filter({hasText:title});
       await disclosure.press('Enter');
       await faq.getByRole('button', {name:action}).press('Enter');
       await expect(page).toHaveURL(url => url.searchParams.get('section') === 'help' && url.searchParams.get('issue') === issue);
       await expect(page.locator('#guide-help-' + issue)).toBeFocused();
-      await guide.getByRole('navigation', {name:'가이드 메뉴'}).getByRole('link', {name:'처음 시작하기'}).press('Enter');
+      await chooseChapter(guide, '처음 시작하기');
     }
-    const uses = guide.getByRole('region', {name:'내 일에 써보기'});
-    await uses.getByRole('button', {name:/회의 메모로 회의록 만들기/}).press('Enter');
+    await guide.getByRole('link', {name:'다른 업무로 체험하기'}).press('Enter');
+    await expect(guide.getByRole('heading', {name:'목적별로 만들기', exact:true})).toBeFocused();
+    await expandDetails(guide, '전체 예제에서 고르기');
+    await guide.getByRole('radio', {name:'회의록·업무 보고', exact:true}).check();
+    await guide.getByRole('button', {name:'이 업무로 설계하기'}).press('Enter');
     const meeting = page.getByRole('dialog', {name:'회의록·업무 보고 설계하기'});
     await expect(meeting.getByRole('textbox', {name:/^회의 메모/})).toHaveValue(workDocuments.find(doc=>doc.id==='meeting-report')!.sample);
     await page.keyboard.press('Escape');
     await expect(meeting).toHaveCount(0);
-    await uses.getByRole('button', {name:/내 자료로 안내하기/}).press('Enter');
+    await guide.getByRole('radio', {name:'내 자료로 안내하기', exact:true}).check();
+    await guide.getByRole('button', {name:'이 템플릿 열기'}).press('Enter');
     const beginner = page.getByRole('dialog', {name:'내 자료로 안내하기'});
     await expect(beginner.getByRole('button', {name:'내 사본으로 시작'})).toBeVisible();
     await expect(page).toHaveURL(url=>url.searchParams.get('lesson')==='beginner');
     await page.keyboard.press('Escape');
     await expect(beginner).toHaveCount(0);
     await page.goBack();
-    await expect(quick).toBeVisible();
+    await expect(guide.getByRole('heading', {name:'목적별로 만들기', exact:true})).toBeVisible();
+    await chooseChapter(guide, '처음 시작하기');
+    await expect(guide.getByRole('region', {name:'도서관 안내 데스크'})).toBeVisible();
     assert.deepEqual(writes, []);
   } finally {
     page.off('request', track);
@@ -89,6 +163,9 @@ async function verifyNoviceLanding(page: Page, guide: Locator) {
 }
 
 async function verifyTemplatePreviews(page: Page, guide: Locator) {
+  const catalogue = guide.locator('details').filter({has:page.locator('summary').filter({hasText:'전체 예제에서 고르기'})});
+  await expect(catalogue).not.toHaveAttribute('open', '');
+  await catalogue.locator(':scope > summary').press('Enter');
   const field = '만들고 싶은 결과';
   const optionCount = templates.length + workDocuments.length + 1; // 할 일 앱 요구사항
   const options = guide.getByRole('group', { name: field, exact: true });
@@ -208,15 +285,20 @@ async function exercise() {
     const guide = page.getByRole('article', { name: 'Workflow 설계 가이드' });
     const sections = guide.getByRole('navigation', { name: '가이드 메뉴', exact: true });
     const steps = guide.getByRole('navigation', { name: '첫 실습 단계' });
-    const section = (name: string) => sections.getByRole('link', { name, exact: true });
-    const menuLabels = ['처음 시작하기', '목적별로 만들기', '기능·용어', '문제 해결', '블록·자료 찾아보기', '메뉴별 사용법'];
+    const menuLabels = ['처음 시작하기', '목적별로 만들기', '메뉴별 사용법', '블록·자료 찾아보기', '기능·용어', '문제 해결'];
     const verifyGuideMenu = async (active: string) => {
+      await expect(sections).toBeHidden();
+      await openGuideMenu(guide);
       await expect(sections.getByRole('link')).toHaveText(menuLabels);
       await expect(sections.getByRole('button')).toHaveCount(0);
       await expect(sections.locator('a[aria-current="page"]')).toHaveText([active]);
       await expect(guide.getByRole('navigation', { name: '가이드 참고 탭', exact: true })).toHaveCount(0);
+      await sections.getByRole('link').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(guide.getByRole('button', {name:/가이드 목차/})).toBeFocused();
+      await expect(sections).toBeHidden();
     };
-    const goToStep = (name: string) => steps.getByRole('button', { name: new RegExp(name) }).press('Enter');
+    const goToStep = async (name: string) => (await practiceSteps(guide)).getByRole('button', {name:new RegExp(name)}).press('Enter');
     const coach = page.getByRole('region', { name: '현재 실습 안내', exact: true });
     const coachButton = (name: string) => coach.getByRole('button', { name, exact: true });
     const verifyStep = async (title: string) => {
@@ -254,22 +336,28 @@ async function exercise() {
     const startBlank = guide.getByRole('button', { name: '빈 설계 시작하기', exact: true });
     // Check the first viewport before a click or keyboard focus scrolls it.
     await expect(openExample).toBeInViewport({ ratio: 1 });
-    await verifyGuideMenu('처음 시작하기');
+    await expect(guide.getByRole('heading', {level:1})).toBeFocused();
+    await expect(guide.getByRole('region', {name:'도서관 안내 데스크'})).toBeVisible();
+    await expect(guide.getByRole('button', {name:'이용규정 펼치기'})).toBeInViewport({ratio:1});
+    await expect(steps).toBeHidden();
+    await expect(guide.getByRole('region', {name:'첫 실습에서 자주 묻는 질문'})).toBeHidden();
+    await capture('landing');
+    await openGuideMenu(guide);
     const destinations = await sections.getByRole('link').evaluateAll(links => links.map(link => {
       const url = new URL((link as HTMLAnchorElement).href);
       return [url.searchParams.get('view'), url.searchParams.get('section'), url.searchParams.get('step')];
     }));
-    assert.deepEqual(destinations, ['start', 'goals', 'terms', 'help', 'blocks', 'menus'].map(id => ['guide', id, '1']));
-    await expect(guide.getByText('완성할 결과', { exact: true })).toBeVisible();
-    await expect(guide.getByText('준비사항', { exact: true })).toBeVisible();
-    await expect(guide.getByRole('heading', { level: 1 })).toBeFocused();
+    assert.deepEqual(destinations, ['start', 'goals', 'menus', 'blocks', 'terms', 'help'].map(id => ['guide', id, '1']));
+    await guide.getByRole('button', {name:/가이드 목차/}).press('Enter');
+    await verifyGuideMenu('처음 시작하기');
     await expect(startBlank).toHaveCount(0);
+    await expandDetails(guide, '편집기에서 따라 하기');
     const overview = guide.getByRole('button', { name: '작업실에서 가이드를 여는 위치 확대' });
     await expect.poll(() => overview.evaluate(element => {
       const img = element.querySelector('img');
       return !!img && img.naturalWidth > 0 && img.clientWidth <= element.clientWidth + 1;
     })).toBe(true);
-    await capture('landing');
+    await verifyGuideSearch(page, guide);
     await verifyNoviceLanding(page, guide);
     await goToStep('질문 실행');
     await expect(guide.getByRole('heading', { name: guideSteps[2].title })).toBeFocused();
@@ -294,12 +382,13 @@ async function exercise() {
     await expect(page).toHaveURL(url => url.searchParams.get('step') === '4');
     await page.reload();
     await expect(guide.getByRole('heading', { name: guideSteps[3].title })).toBeVisible();
-    await guide.getByText('비교할 규정 원문 보기', { exact: true }).press('Enter');
+    await guide.locator('summary').filter({hasText:'비교할 규정 원문 보기'}).press('Enter');
     await expect(guide.getByRole('button', { name: '도서관 이용규정의 자료 원문 확대' })).toBeVisible();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     for (const [index, step] of guideSteps.entries()) {
       const number = index + 1;
-      await steps.getByRole('button').nth(index).press('Enter');
+      await (await practiceSteps(guide)).getByRole('button').nth(index).press('Enter');
+      if (number === 1) await expandDetails(guide, '편집기에서 따라 하기');
       const chapter = guide.getByRole('region', { name: step.title, exact: true });
       await expect(chapter.getByText('이 단계에서 막혔을 때', { exact: true })).toBeVisible();
       const tip = chapter.getByText(step.tip, { exact: true });
@@ -310,86 +399,84 @@ async function exercise() {
       }
       const issue = guideHelp.find(item => item.id === step.helpId);
       assert.ok(issue, number + '단계의 문제 해결 항목을 찾을 수 있어야 합니다.');
-      const triggers = [chapter.getByRole('button', { name: /^문제 해결( 열기)?$/ }), section('문제 해결')];
-      const helpAddress = new URL(await triggers[1].evaluate(link => (link as HTMLAnchorElement).href));
+      const globalHelp = (await openGuideMenu(guide)).getByRole('link', {name:'문제 해결', exact:true});
+      const helpAddress = new URL(await globalHelp.evaluate(link => (link as HTMLAnchorElement).href));
       assert.equal(helpAddress.searchParams.get('step'), String(number));
-      assert.equal(helpAddress.searchParams.get('issue'), issue.id);
+      assert.equal(helpAddress.searchParams.has('issue'), false);
       if (number === 3) {
         const [helpTab] = await Promise.all([
-          context.waitForEvent('page'), triggers[1].click({ modifiers: ['Control'] }),
+          context.waitForEvent('page'), globalHelp.click({ modifiers: ['Control'] }),
         ]);
         try {
           await expect(helpTab).toHaveURL(helpAddress.href);
-          await expect(helpTab.getByRole('heading', { name: issue.title, exact: true })).toBeVisible();
+          await expect(helpTab.getByRole('article', {name:'Workflow 설계 가이드'})).toBeVisible({timeout:20000});
+          await expect(helpTab.getByRole('navigation', {name:'문제 상황 바로가기'}).getByRole('link')).toHaveCount(guideHelp.length);
+          await expect(helpTab.getByRole('heading', { name: issue.title, exact: true })).toHaveCount(0);
           await expect(chapter).toBeVisible();
         } finally {
           await helpTab.close();
         }
       }
-      for (const [source, trigger] of triggers.entries()) {
-        await trigger.press('Enter');
-        await expect(page).toHaveURL(url => url.searchParams.get('section') === 'help'
-          && url.searchParams.get('step') === String(number) && url.searchParams.get('issue') === issue.id);
-        const problem = guide.getByRole('region', { name: issue.title, exact: true });
-        const heading = problem.getByRole('heading', { name: issue.title, exact: true });
-        await expect(heading).toHaveAttribute('id', 'guide-help-' + issue.id);
+      await guide.getByRole('button', {name:/가이드 목차/}).press('Enter');
+      await chapter.getByRole('button', { name:'문제 해결', exact:true }).press('Enter');
+      await expect(page).toHaveURL(url => url.searchParams.get('section') === 'help' && url.searchParams.get('from') === 'practice'
+        && url.searchParams.get('step') === String(number) && url.searchParams.get('issue') === issue.id);
+      const problem = guide.getByRole('region', {name:issue.title, exact:true});
+      const heading = problem.getByRole('heading', {name:issue.title, exact:true});
+      await expect(heading).toHaveAttribute('id', 'guide-help-' + issue.id);
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      if (number === 3) {
+        await page.reload();
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (index === 2 && source === 1) {
-          await page.reload();
-          await expect(heading).toBeFocused();
-          await expect(heading).toBeInViewport();
-          await expect.poll(() => problem.getByRole('img').evaluate((img: HTMLImageElement) =>
-            img.complete && img.naturalWidth > 0)).toBe(true);
-          await capture('question-troubleshooting');
-          const failure = guide.getByRole('navigation', { name: '문제 상황 바로가기' }).getByRole('link', { name: '실행 실패', exact: true });
-          const failureHeading = guide.locator('#guide-help-run');
-          const [otherTab] = await Promise.all([context.waitForEvent('page'), failure.click({ modifiers: ['Control'] })]);
-          try {
-            await expect(otherTab.locator('#guide-help-run')).toBeFocused();
-            await otherTab.getByRole('button', { name: '3단계로 돌아가기' }).press('Enter');
-            await expect(otherTab.getByRole('heading', { name: guideSteps[2].title })).toBeFocused();
-          } finally { await otherTab.close(); }
-          await failure.press('Enter');
-          await page.reload();
-          await expect(failureHeading).toBeFocused();
-          await expect(problem.getByRole('button', { name: '3단계로 돌아가기' })).toHaveCount(0);
-          await guide.getByRole('region', { name: await failureHeading.innerText() })
-            .getByRole('button', { name: '3단계로 돌아가기' }).press('Enter');
-          await expect(chapter.getByRole('heading', { name: step.title, exact: true })).toBeFocused();
-          continue;
-        }
-        await problem.getByRole('button', { name: number + '단계로 돌아가기', exact: true }).press('Enter');
-        await expect(page).toHaveURL(url => url.searchParams.get('section') === 'start'
-          && url.searchParams.get('step') === String(number) && !url.searchParams.has('issue'));
-        await expect(chapter.getByRole('heading', { name: step.title, exact: true })).toBeFocused();
+        await expect.poll(() => problem.getByRole('img').evaluate((img: HTMLImageElement) =>
+          img.complete && img.naturalWidth > 0)).toBe(true);
+        await capture('question-troubleshooting');
+        const failure = guide.getByRole('navigation', {name:'문제 상황 바로가기'}).getByRole('link', {name:'실행 실패', exact:true});
+        const [otherTab] = await Promise.all([context.waitForEvent('page'), failure.click({modifiers:['Control']})]);
+        try {
+          await expect(otherTab.locator('#guide-help-run')).toBeFocused();
+          await otherTab.getByRole('button', {name:'3단계로 돌아가기'}).press('Enter');
+          await expect(otherTab.getByRole('heading', {name:step.title})).toBeFocused();
+        } finally { await otherTab.close(); }
+        await failure.press('Enter');
+        await page.reload();
+        await expect(guide.locator('#guide-help-run')).toBeFocused();
+        await expect(problem).toHaveCount(0);
       }
+      await guide.getByRole('button', {name:number + '단계로 돌아가기', exact:true}).press('Enter');
+      await expect(page).toHaveURL(url => url.searchParams.get('section') === 'start'
+        && url.searchParams.get('step') === String(number) && !url.searchParams.has('issue'));
+      await expect(chapter.getByRole('heading', {name:step.title, exact:true})).toBeFocused();
     }
     await goToStep('답변 확인');
-    await section('기능·용어').press('Enter');
-    await section('문제 해결').press('Enter');
+    await chooseChapter(guide, '기능·용어');
+    await chooseChapter(guide, '문제 해결');
     await expect(page).toHaveURL(url => url.searchParams.get('section') === 'help' && !url.searchParams.has('issue'));
     const helpNav = guide.getByRole('navigation', { name: '문제 상황 바로가기' });
     await verifyGuideMenu('문제 해결');
     assert.equal(guideHelp.length, 6);
     await expect(helpNav.getByRole('link')).toHaveCount(guideHelp.length);
-    await expect(guide.getByRole('figure')).toHaveCount(guideHelp.length);
-    await expect(guide.getByRole('heading', { name: '해결 확인', level: 4, exact: true })).toHaveCount(guideHelp.length);
+    await expect(guide.getByRole('figure')).toHaveCount(0);
+    await expect(guide.getByRole('heading', { name: '해결 확인', level: 4, exact: true })).toHaveCount(0);
     const helpHistory = await page.evaluate(() => window.history.length);
     await capture('troubleshooting');
     for (const item of guideHelp) {
       const region = guide.getByRole('region', { name: item.title, exact: true });
       const heading = region.getByRole('heading', { name: item.title, exact: true });
       const link = helpNav.getByRole('link', { name: item.shortLabel, exact: true });
-      await expect(heading).toBeVisible();
-      await expect(region.locator('ol li:visible')).toHaveText(item.actions);
-      await expect(region.getByText(item.success, { exact: true })).toBeVisible();
       const targetId = 'guide-help-' + item.id;
       const address = new URL(await link.evaluate(element => (element as HTMLAnchorElement).href));
       assert.equal(address.searchParams.get('issue'), item.id);
+      await link.press('Enter');
+      await expect(link).toHaveAttribute('aria-current', 'location');
+      await expect(guide.getByRole('figure')).toHaveCount(1);
+      await expect(guide.getByRole('heading', {name:'해결 확인', exact:true})).toHaveCount(1);
+      await expect(region.locator('ol li:visible')).toHaveText(item.actions);
+      await expect(region.getByText(item.success, { exact: true })).toBeVisible();
       await expect(heading).toHaveAttribute('id', targetId);
       await expect(heading).toHaveAttribute('tabindex', '-1');
-      await link.press('Enter');
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
       await expect(page).toHaveURL(address.href);
@@ -408,11 +495,26 @@ async function exercise() {
       await expect(expanded.getByRole('img')).toHaveAttribute('src', src);
       await page.keyboard.press('Escape');
       await expect(enlarge).toBeFocused();
+      if (item.id === 'question') {
+        await guide.getByText('작업실 운영자에게 도움 요청하기', {exact:true}).press('Enter');
+        const note = guide.getByRole('textbox', {name:'전달할 문의 내용'});
+        const template = await note.inputValue();
+        assert.ok(template.includes(item.shortLabel));
+        const message = template.replace('[버튼 이름]', '질문 실행');
+        await note.fill(message);
+        await guide.getByRole('button', {name:'문의 내용 복사'}).press('Enter');
+        await expect(guide.getByRole('status')).toContainText('문의 내용을 복사했습니다.');
+        const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+        assert.equal(clipboardText.replace(/\r\n/g, '\n'), message);
+        await region.getByRole('button', {name:'다른 증상 고르기'}).press('Enter');
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+      }
     }
     assert.equal(await page.evaluate(() => window.history.length), helpHistory);
-    await section('처음 시작하기').press('Enter');
+    await chooseChapter(guide, '처음 시작하기');
     await expect(guide.getByRole('heading', { name: guideSteps[3].title })).toBeFocused();
-    await section('기능·용어').press('Enter');
+    await chooseChapter(guide, '기능·용어');
     await verifyGuideMenu('기능·용어');
     const glossary = guide.getByRole('group', { name: '그림으로 볼 용어', exact: true });
     const termImages = [
@@ -485,48 +587,114 @@ async function exercise() {
     const reference = guide.getByRole('region', { name: referenceName, exact: true });
     const menus = guide.getByRole('region', { name: menuName, exact: true });
     const openReference = async (name: string, target: Locator) => {
-      const tab = section(name);
-      await tab.press('Enter');
+      await chooseChapter(guide, name);
       const key = name === referenceName ? 'blocks' : 'menus';
       await expect(page).toHaveURL(url => url.searchParams.get('section') === key);
-      await verifyGuideMenu(name);
       await expect(name === referenceName ? menus : reference).toBeHidden();
       await expect(glossary).toBeHidden();
       const heading = target.getByRole('heading', { name, level: 2, exact: true });
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
+      await verifyGuideMenu(name);
     };
     await expect(menus).toBeHidden();
     await expect(reference).toBeHidden();
     await openReference(menuName, menus);
-    const menuItems = menus.locator('dt');
-    await expect(menuItems).toHaveText(['작업실 홈', 'Workflow 편집기', '내 Agent', '도구 및 자료', '공유 Agent',
-      '공유 도구 및 자료', '예제 템플릿', '설계 가져오기', '가이드']);
-    await expect(menus.locator('dd')).toHaveCount(9);
-    await expect(menus.locator('dd').first()).toContainText('새 Agent를 만들거나 예제로');
-    for (const description of await menus.locator('dd').all()) {
-      await expect(description).toBeVisible();
-      await expect(description).toContainText(/\S/);
+    const menuTasks = [
+      ['새 Agent 만들기', '작업실 홈', '/'],
+      ['내 설계로 질문 시험하기', 'Workflow 편집기', '/?view=editor'],
+      ['예전에 만든 설계 찾기', '내 Agent', '/?view=projects'],
+      ['Agent가 읽을 원문 등록하기', '도구 및 자료', '/?view=assets'],
+      ['공유받은 Agent에 질문하기', '공유 Agent', '/?view=shared'],
+      ['공유받은 자료 연결하기', '공유 도구 및 자료', '/?view=shared-assets'],
+      ['완성 예제로 연습하기', '예제 템플릿', '/?view=templates'],
+      ['처음부터 따라 해 보기', '가이드', '/?view=guide&section=start&step=1'],
+      ['업무에 맞는 Skill 배우기', '외부 Skill 추천', '/?view=skill-guides'],
+    ];
+    const taskPicker = menus.getByRole('group', {name:'하고 싶은 일'});
+    await expect(taskPicker.getByRole('radio')).toHaveCount(menuTasks.length);
+    await taskPicker.getByRole('radio').first().focus();
+    for (const [task, destination, href] of menuTasks) {
+      const choice = taskPicker.getByRole('radio', {name:task, exact:true});
+      await expect(choice).toBeChecked();
+      await expect(choice).toBeFocused();
+      const route = menus.getByRole('region', {name:destination, exact:true});
+      await expect(route.getByRole('heading', {name:destination, exact:true})).toBeVisible();
+      await expect(route.getByRole('listitem')).toHaveCount(3);
+      await expect(route.getByRole('heading', {name:'여기까지 하면'})).toBeVisible();
+      await expect(route.getByRole('link', {name:destination + ' 열기'})).toHaveAttribute('href', href);
+      await choice.press('ArrowDown');
     }
+    await expect(taskPicker.getByRole('radio').first()).toBeChecked();
     await capture('menu-reference');
+    const wideMenuWindow = page.viewportSize()!;
+    await page.setViewportSize({width:800, height:wideMenuWindow.height});
+    const compactTask = menus.getByRole('combobox', {name:'하고 싶은 일'});
+    await compactTask.selectOption('assets');
+    await expect(menus.getByRole('region', {name:'도구 및 자료',exact:true}).getByRole('link'))
+      .toHaveAttribute('href', '/?view=assets');
+    await page.setViewportSize(wideMenuWindow);
+    await expect(taskPicker.getByRole('radio', {name:'Agent가 읽을 원문 등록하기'})).toBeChecked();
     await openReference(referenceName, reference);
     await page.reload();
     await verifyGuideMenu(referenceName);
     await expect(reference).toBeVisible();
     await capture('block-reference');
-    const search = reference.getByRole('searchbox', { name: '블록·자료 이름 검색' });
-    const status = reference.getByRole('status');
-    const levelsFilter = reference.getByRole('group', { name: '블록 추천 수준', exact: true });
+    await expect(reference.getByRole('combobox', {name:'체험할 블록·자료'})).toHaveCount(0);
+    await expect(reference.getByRole('link', {name:'이름·수준으로 찾기'})).toHaveCount(0);
+    await expect(reference.getByRole('region', {name:/ 체험$/})).toHaveCount(0);
+    const index = reference.getByRole('region', {name:'블록·자료 색인'});
+    const search = index.getByRole('searchbox', { name: '블록·자료 이름 검색' });
+    const status = index.getByRole('status');
+    const levelsFilter = index.getByRole('group', { name: '블록 추천 수준', exact: true });
     const allLevels = levelsFilter.getByRole('radio', { name: '전체', exact: true });
-    const grouped = reference.getByRole('heading', { level: 4 });
+    const grouped = index.getByRole('heading', { level: 4 });
     const materials = ['참고 자료', 'Skill', '지식 저장소', 'MCP 연결'];
     const groupTitle = (level: typeof levels[number]) =>
       level + '부터 추천 · ' + palette.filter(block => block.level === level).length + '개';
     await expect(allLevels).toBeChecked();
+    const showAll = index.getByRole('button', {name:'모든 블록과 자료 보기'});
+    await expect(showAll).toHaveAttribute('aria-expanded', 'false');
+    await expect(index.locator('dt:visible')).toHaveCount(0);
+    await showAll.press('Enter');
     await expect(status).toContainText('설계 블록 32개');
     await expect(status).toContainText('자료 종류 4개');
     await expect(grouped).toHaveText(levels.map(groupTitle));
-    await expect(reference.locator('dt:visible')).toHaveCount(materials.length + palette.length);
+    await expect(index.locator('dt:visible')).toHaveCount(materials.length + palette.length);
+    await expect(index.getByRole('button', {name:/체험 열기$/})).toHaveCount(0);
+    for (const block of palette) {
+      const title = block.name + ' 그림 설명';
+      const opener = index.getByRole('button', {name:title, exact:true});
+      await opener.press('Enter');
+      const plate = page.getByRole('dialog', {name:title, exact:true});
+      await expect(plate.getByRole('heading', {name:'편집기에서 따라 하기'})).toBeVisible();
+      await expect(plate.locator('svg[role="img"]')).toBeVisible();
+      const photo = plate.locator('img');
+      await expect(photo).toHaveAttribute('src', '/guide/blocks/' + block.type + '.webp');
+      await expect.poll(() => photo.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await expect(plate.getByRole('list', {name:'그림 속 위치'}).getByRole('listitem').first()).toBeVisible();
+      if (block.type === 'agent.team') {
+        await plate.getByRole('button', {name:'팀 열기 후 · 내부 캔버스'}).press('Enter');
+        await expect(photo).toHaveAttribute('src', '/guide/blocks/agent.team.inner.webp');
+        await expect.poll(() => photo.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        await expect(plate.getByRole('link', {name:/원본 이미지/})).toHaveAttribute('href', '/guide/blocks/agent.team.inner.webp');
+      }
+      await page.keyboard.press('Escape');
+      await expect(opener).toBeFocused();
+    }
+    await index.getByRole('button', {expanded:true}).press('Enter');
+    await expect(grouped).toHaveCount(0);
+    const purposeSearch = index.getByRole('region', {name:'하려는 일로 블록·자료 찾기'});
+    for (const [task, keyword] of [['질문 받기','사용자 입력'],['내 규정 읽히기','참고 자료'],
+      ['예약 목록 조회하기','도구 사용'],['답변 돌려주기','답변 전달']]) {
+      const shortcut = purposeSearch.getByRole('button', {name:task});
+      await shortcut.press('Enter');
+      await expect(shortcut).toHaveAttribute('aria-pressed','true');
+      await expect(search).toHaveValue(keyword);
+      await expect(index.locator('dt:visible').filter({hasText:keyword}).first()).toBeVisible();
+    }
+    await index.getByRole('button', {name:'검색 조건 초기화'}).press('Enter');
+    await expect(search).toBeFocused();
     let currentLevel = allLevels;
     for (const level of levels) {
       await currentLevel.press('ArrowRight');
@@ -536,18 +704,14 @@ async function exercise() {
       await expect(grouped).toHaveText([groupTitle(level)]);
       await expect(status).toContainText('자료 종류 4개');
       const expected = palette.filter(block => block.level === level).map(block => block.name);
-      await expect(reference.locator('dt:visible')).toHaveText([...expected, ...materials]);
+      await expect(index.locator('dt:visible')).toHaveText([...expected, ...materials]);
     }
     await search.fill('내 예약 조회');
-    await expect(reference.getByText('MCP 연결', { exact: true })).toBeVisible();
-    await expect(reference.getByText('도서관 예약 조회 MCP', { exact: true })).toBeVisible();
-    await expect(reference.getByText('내 예약 조회', { exact: true })).toBeVisible();
+    await expect(index.getByText('MCP 연결', { exact: true })).toBeVisible();
+    await expect(index.getByText('도서관 예약 조회 MCP', { exact: true })).toBeVisible();
+    await expect(index.getByText('내 예약 조회', { exact: true })).toBeVisible();
     await search.fill('MCP');
-    const relatedBlock = reference.getByRole('button', { name: '사용하는 블록 · 도구 사용(중급)' });
-    await relatedBlock.press('Enter');
-    await expect(reference.getByRole('heading', { name: '도구 사용', exact: true })).toBeFocused();
-    await reference.getByRole('button', { name: '검색 결과로 돌아가기', exact: true }).press('Enter');
-    await expect(relatedBlock).toBeFocused();
+    await expect(index.getByText('사용하는 블록 · 도구 사용(중급)', {exact:true})).toBeVisible();
     await linkedGallery.press('Enter');
     await page.reload();
     await expect(libraryTitle).toBeFocused();
@@ -556,18 +720,18 @@ async function exercise() {
     await expect(search).toHaveValue('MCP');
     await expect(levelsFilter.getByRole('radio', {name:'전문가'})).toBeChecked();
     await search.fill('조건 분기');
-    await expect(reference.getByText('조건 분기', { exact: true })).toHaveCount(0);
+    await expect(index.getByText('조건 분기', { exact: true })).toHaveCount(0);
     await allLevels.check();
     await expect(search).toHaveValue('조건 분기');
-    await expect(reference.getByText('조건 분기', { exact: true })).toBeVisible();
-    await expect(reference.getByText('조건 분기', { exact: true }).locator('.ws-block-icon')).toBeVisible();
+    await expect(index.getByText('조건 분기', { exact: true })).toBeVisible();
+    await expect(index.locator('dt').filter({hasText:'조건 분기'}).locator('.ws-block-icon')).toBeVisible();
     await search.fill('Skill');
-    await expect(reference.getByText('Skill', { exact: true })).toBeVisible();
-    await expect(reference.getByText('조건 분기', { exact: true })).toBeHidden();
+    await expect(index.getByText('Skill', { exact: true })).toBeVisible();
+    await expect(index.getByText('조건 분기', { exact: true })).toBeHidden();
     const expertLevel = levelsFilter.getByRole('radio', { name: '전문가', exact: true });
     await expertLevel.check();
     await openReference(menuName, menus);
-    await section('기능·용어').press('Enter');
+    await chooseChapter(guide, '기능·용어');
     await expect(menus).toBeHidden();
     await expect(reference).toBeHidden();
     const materialTerm = glossary.getByRole('radio', { name: '자료', exact: true });
@@ -576,22 +740,23 @@ async function exercise() {
     await openReference(referenceName, reference);
     await expect(search).toHaveValue('Skill');
     await expect(expertLevel).toBeChecked();
-    await expect(reference.getByText('Skill', { exact: true })).toBeVisible();
+    await expect(index.getByText('Skill', { exact: true })).toBeVisible();
     await search.fill('일치 항목 없음 확인');
-    await expect(reference.getByRole('status')).toContainText('일치하는 항목이 없습니다');
-    await reference.getByRole('button', {name:'검색 조건 초기화'}).press('Enter');
+    await expect(index.getByRole('status')).toContainText('일치하는 항목이 없습니다');
+    await index.getByRole('button', {name:'검색 조건 초기화'}).press('Enter');
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('');
     await expect(allLevels).toBeChecked();
+    await showAll.press('Enter');
     await expect(grouped).toHaveText(levels.map(groupTitle));
     const guideWindow = page.viewportSize()!;
     await page.setViewportSize({width:800,height:guideWindow.height});
-    await reference.getByRole('link', {name:'자료 설명으로 이동',exact:true}).press('Enter');
-    const materialHeading = reference.getByRole('heading', {name:'도구 및 자료에서 등록하는 자료',level:3});
+    await index.getByRole('link', {name:'자료 설명으로 이동',exact:true}).press('Enter');
+    const materialHeading = index.getByRole('heading', {name:'도구 및 자료에서 등록하는 자료',level:3});
     await expect(materialHeading).toBeFocused();
     await expect(materialHeading).toBeInViewport();
     await page.setViewportSize(guideWindow);
-    await section('목적별로 만들기').press('Enter');
+    await chooseChapter(guide, '목적별로 만들기');
     await verifyGuideMenu('목적별로 만들기');
     await verifyTemplatePreviews(page, guide);
     await capture('template-preview');
@@ -604,8 +769,8 @@ async function exercise() {
     await expect(dialog('도서관 방문 준비하기')).toBeHidden();
     await openGuide();
     await expect(guide.getByRole('button', { name: '읽던 4단계 이어 보기' })).toBeVisible();
-    await section('블록·자료 찾아보기').press('Enter');
-    await section('처음 시작하기').press('Enter');
+    await chooseChapter(guide, '블록·자료 찾아보기');
+    await chooseChapter(guide, '처음 시작하기');
     await page.reload();
     await guide.getByRole('button', { name: '읽던 4단계 이어 보기' }).press('Enter');
     await expect(guide.getByRole('heading', { name: guideSteps[3].title })).toBeFocused();
@@ -613,6 +778,9 @@ async function exercise() {
     await guide.getByRole('button', { name: '처음부터 보기' }).press('Enter');
     await expect(guide.getByRole('heading', { name: guideSteps[0].title })).toBeFocused();
     await expect(guide.getByRole('button', { name: /읽던 .*단계 이어 보기/ })).toHaveCount(0);
+    await guide.getByRole('button', {name:'이용규정 펼치기'}).press('Enter');
+    await guide.getByRole('button', {name:'안내원의 답 보기'}).press('Enter');
+    await expect(guide.getByRole('heading', {level:2})).toContainText('신분증');
     await openExample.click();
     const exampleId = await projectId();
     await expect(guide).toBeHidden();
@@ -791,7 +959,8 @@ async function exercise() {
     await openGuide();
     await goToStep('답변 확인');
     await expect(confirmed).toBeChecked();
-    await section('목적별로 만들기').press('Enter');
+    await chooseChapter(guide, '목적별로 만들기');
+    await expandDetails(guide, '전체 예제에서 고르기');
     const created = page.waitForResponse(response => response.url().endsWith('/api/studio') &&
       response.request().postDataJSON()?.action === 'project.create');
     await startBlank.click();

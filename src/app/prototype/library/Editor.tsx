@@ -32,10 +32,16 @@ type SelectionProps = { selected: NodeId; selectNode: (id: NodeId) => void };
 
 function Palette({ selected, selectNode }: SelectionProps) {
   const [filter, setFilter] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const matches = nodeList.filter((node) => (node.name + node.role).toLowerCase().includes(filter.trim().toLowerCase()));
   return (
     <aside className="le-palette" aria-label="블록 팔레트">
-      <h2 className="le-panel-heading"><Layers3 size={16} />블록 팔레트</h2>
+      <header className="le-palette-heading">
+        <h2 className="le-panel-heading"><Layers3 size={16} />블록 팔레트</h2>
+        <button className="le-palette-toggle" type="button" aria-controls="le-palette-tools" aria-expanded={expanded}
+          onClick={() => setExpanded(value => !value)}>{expanded ? '목록 접기' : '목록 펼치기'}</button>
+      </header>
+      <section id="le-palette-tools" data-open={expanded} aria-label="블록 검색 및 선택">
       <label className="le-search"><Search size={15} /><input aria-label="블록 찾기" placeholder="블록 찾기" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
       {[
         { title: '실행 블록', ids: sequence },
@@ -51,6 +57,7 @@ function Palette({ selected, selectNode }: SelectionProps) {
         </section>;
       })}
       {matches.length === 0 && <p className="le-no-match">일치하는 블록이 없습니다.</p>}
+      </section>
     </aside>
   );
 }

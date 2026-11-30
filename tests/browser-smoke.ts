@@ -73,7 +73,7 @@ async function noOverflow(p: Page) {
   );
 }
 async function signUpFromLogin(page: Page, login: string) {
-  await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Workflow Studio 로그인', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '계정 만들기', exact: true }).click();
   const form = page.locator('form');
   await form.getByLabel('아이디', { exact: true }).fill(login);
@@ -150,7 +150,7 @@ async function checkLoginRequired() {
     const release = await api(publisher, 'versions.publish', {id:project.id, version:version.number, visibility:'link'});
     const address = '/?agent=' + project.id + '&token=' + release.token + '#details';
     const page = await newPage(reader);
-    const heading = page.getByRole('heading', {name:'로그인', exact:true});
+    const heading = page.getByRole('heading', {name:'Workflow Studio 로그인', exact:true});
     const form = page.locator('form');
     async function expectLoginPage() {
       await expect(page).toHaveURL(url => url.pathname === '/login');
@@ -187,6 +187,14 @@ async function checkLoginRequired() {
 
     await page.goto(address);
     await expectLoginPage();
+    const skip = page.getByRole('link', {name:'로그인 양식으로 이동', exact:true});
+    const loginId = form.getByLabel('아이디', {exact:true});
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(loginId).toBeFocused();
+    await expect(loginId).toHaveCSS('outline-style', 'solid');
+    await expect(page).toHaveURL(url => url.hash === '#details');
     const password = form.getByLabel('비밀번호', {exact:true});
     const reveal = form.getByRole('button', {name:'비밀번호 표시', exact:true});
     await reveal.click();
@@ -244,7 +252,7 @@ async function checkLoginRequired() {
     await expect(detail).toHaveCount(0);
     await api(reader, 'project.list', {}, 401);
     await otherTab.bringToFront();
-    await expect(otherTab.getByRole('heading', {name:'로그인', exact:true})).toBeVisible();
+    await expect(otherTab.getByRole('heading', {name:'Workflow Studio 로그인', exact:true})).toBeVisible();
     await otherTab.goto(address);
     await signUpFromLogin(otherTab, 'invite-' + crypto.randomUUID().slice(0, 12));
     await expect(otherTab.getByRole('dialog', {name:project.title, exact:true})
@@ -273,7 +281,7 @@ async function checkLegacyGuestLogin(directory: string) {
     await page.goto('/');
     const form = page.locator('form');
     async function logIn(choice: RegExp) {
-      await expect(page.getByRole('heading', {name:'로그인', exact:true})).toBeVisible();
+      await expect(page.getByRole('heading', {name:'Workflow Studio 로그인', exact:true})).toBeVisible();
       await form.getByLabel('아이디', {exact:true}).fill(credentials.login);
       await form.getByLabel('비밀번호', {exact:true}).fill(credentials.password);
       await form.getByRole('radio', {name:choice}).check();
@@ -283,7 +291,7 @@ async function checkLegacyGuestLogin(directory: string) {
     await logIn(/이 브라우저에 보관/);
     await api(previous, 'project.open', {id:project.id}, 403);
     await page.getByRole('button', {name:'로그아웃', exact:true}).click();
-    await expect(page.getByRole('heading', {name:'로그인', exact:true})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Workflow Studio 로그인', exact:true})).toBeVisible();
     await api(previous, 'project.open', {id:project.id}, 401);
     await logIn(/계정으로 가져오기/);
     assert.equal((await api(member, 'project.open', {id:project.id})).mine, true);
@@ -294,7 +302,7 @@ async function checkLegacyGuestLogin(directory: string) {
     await previous.addCookies([{name:'studio_session', value:expired.cookie.slice('studio_session='.length), url:baseURL!, httpOnly:true}]);
     await api(previous, 'bootstrap', {}, 401);
     await page.goto('/');
-    await expect(page.getByRole('heading', {name:'로그인', exact:true})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Workflow Studio 로그인', exact:true})).toBeVisible();
     await expect(form.getByRole('radio')).toHaveCount(0);
   } finally {
     await Promise.all([member.close(), previous.close()]);
@@ -512,7 +520,10 @@ async function verifyEditorLessonGuides() {
       const guide = page.getByRole('main');
       await expect(page).toHaveURL(/[?&]view=guide/);
       if (intro) {
-        await guide.getByRole('navigation', {name:'첫 실습 단계'}).getByRole('button', {name:/지시 바꾸기/}).click();
+        const navigation = guide.getByRole('navigation', {name:'첫 실습 단계'});
+        await expect(page).toHaveURL(url => url.searchParams.get('section') === 'start' && url.searchParams.get('step') === '3');
+        await expect(navigation).toBeVisible();
+        await navigation.getByRole('button', {name:/지시 바꾸기/}).click();
         for (const step of steps) await expect(guide).toContainText(step);
         await expect(guide).toContainText(criterion);
       } else {
@@ -1464,7 +1475,9 @@ async function checkCatalogAndProjectReturns(ctx: BrowserContext) {
     const topic = page.getByRole('combobox', {name:'실습 주제', exact:true});
     await level.selectOption({label:'전문가'});
     await topic.selectOption({label:'소프트웨어 개발'});
-    await expect(page.locator('.lesson-tile')).toHaveCount(1);
+    await expect(page.locator('.lesson-tile')).toHaveCount(templates.filter(lesson =>
+      lesson.level === '전문가' && lesson.topic === '소프트웨어 개발').length);
+    await expect(page.locator('[data-lesson-trigger="release-review-cycle"]')).toBeVisible();
     await page.getByRole('button', {name:'작업실 홈', exact:true}).click();
     const all = page.getByRole('button', {name:'전체 보기', exact:true});
     await all.scrollIntoViewIfNeeded();
@@ -1542,14 +1555,15 @@ async function checkEditorNavigation() {
     async function checkRail(current: string) {
       await expect(nav.getByRole('button')).toHaveText([
         '작업실 홈', 'Workflow 편집기', '내 Agent', '도구 및 자료',
-        '공유 Agent', '공유 도구 및 자료', '예제 템플릿', '설계 가져오기', '가이드',
+        '공유 Agent', '공유 도구 및 자료', '예제 템플릿', '가이드', '외부 Skill 추천',
       ]);
+      await expect(nav.getByRole('heading', { level: 2 })).toHaveText(['공유', '예제', '도움말']);
       await expect(nav.getByRole('group', { name: '공유', exact: true }).getByRole('button'))
         .toHaveText(['공유 Agent', '공유 도구 및 자료']);
       await expect(nav.getByRole('group', { name: '예제', exact: true }).getByRole('button'))
         .toHaveText(['예제 템플릿']);
-      await expect(nav.getByRole('group', { name: '설계 도구', exact: true }).getByRole('button'))
-        .toHaveText(['설계 가져오기', '가이드']);
+      await expect(nav.getByRole('group', { name: '도움말', exact: true }).getByRole('button'))
+        .toHaveText(['가이드', '외부 Skill 추천']);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(current);
       await expect(page.getByText(user.login, { exact: true })).toBeVisible();
       await expect(button('로그아웃')).toBeVisible();
@@ -1587,10 +1601,6 @@ async function checkEditorNavigation() {
       await expect(guide).toBeHidden();
       await expect(nav.locator('[aria-current="page"]')).toHaveText(label);
     }
-    await menu('설계 가져오기').click();
-    await expect(picker).toContainText('선택할 프로젝트가 없습니다.');
-    await page.keyboard.press('Escape');
-    await expect(picker).toBeHidden();
     assert.deepEqual(await ownedProjects(), []);
     await menu('Workflow 편집기').click();
     await checkChooser();
@@ -1628,9 +1638,49 @@ async function checkEditorNavigation() {
     await expect(guide).toBeVisible();
     await guide.getByRole('button', {name:/돌아가기$/}).click();
     await expect(button('실습 안내')).toBeVisible();
-    await menu('설계 가져오기').click();
-    await expect(page.getByRole('dialog', { name: '설계 가져오기' })).toBeVisible();
-    await page.keyboard.press('Escape');
+
+    const skillGuides = page.getByRole('heading', { name: '외부 Skill 추천', level: 1, exact: true });
+    await menu('외부 Skill 추천').press('Enter');
+    await expect(page).toHaveURL(url => url.searchParams.get('view') === 'skill-guides');
+    await expect(skillGuides).toBeVisible();
+    await checkDesktopWindows('외부 Skill 추천');
+    await page.goBack();
+    await expect(page).toHaveURL(url => url.searchParams.get('edit') === id);
+    await expect(button('실습 안내')).toBeVisible();
+    await checkRail('Workflow 편집기');
+    await page.goForward();
+    await expect(page).toHaveURL(url => url.searchParams.get('view') === 'skill-guides');
+    await expect(skillGuides).toBeVisible();
+    await page.reload();
+    await expect(skillGuides).toBeVisible();
+    await checkRail('외부 Skill 추천');
+    await menu('Workflow 편집기').click();
+    await expect(page).toHaveURL(url => url.searchParams.get('edit') === id);
+    await expect(button('실습 안내')).toBeVisible();
+
+    const projectMenu = page.getByLabel('프로젝트 메뉴', { exact: true });
+    const projectActions = page.locator('.ws-project-commands').getByRole('button');
+    const actionNames = ['저장', 'Agent 업무 범위', '버전', '공유 설정', '설계 가져오기', '내보내기'];
+    const importButton = button('설계 가져오기');
+    const importer = page.getByRole('dialog', { name: '설계 가져오기' });
+    const originalViewport = page.viewportSize()!;
+    for (const width of [800, 1280, 1440]) {
+      await page.setViewportSize({ width, height: originalViewport.height });
+      await expect(importButton).toBeHidden();
+      await projectMenu.press('Enter');
+      await expect(projectActions).toHaveText(actionNames);
+      await expect(importButton).toBeInViewport();
+      for (const name of actionNames.slice(0, -1)) {
+        await page.keyboard.press('Tab');
+        await expect(button(name)).toBeFocused();
+      }
+      await page.keyboard.press('Enter');
+      await expect(importer).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(importer).toBeHidden();
+      await expect(projectMenu).toBeFocused();
+    }
+    await page.setViewportSize(originalViewport);
     await button('실습 안내').click();
     await expect(guide.getByRole('heading', { name: '내 자료로 안내하기 실습 안내' })).toBeVisible();
     await guide.getByRole('button', {name:/돌아가기$/}).click();
@@ -1686,7 +1736,7 @@ async function checkEditorNavigation() {
 }
 
 async function checkProjectMenuTargets() {
-  const context = await browser.newContext({ baseURL, viewport: { width: 1250, height: 900 } });
+  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } });
   const contributor = await browser.newContext({ baseURL });
   try {
     await registerBrowserAccount(context);
@@ -1708,14 +1758,6 @@ async function checkProjectMenuTargets() {
     const picker = page.getByRole('dialog', { name: '프로젝트 선택', exact: true });
     const share = page.getByRole('dialog', { name: 'Agent 공유 설정' });
     const importer = page.getByRole('dialog', { name: '설계 가져오기' });
-    async function checkPicker() {
-      await expect(picker.getByRole('button', { name: first.title, exact: true })).toBeVisible();
-      await expect(picker.getByRole('button', { name: second.title, exact: true })).toBeVisible();
-      await expect(picker.getByText(discarded.title, { exact: true })).toHaveCount(0);
-      await expect(picker.getByText(foreign.title, { exact: true })).toHaveCount(0);
-      await expect(share).toHaveCount(0);
-      await expect(importer).toHaveCount(0);
-    }
     async function applyImport(title: string, limit: number) {
       await expect(importer).toContainText(title);
       await importer.getByRole('textbox', { name: '설계 내용' }).fill(JSON.stringify(policyGraph(limit)));
@@ -1725,14 +1767,7 @@ async function checkProjectMenuTargets() {
     const graph = async (id: string): Promise<Graph> => (await api(context, 'project.open', { id })).graph;
     const answer = async (id: string) => (await graph(id)).nodes.find(node => node.id === 'answer')?.config.message;
 
-    await page.goto('/?edit=' + first.id);
-    await expect(page.getByRole('heading', { name: first.title, exact: true })).toBeVisible();
-    await menu('작업실 홈').click();
-    await menu('설계 가져오기').click();
-    await checkPicker();
-    await page.keyboard.press('Escape');
-    await expect(picker).toBeHidden();
-    await expect(nav.locator('[aria-current="page"]')).toHaveText('작업실 홈');
+    await page.goto('/');
     await menu('내 Agent').click();
     const shareButton = (title: string) => page.getByRole('button', { name: title + ' 공유 설정', exact: true });
     await expect(shareButton(first.title)).toBeVisible();
@@ -1751,7 +1786,7 @@ async function checkProjectMenuTargets() {
 
     await page.locator('.project-row').filter({ has: page.getByText(second.title, { exact: true }) }).click();
     await expect(page).toHaveURL(url => url.searchParams.get('edit') === second.id);
-    await menu('설계 가져오기').click();
+    await openProjectAction(page, '설계 가져오기');
     await expect(picker).toHaveCount(0);
     await applyImport(second.title, 11);
     await openProjectAction(page, '공유 설정');
@@ -1761,12 +1796,12 @@ async function checkProjectMenuTargets() {
     assert.deepEqual(await graph(first.id), first.graph);
     await page.keyboard.press('Escape');
 
-    await menu('공유 Agent').click();
     await page.setViewportSize({ width: 800, height: 900 });
-    await menu('설계 가져오기').click();
-    await checkPicker();
-    await picker.getByRole('button', { name: first.title, exact: true }).click();
+    await menu('내 Agent').click();
+    await page.locator('.project-row').filter({ has: page.getByText(first.title, { exact: true }) }).click();
     await expect(page).toHaveURL(url => url.searchParams.get('edit') === first.id);
+    await openProjectAction(page, '설계 가져오기');
+    await expect(picker).toHaveCount(0);
     await applyImport(first.title, 23);
     await menu('내 Agent').click();
     await expect(page.getByRole('heading', { name: '내 Agent', exact: true })).toBeVisible();

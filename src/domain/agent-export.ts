@@ -1,5 +1,39 @@
 import {byType} from './catalog';
-import type {Graph} from './types';
+import {isDelegatedRole, modelBlocks} from './agent-context';
+import type {Block, Graph} from './types';
+
+/** The web runner always uses the Studio model. This choice belongs to an exported step. */
+export function canSetExportModel(node:Block):boolean {
+  return modelBlocks.has(node.type) || (!node.graph && isDelegatedRole(node.type));
+}
+
+export interface ExportModelBinding {
+  stepPath:string[];
+  step:string;
+  modelId?:string;
+  envVar?:string;
+}
+
+// A model ID is a name, possibly provider-qualified. It is never a URL or a credential.
+const modelIdPattern = /^[a-z\d][a-z\d._:@-]*(?:\/[a-z\d][a-z\d._:@-]*)*$/i;
+const credentialPrefix = /^(?:sk-|[sr]k_(?:live|test)_[a-z\d]{12}|gh[pousr]_[a-z\d]{20}|github_pat_[a-z\d_]{30}|glpat-|xox[baprs]-|(?:AKIA|ASIA)[A-Z\d]{16}|AIza[\w-]{30}|(?:hf_|gsk_)[a-z\d]{20}|eyJ[a-z\d_-]+\.[a-z\d_-]+\.)/i;
+const reservedEnvironmentNames = new Set([
+  'PATH','PATHEXT','HOME','USERPROFILE','SYSTEMROOT','COMSPEC','TEMP','TMP','TMPDIR','SHELL','PWD','IFS','ENV','BASH_ENV',
+  'LD_PRELOAD','LD_LIBRARY_PATH','DYLD_INSERT_LIBRARIES','DYLD_LIBRARY_PATH','NODE_ENV','NODE_OPTIONS','NODE_PATH','PORT',
+  'OPENAI_MODEL','STUDIO_ADMIN_IDS','STUDIO_DATA_DIR','STUDIO_DISABLE_MODEL','STUDIO_GUEST_DESIGNS','STUDIO_GUEST_RUNS',
+  'STUDIO_HTTPS','STUDIO_MCP_PORT','STUDIO_MCP_TOKEN','STUDIO_NEXT_DIR','STUDIO_TEST_DATA_DIR','STUDIO_TEST_URL',
+]);
+
+export function exportModelBindingError(modelId:string,envVar:string):string|undefined {
+  if (modelId && (modelId.length > 200 || !modelIdPattern.test(modelId)
+    || modelId.split(/[/:@]/).some(part=>credentialPrefix.test(part)))) {
+    return '모델 ID에는 자격 증명이나 주소 대신 실행 도구에서 사용하는 모델 이름을 입력하세요.';
+  }
+  if (envVar && (!/^[A-Za-z_][A-Za-z\d_]{0,127}$/.test(envVar) || reservedEnvironmentNames.has(envVar.toUpperCase())
+    || credentialPrefix.test(envVar))) {
+    return 'API 키를 읽을 환경변수 이름을 입력하세요. 예: REVIEW_MODEL_API_KEY';
+  }
+}
 
 export interface ExportPreparation {
   step: string;
@@ -101,6 +135,7 @@ export interface ExportPackage {
   title: string;
   lesson?: string;
   graph: Graph;
+  modelBindings?: ExportModelBinding[];
   preparation?: ExportPreparation[];
   resources: (ExportResource & {included: boolean; files: string[]; mcp?: ExportMcp;
     skillName?:string; source?: {id:string; assetId?:string; location?:string; candidateOnly?:boolean}})[];

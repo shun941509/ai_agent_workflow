@@ -1,49 +1,78 @@
-import type { Ref } from 'react';
-import { workspaceLabels } from '../WorkspaceNav';
+import { useId, useState, type Ref } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { workspaceLabels, type WorkspaceDestination } from '../WorkspaceNav';
 import { Icon, type IconName } from '../editor/Icons';
+import { guideAddress } from './navigation';
 import styles from './MenuReference.module.css';
 
-const menuGroups: { heading?: string; items: [string, IconName, string][] }[] = [
-  {
-    items: [
-      [workspaceLabels.home, 'home', '처음에는 새 Agent를 만들거나 예제로 배울 수 있습니다. 다시 방문하면 마지막으로 편집한 Agent를 이어서 엽니다.'],
-      [workspaceLabels.editor, 'workflow', '블록을 배치하고 선을 연결합니다. 블록을 선택해 속성을 고친 뒤 시험 실행에서 답을 확인하세요.'],
-      [workspaceLabels.projects, 'folder', '만든 프로젝트를 다시 엽니다. 공유 설정에서 누구에게 어느 판을 보여줄지 정하고, 휴지통에서는 삭제한 프로젝트를 복구합니다.'],
-      [workspaceLabels.assets, 'file', 'Agent가 읽을 문서와 지침, 호출할 도구를 등록합니다. 자료의 판을 고른 뒤 내 Workflow에 연결하세요.'],
-    ],
-  },
-  {
-    heading: '공유',
-    items: [
-      [workspaceLabels.shared, 'users', '모두에게 공개된 Agent와 비밀 링크로 받은 Agent를 열어 대화합니다.'],
-      [workspaceLabels['shared-assets'], 'layers', '공유된 자료의 판을 골라 내 Workflow에 연결하거나 내 사본으로 만듭니다.'],
-    ],
-  },
-  {
-    heading: '예제',
-    items: [
-      [workspaceLabels.templates, 'book', '난이도와 실습 목표를 확인하고 내 사본을 만들어 시험합니다.'],
-    ],
-  },
-  {
-    heading: '설계 도구',
-    items: [
-      ['설계 가져오기', 'folder', '내보낸 설계 JSON 파일을 불러옵니다. 편집 중이면 현재 프로젝트에서 가져옵니다.'],
-      [workspaceLabels.guide, 'info', '설계 순서를 익히고, 다음에 만들 Agent에 맞는 템플릿과 블록을 찾습니다.'],
-    ],
-  },
+type MenuTask = {
+  menu: WorkspaceDestination;
+  icon: IconName;
+  goal: string;
+  steps: [string, string, string];
+  result: string;
+};
+
+const tasks: MenuTask[] = [
+  { menu:'home', icon:'home', goal:'새 Agent 만들기',
+    steps:['작업실 홈에서 ‘새 Agent 만들기’를 누르세요.', '‘Agent 이름’에 맡길 일을 적으세요. 예를 들어 ‘회원증 안내’라고 적습니다.', '‘예제 템플릿에서 시작’을 누르고 예제를 선택한 뒤 내 사본을 만드세요.'],
+    result:'입력한 이름으로 편집기를 열고 사본의 지시와 자료를 고칠 수 있습니다.' },
+  { menu:'editor', icon:'workflow', goal:'내 설계로 질문 시험하기',
+    steps:['작업하던 프로젝트를 여세요. 처음이라면 ‘예제 템플릿’에서 실습 사본을 먼저 만드세요.', '상단의 ‘시험 실행’을 누르고 ‘Agent에게 보낼 질문’을 확인하세요.', '‘질문 실행’을 누르고 완료된 답변이 연결한 자료와 일치하는지 읽어 보세요.'],
+    result:'질문과 답변이 한 실행 기록에 남습니다. 실제 AI 답변을 받으려면 모델 연결이 필요합니다.' },
+  { menu:'projects', icon:'folder', goal:'예전에 만든 설계 찾기',
+    steps:['‘내 Agent’를 여세요.', '‘Agent 이름 검색’에 이름의 일부를 입력하세요.', '검색 결과에서 편집할 프로젝트 이름을 누르세요.'],
+    result:'선택한 프로젝트의 저장된 블록과 연결선이 편집기에 나타납니다.' },
+  { menu:'assets', icon:'file', goal:'Agent가 읽을 원문 등록하기',
+    steps:['‘도구 및 자료’에서 ‘자료 등록’을 누르세요.', '‘참고 자료’를 고르고 ‘이름’과 ‘자료 본문’을 입력하세요.', '‘등록’을 누른 뒤 자료의 이름과 저장된 판을 확인하세요.'],
+    result:'자료 목록에 원문이 보관됩니다. 편집기에서 참고할 자료판으로 선택할 수 있습니다.' },
+  { menu:'shared', icon:'users', goal:'공유받은 Agent에 질문하기',
+    steps:['‘공유 Agent’에서 공유받은 Agent 이름을 누르세요. 비밀 링크를 받았다면 그 링크를 여세요.', '게시 버전을 확인한 뒤 ‘Agent 사용’을 누르세요.', '실행 화면에서 질문을 입력하고 ‘질문 실행’을 누르세요.'],
+    result:'만든 사람이 게시한 설계로 대화가 시작됩니다.' },
+  { menu:'shared-assets', icon:'layers', goal:'공유받은 자료 연결하기',
+    steps:['‘공유 도구 및 자료’에서 공개 자료를 찾거나 ‘직접 받은 자료’를 선택하세요.', '자료를 열고 사용할 판을 확인한 뒤 ‘내 Workflow에 연결’을 누르세요. 이어서 내 프로젝트를 고르세요.', '‘연결할 블록’ 목록이 있으면 블록을 고르세요. 마지막으로 ‘선택한 판 연결’을 누르세요.'],
+    result:'선택한 자료판이 프로젝트에 연결됩니다. 새 블록이 추가됐다면 실행 경로에 연결한 뒤 편집기에서 저장하세요.' },
+  { menu:'templates', icon:'book', goal:'완성 예제로 연습하기',
+    steps:['‘예제 템플릿’을 여세요.', '‘실습 수준’에서 ‘입문’을 고르고 ‘질문에서 답변까지’를 누르세요.', '예제의 질문과 결과를 읽고 ‘내 사본으로 시작’을 누르세요.'],
+    result:'질문, 자료, 답변 블록이 연결된 내 실습 사본이 열립니다.' },
+  { menu:'guide', icon:'info', goal:'처음부터 따라 해 보기',
+    steps:['도움말 아래 ‘가이드’를 여세요.', '‘처음 시작하기’에서 모델 준비 상태와 완성할 결과를 확인하세요.', '‘예제로 시작하기’를 누르세요. 이미 실습 사본이 있으면 ‘예제 편집기 열기’를 누르세요.'],
+    result:'회원증 질문을 보내고 답변을 확인할 도서관 안내 예제가 열립니다.' },
+  { menu:'skill-guides', icon:'skill', goal:'업무에 맞는 Skill 배우기',
+    steps:['‘외부 Skill 추천’을 여세요.', '‘가이드 찾기’에 내가 할 일이나 Skill 이름을 입력하세요.', '원하는 항목의 ‘가이드 열기’를 누르세요.'],
+    result:'새 탭에서 해당 Skill의 사용 방법과 예시를 읽을 수 있습니다.' },
 ];
 
 export function MenuReference({headingRef}: {headingRef: Ref<HTMLHeadingElement>}) {
+  const [selected, setSelected] = useState<WorkspaceDestination>('home');
+  const group = useId();
+  const task = tasks.find(item => item.menu === selected)!;
+  const menuName = workspaceLabels[task.menu];
+  const href = selected === 'guide' ? guideAddress('start', 1) : selected === 'home' ? '/' : '/?view=' + selected;
   return <section className={styles.reference} aria-labelledby="guide-menu-reference">
     <h2 ref={headingRef} tabIndex={-1} id="guide-menu-reference">메뉴별 사용법</h2>
-    <p>작업실 왼쪽 메뉴의 아이콘과 이름을 찾아보세요.</p>
-    {menuGroups.map(({ heading, items }) => <div className={styles.group} key={heading ?? 'workspace'}>
-      {heading && <h3>{heading}</h3>}
-      <dl>{items.map(([name, icon, description]) => <div key={name}>
-        <dt><Icon name={icon} />{name}</dt>
-        <dd>{description}</dd>
-      </div>)}</dl>
-    </div>)}
+    <p>할 일을 고르면 어느 화면에서 시작하고 어떤 순서로 누를지 볼 수 있습니다.</p>
+    <section className={styles.finder}>
+      <label className={styles.compactPicker}>하고 싶은 일
+        <select value={selected} aria-controls={group + '-route'}
+          onChange={event => setSelected(event.target.value as WorkspaceDestination)}>
+          {tasks.map(item => <option key={item.menu} value={item.menu}>{item.goal}</option>)}
+        </select>
+      </label>
+      <fieldset className={styles.index}>
+        <legend>하고 싶은 일</legend>
+        {tasks.map(item => <label key={item.menu}>
+          <input type="radio" name={group} checked={item.menu === selected} aria-controls={group + '-route'}
+            onChange={() => setSelected(item.menu)} />
+          <Icon name={item.icon} /><span>{item.goal}</span><ArrowRight aria-hidden="true" size={15} />
+        </label>)}
+      </fieldset>
+      <section className={styles.route} id={group + '-route'} aria-labelledby={group + '-menu'}>
+        <header><Icon name={task.icon} /><h3 id={group + '-menu'}>{menuName}</h3></header>
+        <ol>{task.steps.map(step => <li key={step}>{step}</li>)}</ol>
+        <section className={styles.result}><h4>여기까지 하면</h4><p>{task.result}</p></section>
+        <a href={href}>{menuName} 열기 <ArrowRight aria-hidden="true" size={16} /></a>
+      </section>
+    </section>
   </section>;
 }

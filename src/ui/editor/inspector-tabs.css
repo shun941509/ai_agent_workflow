@@ -10,10 +10,10 @@
   align-items: center;
   flex: none;
   justify-content: space-between;
-  padding: 0 12px;
+  padding-inline: .875rem;
   border-bottom: 1px solid var(--ws-line);
 }
-.ws-inspector-header [role='tablist'] { display: flex; gap: 10px; }
+.ws-inspector-header [role='tablist'] { display: flex; gap: .875rem; }
 .ws-editor .ws-inspector-header > .ws-icon-button {
   position: relative;
   z-index: 1;
@@ -22,7 +22,7 @@
   min-height: 44px;
 }
 .ws-inspector-header [role='tab'] {
-  padding: 13px 4px 11px;
+  padding: .75rem .25rem .625rem;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -34,14 +34,14 @@
   color: var(--ws-accent);
   border-bottom-color: currentColor;
 }
+.ws-inspector-header [role='tab']:hover { color: var(--ws-accent); }
 .ws-inspector [role='tabpanel'] {
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
 }
-.ws-properties-content { padding: 15px 16px 30px; }
-.ws-properties-content > .ws-panel-heading { margin-bottom: 13px; }
+.ws-properties-content > .ws-panel-heading { margin-bottom: .75rem; border-bottom: 1px solid var(--ws-line); padding-bottom: .375rem; }
 .ws-properties-content > .ws-hint { margin-bottom: 17px; }
 .ws-inspector .run-editor {
   --rp-ink: var(--ws-ink);
@@ -79,10 +79,10 @@
   width: auto;
   max-height: none;
   margin: 0 14px 12px;
-  background: light-dark(#f6f7fa, var(--night-raised));
-  border: 1px solid var(--ws-line);
-  border-radius: 6px;
-  padding: 10px;
+  background: var(--paper, var(--surface));
+  border-block: 1px solid var(--ws-line);
+  border-radius: 0;
+  padding: .625rem .25rem;
   box-shadow: none;
 }
 .run-editor .run-sidebar.show { display: block; max-height: 40vh; overflow: auto; }
@@ -101,7 +101,7 @@
   width: auto;
   margin: 0;
 }
-.run-editor .run-answer { background: light-dark(#f7f8fb, var(--surface)); border-color: var(--ws-line); padding: 11px; }
+.run-editor .run-answer { background: var(--paper, var(--surface)); border-color: var(--ws-line); padding: .75rem 0 .125rem; }
 .run-editor .run-answer-meta { justify-content: space-between; }
 .run-editor .run-answer-meta span { color: var(--ws-accent); }
 .run-editor .run-compose { padding: 0 14px 20px; border: 0; }

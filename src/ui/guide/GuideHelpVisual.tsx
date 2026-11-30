@@ -16,7 +16,7 @@ const examples:Record<HelpVisualIssue,Recovery> = {
     before:{label:'실행이 막힌 초안', detail:'설계 검사에서 오류를 열고 ‘맡길 일’을 입력하세요.',
       shot:{file:'help-inspect',width:822,height:242,alt:'맡길 일을 설정하라는 안내 아래의 설계 검사 버튼'}},
     after:{label:'질문을 보낼 위치', detail:'시험 실행으로 돌아와 회원증 질문을 확인하고 ‘질문 실행’을 누르세요.',
-      shot:{file:'quick-question',width:816,height:446,alt:'입력된 회원증 질문과 활성화된 질문 실행 버튼'}},
+      shot:{file:'quick-question',width:330,height:245,alt:'입력된 회원증 질문과 활성화된 질문 실행 버튼'}},
   },
   source: {
     title:'자료 원문 적용 전후',

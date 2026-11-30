@@ -114,6 +114,23 @@ async function verify(width: number) {
     for (let i=0; i<15; i++) await page.keyboard.press('-');
     await hasZoom(17);
     await expect(button('축소')).toBeDisabled();
+    const minimap = canvas.locator('svg.ws-minimap');
+    const mapContainsGraphAndCamera = () => minimap.evaluate(el => {
+      const frame = (el as SVGSVGElement).viewBox.baseVal;
+      return [...el.querySelectorAll('rect')].every(rect => {
+        const box = rect.getBBox();
+        return box.x >= frame.x && box.y >= frame.y &&
+          box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
+      });
+    });
+    await expect.poll(mapContainsGraphAndCamera).toBe(true);
+    const board = await canvas.boundingBox();
+    assert.ok(board);
+    await page.mouse.move(board.x + board.width / 2, board.y + board.height / 2);
+    await page.mouse.wheel(6000, 1500);
+    await expect.poll(() => minimap.locator('.ws-map-viewport').evaluate(el => (el as SVGRectElement).x.baseVal.value)).toBeGreaterThan(1000);
+    await expect.poll(mapContainsGraphAndCamera).toBe(true);
+    await expect(ask).toBeFocused();
     await button('캔버스에 맞추기').press('Enter');
     await expect(ask).toBeInViewport({ratio:0.999});
     await expect(canvas.locator('[data-canvas-block="reply"]')).toBeInViewport({ratio:0.999});

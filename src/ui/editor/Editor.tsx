@@ -31,7 +31,7 @@ import { placeNewBlock } from './node-layout';
 import { insertEvidenceSearch } from './evidence-search';
 import {attachAssetEdition, attachWorkflowAsset, type AssetTarget, type SharedAssetPin} from './asset-attachment';
 import {SharedAssetDialog} from './SharedAssetDialog';
-import { WorkspaceNav, type WorkspaceDestination, type WorkspaceMenuAction } from '../WorkspaceNav';
+import { WorkspaceNav, type WorkspaceDestination } from '../WorkspaceNav';
 import PracticeCoach, { type PracticeCoachHandle } from './PracticeCoach';
 import RunPanel, { type RunProject } from '../RunPanel';
 import { PromptTextarea } from '../PromptTextarea';
@@ -85,7 +85,6 @@ export interface EditorProps {
   fromGuide?: boolean;
   initialGuideStep?: number;
   initialFocus?: EditorFocus;
-  initialMenuAction?: 'import';
   initialSharedAsset?: SharedAssetPin;
   initialIssue?: Issue;
   onFocusChange?: (focus: EditorFocus) => void;
@@ -96,6 +95,13 @@ type Doc = { graph: Graph; title: string };
 type EditorProposal = { graph: Graph; base: string; scope: string; prompt: string; issues: string[] };
 type HistoryFocusChange = {path:string[]; before:Selection; after:Selection; undoText:string; redoText:string};
 type HistoryEntry = {doc: Doc; focus?:HistoryFocusChange; keyHold?:symbol; removedDrafts?:SourceDraft[]};
+type PanelFocus = {panel: 'inspector'; tab: InspectorTab} | {panel: 'palette'; catalog: boolean} | {panel: 'canvas'; id: string};
+function focusInspectorTab(tab: InspectorTab) {
+  const target = document.getElementById('ws-tab-' + tab);
+  target?.focus();
+  if (window.matchMedia('(max-width: 1050px)').matches)
+    target?.scrollIntoView({block: 'start', inline: 'nearest'});
+}
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 const fingerprint = (doc: Doc) => JSON.stringify(doc);
 function proposalIssue(graph: Graph, issue: Issue): string {
@@ -163,11 +169,12 @@ function ToolButton({
   );
 }
 
-function ProjectMenu({ onSave, onScope, onVersions, onShare, onExport }: {
+function ProjectMenu({ onSave, onScope, onVersions, onShare, onImport, onExport }: {
   onSave: () => void;
   onScope: () => void;
   onVersions: () => void;
   onShare: () => void;
+  onImport: () => void;
   onExport: () => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -205,6 +212,7 @@ function ProjectMenu({ onSave, onScope, onVersions, onShare, onExport }: {
       <ToolButton icon="settings" onClick={() => activate(onScope)}>Agent 업무 범위</ToolButton>
       <ToolButton icon="versions" onClick={() => activate(onVersions)}>버전</ToolButton>
       <ToolButton icon="share" onClick={() => activate(onShare)}>공유 설정</ToolButton>
+      <ToolButton icon="folder" onClick={() => activate(onImport)}>설계 가져오기</ToolButton>
       <ToolButton icon="export" onClick={() => activate(onExport)}>내보내기</ToolButton>
     </div>
   </details>;
@@ -232,7 +240,6 @@ export default function Editor({
   fromGuide,
   initialGuideStep,
   initialFocus,
-  initialMenuAction,
   initialSharedAsset,
   initialIssue,
   onFocusChange,
@@ -283,6 +290,8 @@ export default function Editor({
   const level = lesson?.level ?? '입문';
   const [paletteTab, setPaletteTab] = useState<PaletteTab>('level');
   const [showCatalog, setShowCatalog] = useState(!lesson || !graph.nodes.length);
+  const [compactPaletteOpen, setCompactPaletteOpen] = useState(false);
+  const [paletteFolded, setPaletteFolded] = useState(false);
   const [sharedAsset] = useState(initialSharedAsset);
   const [entry] = useState(() => sharedAsset ? undefined : editorLocation(project.id));
   const resumeRun = fromGuide && typeof entry?.pendingRun === 'string' ? entry.pendingRun : undefined;
@@ -341,7 +350,7 @@ export default function Editor({
     setOverview(false);
     requestAnimationFrame(() => overviewTrigger.current?.focus({preventScroll:true}));
   }
-  const [dialog, setDialog] = useState<EditorDialog>(sharedAsset ? 'attach-shared' : initialMenuAction ?? (entry?.dialog === 'attach-shared' ? null : entry?.dialog) ?? null),
+  const [dialog, setDialog] = useState<EditorDialog>(sharedAsset ? 'attach-shared' : (entry?.dialog === 'attach-shared' ? null : entry?.dialog ?? null)),
     [connection, setConnection] = useState<ConnectionTarget | null>(entry?.connection ?? null);
   const [status, setStatus] = useState<string | null>('설계 초안을 열었습니다.'),
     [saveState, setSaveState] = useState('저장됨');
@@ -360,6 +369,8 @@ export default function Editor({
   const [importText, setImportText] = useState(''),
     [importError, setImportError] = useState(''),
     [name, setName] = useState('');
+  // Keep long JSON lines out of the textarea layout while retaining the full import.
+  const importExceedsPreview = importText.length > 32_768;
   const [importWarning,setImportWarning]=useState<{text:string;missing:string[]}>();
   const importCheck=useRef(0);
   const importWarningHeading = useRef<HTMLParagraphElement>(null);
@@ -685,14 +696,25 @@ export default function Editor({
     }
   };
   useImperativeHandle(saveDraftRef, () => (includeEdited = true) => includeEdited ? saveProject() : flush());
+  const [panelFocus, setPanelFocus] = useState<PanelFocus | null>(null);
+  const palettePanel = inspectorFocus.palette;
+  useLayoutEffect(() => {
+    if (!panelFocus || document.querySelector('dialog:modal')) return;
+    if (panelFocus.panel === 'inspector') {
+      focusInspectorTab(panelFocus.tab);
+    } else if (panelFocus.panel === 'palette') {
+      const field = palettePanel.current?.querySelector<HTMLInputElement>('input[type=search]');
+      field?.focus();
+      if (!panelFocus.catalog) field?.select();
+    } else {
+      canvas.current?.focusItem({kind:'node', id:panelFocus.id});
+      canvas.current?.revealNode(panelFocus.id);
+    }
+  }, [panelFocus, palettePanel]);
   const launchRun = (trigger: HTMLButtonElement) => {
+    setCompactPaletteOpen(false);
     selectInspectorTab('results', trigger);
-    requestAnimationFrame(() => {
-      const tab = document.getElementById('ws-tab-results');
-      tab?.focus();
-      if (window.matchMedia('(max-width: 1050px)').matches)
-        tab?.scrollIntoView({block: 'start', inline: 'nearest'});
-    });
+    setPanelFocus({panel:'inspector', tab:'results'});
   };
   const closeInspector = () => {
     setInspectorTab('properties');
@@ -701,9 +723,10 @@ export default function Editor({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.isComposing || event.keyCode === 229 || event.defaultPrevented || dialog || connection || reopening || (event.target instanceof Element && event.target.closest('dialog'))) return;
-      if (event.key === 'Escape' && inspectorFocus.palette.current?.contains(document.activeElement)) {
+      if (event.key === 'Escape' && inspectorFocus.palette.current?.contains(document.activeElement) &&
+        (compactPaletteOpen || !window.matchMedia('(max-width: 720px)').matches)) {
         event.preventDefault();
-        inspectorFocus.restoreFocus('palette');
+        closePalette();
         return;
       }
       if (event.key === 'Escape' && inspectorFocus.panel.current?.contains(document.activeElement)) {
@@ -740,11 +763,10 @@ export default function Editor({
   });
   const inspect = (trigger?: HTMLElement | SVGElement, focusTab = true) => {
     setOverview(false);
+    setCompactPaletteOpen(false);
     inspectorFocus.rememberOpener(trigger);
     setInspectorTab('properties');
-    if (focusTab) requestAnimationFrame(() => {
-      if (!document.querySelector('dialog:modal')) document.getElementById('ws-tab-properties')?.focus();
-    });
+    if (focusTab) setPanelFocus({panel:'inspector', tab:'properties'});
   };
   const add = (type: string, config?: Block['config']) => {
     const n = workspace.nodes.length;
@@ -1070,14 +1092,12 @@ export default function Editor({
         : message(e));
     }
   };
-  const openMenuAction = (action: WorkspaceMenuAction) => {
-    if (action === 'import') {
-      importCheck.current++;
-      setImportText('');
-      setImportError('');
-      setImportWarning(undefined);
-    }
-    setDialog(action);
+  const openImport = () => {
+    importCheck.current++;
+    setImportText('');
+    setImportError('');
+    setImportWarning(undefined);
+    setDialog('import');
   };
   const [issueField, setIssueField] = useState<string>();
   useLayoutEffect(() => {
@@ -1137,21 +1157,21 @@ export default function Editor({
     const active = document.activeElement;
     if (active instanceof HTMLElement || active instanceof SVGElement) inspectorFocus.paletteOpener.current = active;
     setShowCatalog(catalog);
-    requestAnimationFrame(() => {
-      const field = inspectorFocus.palette.current?.querySelector<HTMLInputElement>('input[type=search]');
-      field?.focus();
-      if (!catalog) field?.select();
-    });
+    setPaletteFolded(false);
+    setCompactPaletteOpen(true);
+    setPanelFocus({panel:'palette', catalog});
   };
+  function closePalette() {
+    setCompactPaletteOpen(false);
+    inspectorFocus.restoreFocus('palette');
+  }
   const showPalette = () => openPalette(true);
   const goToFoundBlock = (id:string) => {
     const item = {kind:'node', id} as const;
+    setCompactPaletteOpen(false);
     setInspectorTab('properties');
     setSelection(item);
-    requestAnimationFrame(() => {
-      canvas.current?.focusItem(item);
-      canvas.current?.revealNode(id);
-    });
+    setPanelFocus({panel:'canvas', id});
   };
   const parentBlock = path.length
     ? subgraph(doc.graph, path.slice(0, -1)).nodes.find(node => node.id === path[path.length - 1])
@@ -1170,7 +1190,6 @@ export default function Editor({
         active="editor"
         user={user}
         onNavigate={go}
-        onMenuAction={openMenuAction}
         onAccount={() => void nav(onAccount)}
       />
       <main id="workspace-content" tabIndex={-1} className="ws-editor" data-overview={overview || undefined}>
@@ -1180,7 +1199,8 @@ export default function Editor({
           </button>
           <span aria-hidden="true">›</span>
           <strong>Workflow 편집기</strong>
-          <span className={'ws-save-badge' + (saveState === '저장 실패' ? ' ws-danger' : '')} role="status">
+          <span className={'ws-save-badge' + (saveState === '저장 실패' ? ' ws-danger' : '')}
+            data-pending={saveState !== '저장됨' || hasSourceDrafts || undefined} role="status">
             {saveState === '저장됨' && hasSourceDrafts ? '원문 편집 중' : saveState}
           </span>
           <div className="ws-history">
@@ -1192,6 +1212,7 @@ export default function Editor({
             onScope={() => setDialog('scope')}
             onVersions={() => void nav(onVersions)}
             onShare={() => void nav(onShare)}
+            onImport={openImport}
             onExport={async () => {
               let last:TestSources|null;
               try { last=await api<TestSources|null>('run.lastTestSources',{id:project.id}); }
@@ -1208,30 +1229,44 @@ export default function Editor({
         </header>
         <section className="ws-toolbar" aria-label="프로젝트 작업">
           <div className="ws-identity">
-            <h1>
-              <button
-                title="이름 변경"
-                onClick={() => {
+            <section className="ws-drawing-title">
+              <p className="ws-drawing-spec">{lesson && <b>{level}</b>}<span>{workspace.nodes.length}개 블록</span><span>{groups.length}개 연결선</span></p>
+              <h1>
+                <button title="이름 변경" onClick={() => {
                   setName(doc.title);
                   setDialog('name');
-                }}
-              >
-                {doc.title || '이름 없는 Agent'}
-              </button>
-            </h1>
-            <div className="ws-authoring-actions">
-              <ToolButton icon="spark" onClick={openAi}>AI 설계</ToolButton>
-              <ToolButton icon="play" primary onClick={event => launchRun(event.currentTarget)}>시험 실행</ToolButton>
-              <ToolButton icon="export" onClick={() => setDialog('agent-export')}>Agent 내보내기</ToolButton>
-            </div>
+                }}>
+                  {doc.title || '이름 없는 Agent'}
+                  <Icon name="edit" size={15} />
+                </button>
+              </h1>
+            </section>
+            <button type="button" className="ws-canvas-jump" onClick={() => {
+              const heading = document.getElementById('ws-canvas-title');
+              heading?.focus({preventScroll: true});
+              heading?.scrollIntoView({block: 'start', inline: 'nearest'});
+            }}>
+              {overview ? '연결도로 이동' : '캔버스로 이동'}
+            </button>
           </div>
-          <div className="ws-actions">
-            {lesson?.task && <p className="ws-task">{lesson.task}</p>}
-            <div className="ws-controls">
-              {lesson && <ToolButton icon="book" label="실습 안내" onClick={() => void nav(() => onLessonGuide(practice === 'example' ? coachRef.current?.guideStep() : undefined))}>실습 안내</ToolButton>}
-              <ToolButton icon="shield" onClick={() => setDialog('issues')}>설계 검사</ToolButton>
-            </div>
-          </div>
+          <section className="ws-authoring-actions" aria-label="설계와 실행 도구">
+            <ToolButton icon="shield" onClick={() => setDialog('issues')}>설계 검사</ToolButton>
+            <ToolButton icon="spark" onClick={openAi}>AI 설계</ToolButton>
+            <ToolButton icon="export" label="Agent 내보내기" onClick={() => setDialog('agent-export')}>
+              <small className="ws-export-target">Agent</small>{' 내보내기'}
+            </ToolButton>
+            <ToolButton icon="play" primary onClick={event => launchRun(event.currentTarget)}>시험 실행</ToolButton>
+          </section>
+          {lesson && <section className="ws-actions" aria-label="실습">
+            {lesson.task && <>
+              <p className="ws-task">{lesson.task}</p>
+              <details className="ws-task-details">
+                <summary>실습 목표</summary>
+                <p>{lesson.task}</p>
+              </details>
+            </>}
+            <ToolButton icon="book" label="실습 안내" onClick={() => void nav(() => onLessonGuide(practice === 'example' ? coachRef.current?.guideStep() : undefined))}>실습 안내</ToolButton>
+          </section>}
           {showRestoreNotice && onReopenDraft && <div className="ws-restore-notice">
             <span role="status">복원했습니다. 직전 초안을 보관했습니다.</span>
             <button className="ws-btn" type="button" onClick={() => void reopenDraft()}>직전 초안 다시 열기</button>
@@ -1240,17 +1275,20 @@ export default function Editor({
             </button>
           </div>}
         </section>
-        <div className="ws-workbench">
+        <div className="ws-workbench" data-palette-folded={paletteFolded || undefined}>
           <Palette level={level} tab={paletteTab} onTab={setPaletteTab} onAdd={add}
             panelRef={inspectorFocus.palette}
             graph={workspace} selection={selection} showCatalog={showCatalog} onShowCatalog={setShowCatalog}
+            compactOpen={compactPaletteOpen} onOpenCompact={openPalette} onCloseCompact={closePalette}
+            folded={paletteFolded} onToggleFolded={() => setPaletteFolded(folded => !folded)}
+            onContentFocus={() => setCompactPaletteOpen(true)} onInspect={inspect}
             onFind={goToFoundBlock}
             onPick={id => {
               canvas.current?.revealNode(id);
               setSelection({kind:'node',id});
               inspect();
             }} />
-          <section className="ws-stage" onKeyDown={event => {
+          <section className="ws-stage" aria-labelledby="ws-canvas-title" onKeyDown={event => {
             if (!['?', '/'].includes(event.key) || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
               event.nativeEvent.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || dialog || connection || wireChoices.length ||
               !(event.target instanceof Element) || event.target.closest('dialog,[role="dialog"],[data-practice-coach],input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
@@ -1270,7 +1308,7 @@ export default function Editor({
                   </button>
                 )}
                 <Icon name="workflow" size={15}/>
-                <h2>{overview ? '연결도 전체 보기' : path.length ? parentBlock?.title ?? '내부 설계' : '워크플로 캔버스'}</h2>
+                <h2 id="ws-canvas-title" tabIndex={-1}>{overview ? '연결도 전체 보기' : path.length ? parentBlock?.title ?? '내부 설계' : '워크플로 캔버스'}</h2>
               </div>
               <div className="ws-controls">
                 <button type="button" className="ws-icon-button" aria-label="키보드 단축키" aria-haspopup="dialog"
@@ -1392,9 +1430,7 @@ export default function Editor({
             <Icon name="info" size={14} />
             {status ?? (hasSourceDrafts ? '자료 원문을 편집하고 있습니다.' : '자료 원문 편집을 마쳤습니다.')}
           </span>
-          <span>
-            {workspace.nodes.length}개 블록 · {groups.length}개 연결선
-          </span>
+          {chosen && <small className="ws-position-readout" aria-label="선택한 블록 좌표">X {Math.round(chosen.x)}<i aria-hidden="true">/</i>Y {Math.round(chosen.y)}</small>}
         </footer>
         {connection?.edit === 'conditions' && connection.from && connection.to && (
           <FlowConditionsModal key={JSON.stringify(connection)} graph={workspace} from={connection.from} to={connection.to}
@@ -1553,7 +1589,9 @@ export default function Editor({
             >
               이 브라우저의 이전 초안 불러오기
             </button>
-            <label className="ws-field">
+            {importExceedsPreview ? (
+              <p className="ws-hint" role="status">설계 내용을 읽었습니다. 긴 본문의 미리보기를 생략했습니다. 적용하면 전체 설계를 가져옵니다.</p>
+            ) : <label className="ws-field">
               <span>설계 내용</span>
               <textarea spellCheck={false} value={importText} onChange={(e) => {
                 importCheck.current++;
@@ -1561,7 +1599,7 @@ export default function Editor({
                 setImportError('');
                 setImportWarning(undefined);
               }} rows={6} />
-            </label>
+            </label>}
             {importWarning?.text===importText && <div role="alert">
               <p ref={importWarningHeading} tabIndex={-1}>이 프로젝트에서 사용할 수 없는 자료가 있습니다.</p>
               <ul>{importWarning.missing.map(value=><li key={value}>{value}</li>)}</ul>

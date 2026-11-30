@@ -666,3 +666,42 @@ test('한 분기에서 기다리는 동안 같은 병렬 작업의 다른 경로
   const done=await run(g,'보류 시험',service,{checkpoint:a.checkpoint,reply:{value:'회신'}});
   assert.equal(done.status,'completed');assert.equal(calls,1);assert.match(done.output,/회신/);assert.match(done.output,/다른 경로/);
 });
+
+test('반복 처리는 세 지점을 순서대로 반환하고, 최대 2회이면 첫 처리 전에 멈춘다',async()=>{
+  const content=JSON.stringify([{지점:'중앙관'},{지점:'호수관'},{지점:'숲도서관'}]);
+  const extract=linear([src,block('pick','data.transform',{operation:'select',path:'지점'}),out]);
+  function readBranches(maxIterations:number){
+    const graph=linear([block('file','file.input'),block('read','document.read',{format:'json'}),
+      block('stage','control.loop',{maxIterations},extract),out]);
+    const input=JSON.stringify({fileName:'지점.json',content,question:'지점 이름을 꺼내 주세요.'});
+    return runEngine(graph,{runId:'guide-loop',input},services());
+  }
+  const completed=await readBranches(3);
+  assert.equal(completed.status,'completed');
+  assert.deepEqual(completed.checkpoint.steps['root/stage'].values.value,['중앙관','호수관','숲도서관']);
+  assert.equal(completed.events.filter(e=>e.nodeId==='pick'&&e.kind==='result').length,3);
+
+  const stopped=await readBranches(2);
+  assert.equal(stopped.status,'failed');
+  assert.match(stopped.error!,/반복할 항목 수가 한도를 초과합니다/);
+  assert.equal(stopped.events.some(e=>e.nodeId==='pick'&&e.kind==='start'),false);
+});
+
+test('담당자 생성은 두 지점에 작업을 배정하고 세 지점이면 배정 전에 두 곳을 묻는다',async()=>{
+  const graph=simple('agent.create_dynamic',{role:'조사',instruction:'지점 확인',maxCreatedAgents:2});
+  const adapters=services({model:async()=>({text:'확인'})});
+  const completed=await runEngine(graph,{runId:'two-agents',input:'중앙관, 호수관'},adapters);
+  assert.equal(completed.status,'completed');
+  assert.equal(completed.checkpoint.counts.agents,2);
+  assert.deepEqual(completed.checkpoint.steps['root/stage'].values.value,{
+    results:[{target:'중앙관',role:'조사',result:'확인'},{target:'호수관',role:'조사',result:'확인'}],
+    excluded:[],
+  });
+
+  const waiting=await runEngine(graph,{runId:'choose-agents',input:'중앙관, 호수관, 숲도서관'},adapters);
+  assert.equal(waiting.status,'waiting');
+  assert.equal(waiting.wait?.kind,'selection');
+  assert.equal(waiting.wait?.selectionCount,2);
+  assert.deepEqual(waiting.wait?.options,['중앙관','호수관','숲도서관']);
+  assert.equal(waiting.checkpoint.counts.agents,0);
+});

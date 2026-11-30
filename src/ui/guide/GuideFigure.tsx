@@ -31,7 +31,7 @@ const captureNames: Record<string, string> = {
 function MarkedImage({ capture, preview = false, scale = 1, eager = false }: { capture: Capture; preview?: boolean; scale?: 1 | 2; eager?: boolean }) {
   return <span className={styles.markedImage} style={preview ? undefined : {width:capture.width * scale}}>
     <Image src={capture.src} alt={capture.alt} width={capture.width} height={capture.height} unoptimized loading={eager ? 'eager' : undefined} />
-    {capture.marks.map((mark, index) => <span className={styles.marker} aria-hidden="true" key={index}
+    {capture.marks.map((mark, index) => <span className={styles.marker} aria-hidden="true" key={index} data-near-start={mark.x < 2 || undefined}
       style={{left: mark.x + '%', top: mark.y + '%', width: mark.w + '%', height: mark.h + '%'}}>
       <b>{index + 1}</b>
     </span>)}
@@ -81,7 +81,7 @@ export function GuideFigure({id, title = captureNames[id] ?? '실습 화면', ea
 
   return <figure className={styles.figure}>
     <button ref={opener} type="button" className={styles.pictureButton} aria-label={title + ' 확대'}
-      style={{width:capture.width < 1000 ? Math.min(capture.width, Math.max(320, capture.width * .75)) : capture.width}}
+      style={{maxWidth:capture.width < 1000 ? Math.min(capture.width, Math.max(320, capture.width * .75)) : capture.width}}
       aria-haspopup="dialog" onClick={event => {
         setSize(event.currentTarget.clientWidth < capture.width * .75 ? 'original' : 'fit');
         setZoom(true);

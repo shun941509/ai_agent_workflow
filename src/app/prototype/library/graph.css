@@ -18,7 +18,7 @@
   --le-flow: light-dark(#485568, var(--night-blue));
   --le-data: light-dark(#367e80, var(--night-green));
   --le-ref: light-dark(#7064ae, var(--night-violet));
-  --le-accent: light-dark(#243fab, var(--night-blue));
+  --le-accent: var(--accent);
   display: flex;
   justify-content: center;
   width: 100%;

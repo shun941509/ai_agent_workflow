@@ -1,19 +1,19 @@
 .lp-shell {
-  --lp-paper: light-dark(#f6f7f5, var(--night-raised));
-  --lp-ink: light-dark(#19202b, var(--ink));
-  --lp-blue: light-dark(#243fab, var(--night-blue));
+  --lp-paper: var(--paper);
+  --lp-ink: var(--ink);
+  --lp-blue: var(--accent);
   display: grid;
   grid-template-columns: 176px minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--lp-paper);
   color: var(--lp-ink);
-  font: 15px/1.5 Inter, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font: 15px/1.5 var(--font-interface);
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 .lp-shell button, .lp-shell select, .lp-shell input { font-family: inherit; }
 .lp-shell :where(button,a,input,summary,select,textarea):focus-visible {
-  outline: 3px solid light-dark(#748cf6, var(--night-blue));
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .lp-skip { position: fixed; left: 10px; top: -80px; z-index: 20; background: var(--surface); color: var(--lp-ink); padding: 9px 18px; }
@@ -40,11 +40,6 @@
   font: 650 20px/.98 Inter, "Segoe UI", sans-serif;
   letter-spacing: -.065em;
 }
-.lp-mark { position: relative; width: 31px; height: 34px; flex-shrink: 0; display: inline-block; }
-.lp-mark i { position: absolute; height: 14px; width: 12px; border: 2px solid light-dark(#b4c6ff, var(--night-subtle)); transform: skewY(-25deg); }
-.lp-mark i:first-child { left: 1px; top: 13px; }
-.lp-mark i:nth-child(2) { left: 11px; top: 7px; }
-.lp-mark i:last-child { left: 21px; top: 1px; background: light-dark(#b4c6ff, var(--night-subtle)); }
 .lp-nav { display: grid; gap: 4px; }
 .lp-nav button, .lp-resources button, .lp-resources a, .lp-back {
   width: 100%; padding: 9px 10px; border-radius: 4px; color: #c7cdd7;
@@ -96,3 +91,14 @@
   .lp-back { margin-top: 0; }
   .lp-bar, .lp-editing .lp-bar { flex-wrap: wrap; padding: 6px 12px; }
 }
+
+.lp-shell .lp-rail { background: var(--workspace-bg); border-inline-end: 1px solid var(--border); }
+.lp-rail .lp-brand { color: var(--ink); }
+.lp-rail .lp-brand svg { width: 2.25rem; height: 2.25rem; }
+.lp-rail .lp-nav button, .lp-rail .lp-resources :is(a,button), .lp-rail .lp-back { color: var(--ink); min-height: var(--control-height); }
+.lp-rail .lp-nav button[aria-current="page"] { color: var(--deep-ink); background: var(--deep-surface); box-shadow: inset .2rem 0 var(--signal); }
+.lp-rail .lp-resources { border-color: var(--border); }
+.lp-rail .lp-nav button:not([aria-current]):hover, .lp-rail .lp-resources :is(a,button):hover, .lp-rail .lp-back:hover { color: var(--accent); background: var(--tint); }
+.lp-shell .lp-bar { background: var(--workspace-bg); border-color: var(--border); }
+.lp-bar .lp-proto > span { background: var(--signal); }
+.lp-shell .lp-dialog { border-radius: var(--radius-panel); }

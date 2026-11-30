@@ -26,7 +26,7 @@ export function exportMcp(key: string, name: string, payload?: Payload): ExportM
   const stem = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'mcp';
   const id = stem + '-' + key.slice(2, 14);
   const tools = [...new Set(payload?.tools ?? [])];
-  const url = payload?.builtin ? undefined : portableUrl(payload?.url);
+  const url = payload?.builtin || !tools.length ? undefined : portableUrl(payload?.url);
   const connection: ExportMcp = {id, tools, ...(url?{url}:{}), ...(payload?.readOnlyTools?{readOnlyTools:payload.readOnlyTools.filter(t=>tools.includes(t))}:{})};
   if (payload?.credentialEnv) connection.tokenEnv = 'MCP_' + id.toUpperCase().replace(/-/g, '_') + '_TOKEN';
   return connection;
@@ -35,10 +35,10 @@ export function exportMcp(key: string, name: string, payload?: Payload): ExportM
 export function mcpConfigFiles(resources: ExportPackage['resources']): Record<string, string> {
   const codex: string[] = [], claude: Record<string, unknown> = {}, opencode: Record<string, unknown> = {};
   for (const {included, mcp} of resources) {
-    if (!included || !mcp?.url) continue;
+    if (!included || !mcp?.url || !mcp.tools.length) continue;
     const {id, url, tokenEnv, tools} = mcp;
     codex.push('[mcp_servers.' + JSON.stringify(id) + ']', 'url = ' + JSON.stringify(url));
-    if (tools.length) codex.push('enabled_tools = ' + JSON.stringify(tools));
+    codex.push('enabled_tools = ' + JSON.stringify(tools));
     if (tokenEnv) codex.push('bearer_token_env_var = ' + JSON.stringify(tokenEnv));
     codex.push('');
     const claudeAuth = tokenEnv ? {headers: {Authorization: 'Bearer ${' + tokenEnv + '}'}} : {};

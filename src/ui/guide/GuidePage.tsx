@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Play } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, List, Play, Search } from 'lucide-react';
 import { levels, type Lesson } from '../../domain/types';
 import type { WorkPurpose } from '../../domain/work-documents';
-import { BlockReference, GuideGoals, GuideTroubleshooting, type BlockFilters, type GuideLesson } from '../WorkflowGuide';
+import { GuideGoals, GuideTroubleshooting, type GuideLesson } from '../WorkflowGuide';
+import { BlockReference, type BlockFilters } from './BlockReference';
 import { GuideWalkthrough } from './GuideWalkthrough';
 import { MenuReference } from './MenuReference';
 import { VisualGlossary, type GlossaryTerm } from './VisualGlossary';
@@ -10,12 +12,18 @@ import referenceStyles from '../WorkflowGuide.module.css';
 import { guideSteps } from './content';
 import { FirstGuideStart, FirstGuideSteps } from './FirstGuideStart';
 import { FirstGuideQuestions } from './FirstGuideQuestions';
+import { GuideSearch } from './GuideSearch';
 import { GuideAgentConcept, GuideCoreFeatures, GuideUseCases } from './GuideVisualConcepts';
 import { GuideCreationVisual } from './GuideCreationVisual';
 import { guideAddress, guideSections, type GuidePosition, type GuideSection } from './navigation';
 import styles from './GuidePage.module.css';
 
 const stepLinks = ['준비 확인', '예제 열기', '질문 실행', '답변 확인', '지시 바꾸기'];
+const contents = [
+  {label:'따라 하기', links:['start', 'goals']},
+  {label:'화면 찾아보기', links:['menus', 'blocks', 'terms']},
+  {label:'도움받기', links:['help']},
+] as const;
 
 type Props = GuidePosition & {
   userId: string;
@@ -93,6 +101,14 @@ function GuideReader({
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const chapterHeading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const indexButton = useRef<HTMLButtonElement>(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [storyVisit, setStoryVisit] = useState(0);
+  const previewParams = section === 'goals' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const previewSource = previewParams?.get('from');
+  const linkedPreview = Boolean(previewParams?.get('template'));
 
   useEffect(() => {
     if (section === 'start' && activeStep > 1) {
@@ -108,21 +124,23 @@ function GuideReader({
     if (section === 'help' && issue) focusHelpIssue(issue);
     else if (focusNext.current) chapterHeading.current?.focus();
     focusNext.current = false;
-  }, [section, activeStep, issue]);
+  }, [section, activeStep, issue, helpOrigin, linkedPreview]);
 
-  function navigate(destination: GuideSection, targetStep: number, targetIssue?: GuidePosition['issue']) {
-    if (section === destination && activeStep === targetStep && issue === targetIssue) {
+  function navigate(destination: GuideSection, targetStep: number, targetIssue?: GuidePosition['issue'], origin = issueOrigin) {
+    setIndexOpen(false);
+    if (!linkedPreview && section === destination && activeStep === targetStep && issue === targetIssue &&
+      (!targetIssue || origin === issueOrigin)) {
       if (destination === 'help' && targetIssue) focusHelpIssue(targetIssue);
-      else chapterHeading.current?.focus();
+      else {
+        if (destination === 'start' && targetStep === 1) flushSync(() => setStoryVisit(visit => visit + 1));
+        chapterHeading.current?.focus();
+      }
       return;
     }
     focusNext.current = true;
-    onNavigate({section:destination, step:targetStep, issue:targetIssue, helpOrigin:targetIssue ? issueOrigin : undefined});
+    onNavigate({section:destination, step:targetStep, issue:targetIssue, helpOrigin:targetIssue ? origin : undefined});
   }
 
-  const previewParams = section === 'goals' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const previewSource = previewParams?.get('from');
-  const linkedPreview = Boolean(previewParams?.get('template'));
   useLayoutEffect(() => {
     if (section === 'goals' && linkedPreview) document.getElementById('guide-template-title')?.focus();
     if (focusReferenceLink.current) {
@@ -149,6 +167,7 @@ function GuideReader({
       else setBlockFilters({
         term: previewParams?.get('q') ?? '',
         firstLevel: levels.find(level => level === previewParams?.get('level')) ?? '전체',
+        browseAll: !previewParams?.has('q') && !previewParams?.has('level'),
       });
       focusReferenceLink.current = true;
       navigate(previewSource, activeStep);
@@ -159,6 +178,7 @@ function GuideReader({
     <Play size={15} aria-hidden="true" />{startLabel}</button>;
   const bookmark = section === 'start' && activeStep > 1 ? activeStep : lastRead;
   function readStep(number: number) {
+    setPracticeOpen(true);
     // The overview can also be reached through reference menus without restarting the lesson.
     if (number === 1) {
       setLastRead(1);
@@ -170,7 +190,6 @@ function GuideReader({
       <div className={styles.readHead}>
         <span>도서관 안내 실습</span>
         {bookmark > 1 && <div className={styles.readControls}>
-          {activeStep === 1 && <button type="button" onClick={() => readStep(bookmark)}>읽던 {bookmark}단계 이어 보기</button>}
           <button type="button" onClick={() => readStep(1)}>처음부터 보기</button>
         </div>}
       </div>
@@ -181,51 +200,9 @@ function GuideReader({
         </li>)}
       </ol></nav>
   </div>;
-  return <article className={styles.page} aria-labelledby="guide-page-title">
-    <header className={styles.header}>
-      <h1 ref={pageHeading} id="guide-page-title" tabIndex={-1}>Workflow 설계 가이드</h1>
-      <button type="button" className={styles.back} onClick={onReturn}><ArrowLeft size={16} aria-hidden="true" />{returnLabel}</button>
-    </header>
-    <nav className={styles.sections} aria-label="가이드 메뉴">
-      {(Object.keys(guideSections) as GuideSection[]).map(id => {
-        const targetStep = id === 'start' && section === 'start' ? bookmark : activeStep;
-        const targetIssue = id === 'help' ? (section === 'start' ? current.helpId : issue) : undefined;
-        return <a key={id} href={guideAddress(id, targetStep, targetIssue, issueOrigin)} aria-current={id === section ? 'page' : undefined}
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            navigate(id, targetStep, targetIssue);
-          }}>{guideSections[id]}</a>;
-      })}
-    </nav>
-    {section === 'start' ? <>
-      {activeStep !== 1 && stepNavigation}
-      <section className={styles.chapter} aria-labelledby="guide-chapter-title">
-        {activeStep === 1 ? <FirstGuideStart headingRef={chapterHeading} title={current.title} description={current.goal}
-          modelReady={modelReady} workButton={workButton} /> : <header className={styles.chapterHeader}>
-          <h2 id="guide-chapter-title" tabIndex={-1} ref={chapterHeading}>{current.title}</h2>
-          <p>{current.goal}</p>
-        </header>}
-        {activeStep === 1 && <>
-          <FirstGuideSteps onStep={readStep} />
-          <GuideAgentConcept />
-          <FirstGuideQuestions modelReady={modelReady} onHelp={topic => navigate('help', activeStep, topic)} />
-          <section className={styles.nextUses} aria-labelledby="guide-next-uses">
-            <h3 id="guide-next-uses">내 일에 써보기</h3>
-            <div>
-              <button type="button" onClick={() => onStartWork('meeting-report')} disabled={busy}>
-                <strong>회의 메모로 회의록 만들기 <ArrowRight size={15} aria-hidden="true" /></strong>
-                <span>확정된 일과 담당자를 표로 정리하는 예제를 엽니다.</span>
-              </button>
-              <button type="button" onClick={() => onOpenTemplate('beginner')} disabled={busy}>
-                <strong>내 자료로 안내하기 <ArrowRight size={15} aria-hidden="true" /></strong>
-                <span>자료 한 줄을 고치고 답변과 안내 파일이 어떻게 달라지는지 봅니다.</span>
-              </button>
-            </div>
-          </section>
-          <h3 className={styles.practiceTitle}>실습을 단계별로 따라가기</h3>
-          {stepNavigation}
-        </>}
+  const practice = <>
+        {stepNavigation}
+        {activeStep === 1 && <FirstGuideSteps onStep={readStep} />}
         <GuideWalkthrough key={activeStep} step={current} workButton={activeStep !== 1 && workButton}>
           <PracticeCheck key={[activeStep, practiceProjectId].join('.')} step={activeStep}
             available={activeStep === 1 || Boolean(practiceProjectId)}
@@ -243,6 +220,66 @@ function GuideReader({
             {activeStep === guideSteps.length ? '목적별로 만들기' : '다음 단계'}<ArrowRight size={16} aria-hidden="true" />
           </button>
         </nav>
+  </>;
+
+  return <article className={styles.page} aria-labelledby="guide-page-title">
+    <header className={styles.header} onKeyDown={event => {
+      if (indexOpen && event.key === 'Escape') {
+        setIndexOpen(false);
+        indexButton.current?.focus();
+      }
+    }}>
+      <h1 ref={pageHeading} id="guide-page-title" tabIndex={-1}>Workflow 설계 가이드</h1>
+      <section className={styles.headerTools} aria-label="가이드 탐색">
+        <button type="button" className={styles.back} aria-label={returnLabel} title={returnLabel} onClick={onReturn}>
+          <ArrowLeft size={16} aria-hidden="true" />돌아가기</button>
+        <button type="button" className={styles.find} aria-haspopup="dialog" onClick={() => {setIndexOpen(false); setSearchOpen(true);}}>
+          <Search size={17} aria-hidden="true"/>가이드 검색
+        </button>
+        <button ref={indexButton} type="button" className={styles.indexToggle} aria-expanded={indexOpen} aria-controls="guide-contents"
+          onClick={() => setIndexOpen(open => !open)}>
+          <List size={17} aria-hidden="true" />가이드 목차
+        </button>
+      </section>
+      <nav hidden={!indexOpen} id="guide-contents" className={styles.sections} aria-label="가이드 메뉴">
+        {contents.map(group => <section key={group.label} className={styles.indexGroup}>
+          <strong>{group.label}</strong>
+          {group.links.map(id => {
+            const targetStep = id === 'start' && section === 'start' ? bookmark : activeStep;
+            return <a key={id} href={guideAddress(id, targetStep)} aria-current={id === section ? 'page' : undefined}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                navigate(id, targetStep);
+              }}>{guideSections[id]}</a>;
+          })}
+        </section>)}
+      </nav>
+    </header>
+    <section className={styles.reader}>
+    {section === 'start' ? <>
+      <section className={styles.chapter} aria-labelledby="guide-chapter-title">
+        {activeStep === 1 ? <FirstGuideStart key={storyVisit} headingRef={chapterHeading} title={current.title}
+          modelReady={modelReady} workButton={workButton} /> : <header className={styles.chapterHeader}>
+          <h2 id="guide-chapter-title" tabIndex={-1} ref={chapterHeading}>{current.title}</h2>
+          <p>{current.goal}</p>
+        </header>}
+        {activeStep === 1 ? <section className={styles.afterStory} aria-label="이어서 해보기">
+          {bookmark > 1 && <button type="button" className={styles.resume} onClick={() => readStep(bookmark)}>읽던 {bookmark}단계 이어 보기<ArrowRight size={16} aria-hidden="true" /></button>}
+          <details className={styles.fold} open={practiceOpen} onToggle={event => setPracticeOpen(event.currentTarget.open)}>
+            <summary><BookOpen size={19} aria-hidden="true" />편집기에서 따라 하기<ChevronDown size={17} aria-hidden="true" /></summary>
+            {practice}
+          </details>
+          <details className={styles.fold}>
+            <summary>첫 실습 질문 모아 보기<ChevronDown size={17} aria-hidden="true" /></summary>
+            <FirstGuideQuestions modelReady={modelReady} onHelp={topic => navigate('help', activeStep, topic)} />
+          </details>
+          <a className={styles.nextStory} href={guideAddress('goals', activeStep)} onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigate('goals', activeStep);
+          }}>다른 업무로 체험하기<ArrowRight size={18} aria-hidden="true" /></a>
+        </section> : practice}
       </section>
     </> : section === 'blocks' ? <BlockReference headingRef={chapterHeading} filters={blockFilters} onChange={setBlockFilters}
       libraryPreview={libraryPreview} />
@@ -252,12 +289,19 @@ function GuideReader({
       {section === 'goals' && <GuideGoals lesson={lesson} lessons={lessons} onStartBlank={onStartBlank} onOpenTemplate={onOpenTemplate} onStartWork={onStartWork} busy={busy}
         returnToReference={returnToReference} examples={!linkedPreview && <GuideUseCases step={activeStep} />} />}
       {section === 'terms' && <>
-        <GuideCoreFeatures />
         <VisualGlossary selected={glossaryTerm} onSelect={setGlossaryTerm} libraryPreview={libraryPreview} />
+        <GuideAgentConcept />
+        <GuideCoreFeatures />
       </>}
       {section === 'help' && <GuideTroubleshooting step={activeStep} issue={issue} origin={issueOrigin}
         onSelectIssue={id => navigate('help', activeStep, id)}
         onReturnToStep={() => navigate('start', activeStep)} />}
     </section>}
+    </section>
+    {searchOpen && <GuideSearch step={activeStep} onClose={() => setSearchOpen(false)}
+      onOpen={position => {
+        flushSync(() => setSearchOpen(false));
+        navigate(position.section, position.step, position.issue, position.helpOrigin);
+      }} />}
   </article>;
 }

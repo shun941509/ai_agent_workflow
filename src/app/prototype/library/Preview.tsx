@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowUpRight, BookOpen, ChevronRight, DraftingCompass, FolderOpen, House, Layers3, X } from 'lucide-react';
 import Home from './Home';
+import StudioMark from '../../../ui/StudioMark';
 import Editor from './Editor';
 import { rememberEditor, updateLibraryDraft, useLibraryDraft } from './preview-state';
 import { cycleDialogFocus } from '../../../ui/dialog-focus';
@@ -38,7 +39,7 @@ export default function LibraryPreview() {
       <a className="lp-skip" href="#lp-work">본문으로 이동</a>
       <aside className="lp-rail" aria-label="작업실 탐색">
         <button className="lp-brand" onClick={() => navigate(false)} aria-label="Workflow Studio 홈">
-          <span className="lp-mark" aria-hidden="true"><i /><i /><i /></span>
+          <StudioMark />
           <span>Workflow<br/>Studio</span>
         </button>
         <nav className="lp-nav" aria-label="작업 화면">

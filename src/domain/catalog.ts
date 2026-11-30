@@ -201,6 +201,21 @@ export const byType = new Map(catalog.map(item => [item.type,item]));
 export function portsFor(node: Block): {inputs: Port[]; outputs: Port[]} {
   const item = byType.get(node.type);
   if (!item) return {inputs:[],outputs:[]};
+  if (node.type === 'data.validate' && node.config.weeklyReportRule) {
+    const previous = port('previous','지난 주차의 검토 이력','data','any',true);
+    const rule = node.config.weeklyReportRule;
+    const extra = rule === 'plan' ? [previous,port('packets','주차별 원자료','data','text',true)] :
+      rule === 'inspect' ? [previous] :
+      rule === 'review' ? [previous,port('correction','편집 담당의 수정본','data')] :
+      rule === 'learn' ? [port('suggestion','다음 주 개선 제안','data','text',true)] : [];
+    return {inputs:[...item.inputs,...extra],outputs:item.outputs};
+  }
+  if (node.type === 'data.validate' && node.config.releaseCycleRule === 'plan')
+    return {inputs:[...item.inputs,port('previous','이전 검증 기록','data')],outputs:item.outputs};
+  if (node.type === 'data.validate' && node.config.releaseCycleRule === 'observations')
+    return {inputs:[...item.inputs,port('plan','이번 검증 계획','data','any',true)],outputs:item.outputs};
+  if (node.type === 'data.validate' && node.config.releaseCycleRule === 'improvement')
+    return {inputs:[...item.inputs,port('improvement','개선 담당의 다음 계획 제안','data','any',true)],outputs:item.outputs};
   if (node.type === 'data.validate' && node.config.inspectionRule === 'first-receipt') {
     return {inputs:item.inputs,outputs:[...item.outputs,port('inspectionReport','검수 알림 전후 검증표','data','text')]};
   }

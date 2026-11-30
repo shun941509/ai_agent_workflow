@@ -2,7 +2,31 @@
 
 개발 환경과 실행 흐름은 [개발자 가이드](DEVELOPER_GUIDE.ko.md)에 있습니다. 아래에서 바꾸려는 동작을 찾아 담당 함수와 그 동작을 재현하는 시험을 함께 열어 보세요.
 
+## 블록 그림 설명과 편집기 캡처 갱신하기
+
+블록 속성이나 단자 이름을 바꿨다면 [기본 블록 설명](../src/ui/guide/block-plates-basic.ts)과 [고급 블록 설명](../src/ui/guide/block-plates-advanced.ts)에서 해당 블록 ID의 설정 순서와 그림을 확인한다. 촬영 예제는 [편집기 캡처 스크립트](../tests/capture-block-photos.mjs)에 있다.
+
+격리한 로컬 작업실 주소를 `STUDIO_TEST_URL`로 지정한 뒤 `node --import tsx tests/capture-block-photos.mjs`를 실행한다. 스크립트가 시험 계정에서 각 블록을 선택해 `public/guide/blocks/`의 WebP와 `src/ui/guide/block-photos.json`의 번호 위치를 함께 갱신한다. 팀 내부 화면은 실제 예제에서 **팀 열기**를 누른 뒤 촬영한다.
+
+## 외부 Skill 추천에 가이드 추가하기
+
+브라우저에서 단독으로 열 수 있는 HTML 파일을 UTF-8로 저장해 `docs/skill-books/` 바로 아래에 넣으세요. `pnpm dev`로 실행 중인 작업실에서 **도움말 → 외부 Skill 추천**을 새로고침하면 새 항목이 나타납니다. 배포본은 `pnpm build` 시점의 목록과 HTML을 함께 제공하므로 다음 빌드를 배포할 때 갱신됩니다. 페이지에서 **가이드 열기**로 본문을 확인하고 **HTML 다운로드**로 받은 파일도 열어 보세요.
+
+목록 이름은 HTML의 `<title>`에서 가져오고, 비어 있으면 확장자를 뺀 파일명을 씁니다. 추천 설명은 `<meta name="description" content="…">`에 적힌 내용입니다. 설명이 없어도 열기와 다운로드를 사용할 수 있습니다.
+
+목록에서 보이는 문구만 바꾸려면 HTML 옆에 같은 이름의 `.meta.json` 파일을 두세요. 예를 들어 `diagram.html`의 추천 설명은 `diagram.meta.json`에 아래와 같이 적습니다. 이름은 계속 HTML 제목을 따릅니다.
+
+```json
+{
+  "description": "낯선 코드에서 요청 흐름을 추적할 때 쓰세요. 모듈 간 데이터 이동을 다이어그램으로 정리할 수 있습니다."
+}
+```
+
+필요한 항목만 지정하세요. `name`은 표시 이름, `description`은 추천 설명, `useCase`는 추천 작업, `source`는 원본 저장소의 HTTP(S) 주소입니다. 이름이나 소개만 고칠 때는 HTML 파일명을 유지하면 기존 링크로 계속 열 수 있습니다. 기존 네 가이드 뒤에 새 가이드가 파일명 순서로 표시됩니다. [목록 생성 규칙](../src/server/skill-guide-discovery.ts) · [가이드 제공 경로](../src/app/skill-books/%5Bid%5D/route.ts)
+
 ## 블록·포트·예제 템플릿
+
+**이번 주 운영 보고서에서 무엇부터 검토할까?**를 바꿀 때는 같은 시험 대화에서 1~3주차의 첫 검토자가 근거 → 합계 → 근거 순으로 바뀌는지 확인하세요. 사본의 원자료를 바꿔 두 오류가 함께 생기면 두 수정 담당자가 모두 실행되어야 합니다. 재실행한 주차는 한 번만 집계하고 새 대화는 이전 대화의 기록을 읽지 않아야 합니다. [원자료와 판정 규칙](../src/domain/weekly-report-review.ts) · [담당자와 블록 연결](../src/domain/weekly-report-template.ts) · [브라우저 시험](../tests/weekly-operations-review-browser.ts)
 
 **웹 개발 입문·초급·중급**은 독립 화면과 작업실에 같은 반납 목록 및 단건 수신 기록을 입력한다. 목록을 고쳐 새로 만든 뒤 이전 결과가 섞이지 않는지 확인하고, 대상 이외 장비의 승인 값이나 이력의 알림 ID만 바꾼 기록으로 중급 검증이 실패하는지 확인한다. ZIP의 README에서 여는 실습 단계와 담당자의 원본 Skill도 사본과 일치해야 한다. [실습 정의](../src/domain/equipment-inspection-starter-templates.ts) · [단건 수신과 검증](../src/domain/inspection-starters.mjs) · [Windows 브라우저 시험](../tests/equipment-inspection-starters-browser.ts)
 
@@ -22,6 +46,10 @@
 
 고급 **개선 기준을 테스트로 옮겨 화면 고치기**는 처음 입력한 개선 기준과 사용자가 회신한 테스트 범위를 개발 단계에 전달합니다. 개발 기록을 받은 두 검토 담당이 병렬로 실행되고, 최종 답변에서 각각의 판정을 읽을 수 있어야 합니다. 내보내기 지침을 바꿀 때는 실패와 통과가 같은 테스트에서 관찰됐는지, 두 담당자가 같은 변경을 읽었는지 확인하세요. [고급 실습 정의](../src/domain/web-design-tdd-review-template.ts) · [단계별 실행 시험](../tests/web-design-tdd-review.test.ts) · [실제 프로젝트 작업 지침](../src/domain/web-project-work.ts)
 
+**이 변경을 배포해도 될까?**를 수정하면 **배포 요구사항**, **코드 변경 내역**, **테스트 기록**을 바꿔 두 검토자가 같은 분담 지시와 같은 후보판을 받는지 확인하세요. 충분한 기록, 확인된 실패, 한쪽 또는 양쪽 검토자의 근거 누락을 비교하세요. 템플릿 사본과 Agent ZIP에는 검토팀 지침과 참고용 `swarm-init` 원문이 들어갑니다. 외부 MCP 연결은 설정하지 않습니다. [실습 정의](../src/domain/release-review-template.ts) · [실행 시험](../tests/release-change-review.test.ts) · [사본·ZIP 검사](../tests/agent-export-data.test.ts) · [브라우저 검사](../tests/release-change-review-browser.ts)
+
+**지난 검토로 다음 변경 계획을 어떻게 세울까?**를 수정하면 같은 시험 대화에서 후보 C의 공백 입력 실패가 후보 D의 첫 시험에 반영되는지 확인하세요. 새 대화에서 D부터 요청하면 기본 순서로 시작해야 합니다. 실습 화면의 저장 요청 횟수와 ZIP에 동봉하는 로컬 테스트의 수신 횟수를 비교하세요. [블록·Skill 배치](../src/domain/release-cycle-template.ts) · [기억과 판정 규칙](../src/domain/release-cycle-evidence.ts) · [브라우저 시험](../tests/release-review-cycle-browser.ts)
+
 예제 템플릿을 추가할 때는 실습의 `level`과 `topic`을 함께 지정하세요. 목록에서 **실습 수준**과 **실습 주제**를 차례로 선택해 새 실습이 표시되는지 확인하세요. 주제 선택지는 `lessonTopics`에서 관리합니다. [실습 타입과 선택지](../src/domain/types.ts) · [템플릿 목록 브라우저 시험](../tests/home-lesson-browser.ts)
 
 웹 디자인 개선 예제의 필터나 데이터를 바꾸면 내려받는 HTML과 코드 발췌의 공통 원본을 고치고, 고급 **한 화면을 여러 Agent로 개선하기**의 **주문 목록 동작 설명**도 실제 화면과 대조하세요. 이 실습은 설명 하나를 네 담당자의 참고 자료에 연결합니다. 설명을 편집한 뒤 네 역할이 새 본문을 받는지, 개발자가 두 검토 의견을 받아 다음 단계로 넘기는지 확인하세요. [주문 관리 예제 원본](../src/domain/web-design-example.ts) · [입문~중급](../src/domain/web-design-starter-templates.ts) · [고급 한 화면 협업](../src/domain/web-design-single-screen-template.ts) · [한 화면 실행 시험](../tests/web-design-single-screen.test.ts) · [공통 UI·단계별 개편](../src/domain/web-design-team-templates.ts)
@@ -29,6 +57,8 @@
 중급 **질문으로 화면 개선 기준 정하기**는 요구사항 확인 담당의 출력을 회신 양식에 표시합니다. 사용자가 답하면 용어 정리 담당에게 최초 요청, 확인 질문, 사용자 답변, 화면 동작 설명이 전달됩니다. 이 흐름을 수정할 때는 서로 다른 답변으로 같은 예시를 실행해 개선 기준이 달라지는지 확인하세요. [질문 실습 정의](../src/domain/web-design-questions-template.ts) · [질문·회신 실행 시험](../tests/web-design-questions.test.ts)
 
 한국어 실습 지침과 원본 Skill의 역할별 연결은 템플릿에서 관리합니다. 예제 사본을 만들면 서버가 해당 템플릿이 참조한 원본 패키지를 소유자의 자료판에 연결합니다. 원본 패키지의 파일 구성이 바뀌면 서버에서 읽는 파일 목록과 ZIP의 바이트 대조 시험을 함께 확인하세요. 예전 사본은 저장 당시의 연결과 지침으로 열립니다. [템플릿의 역할별 Skill 연결](../src/domain/lesson-skills.ts) · [원본 자료판 설치](../src/server/lesson-original-skills.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
+도서관의 **행사 신청이 정원을 넘으면 어떻게 할까?**에서 대기 접수 여부를 확정한 답변과 미정인 답변을 번갈아 넣고 질문지의 첫 문항을 비교하세요. **현장 인터뷰로 신입 안내문 쓰기**에서는 메모와 예상 독자를 바꾼 뒤 직접 입력한 도입이 안내문의 첫 문장이 되는지 확인하세요. 두 템플릿의 `skillGuide.bookId`는 외부 Skill 추천에 등록한 가이드의 공개 주소 식별자입니다. [행사 접수 실행 시험](../tests/event-registration-template.test.ts) · [인터뷰 글쓰기 실행 시험](../tests/interview-writing-template.test.ts) · [가이드 주소 시험](../tests/skill-guide-discovery.test.ts)
 
 웹 디자인 템플릿의 해당 작업 블록에서 **속성 → 고급 설정 → 내보낸 Agent의 프로젝트 작업**을 바꾸면 ZIP에서 대표 Agent가 맡을 조사·수정·검증 범위가 달라집니다. 작업실 시험은 연결된 자료와 코드 예시를 사용합니다. [코딩 도구의 작업 정의](../src/domain/web-project-work.ts) · [템플릿 사본·ZIP 브라우저 시험](../tests/web-design-catalog-browser.ts) · [수준별 실제 모델 시험](../tests/live-web-design.ts)
 
@@ -40,6 +70,8 @@
 | 실습의 원문, 그래프, 시험 질문 | `templates`에서 실습 ID를 찾아 `graph`, `question`, `steps`, `checks`를 함께 보세요. `createProject`는 새 사본에 그래프를 복제합니다. `projectLesson`은 이전 사본의 설계를 보고 그 사본에서 수행할 수 있는 실습 안내를 적용합니다. 도서관 초급 템플릿 **내 자료로 안내하기**를 수정했다면 새 사본에서 `대출안내.txt`를 내려받아 화면의 답변·인용과 대조하세요. 파일 생성 블록이 없는 이전 사본에서는 수정 전후의 답변과 인용을 화면에서 비교하세요. [실습 정의](../src/domain/templates.ts) · [사본 생성](../src/server/projects.ts) · [기존 사본 안내](../src/ui/Studio.tsx) · [실제 모델 실습 시험](../tests/live-service.ts) |
 
 ## 캔버스와 편집기
+
+**특정 AI 블록이 내보낸 Agent에서 다른 모델을 써야 합니다.** 블록의 **고급 설정 → 내보낸 Agent의 실행 모델 → 별도 모델 직접 지정**을 고른 뒤 **Agent 내보내기 → 별도 실행 모델**에서 모델 ID와 키 환경변수 이름을 연결하세요. 설계에는 이 블록이 별도 모델을 쓴다는 선택이 저장되고, 모델 ID와 변수 이름은 해당 ZIP에 담깁니다. 다운로드 후 `.env`의 빈 값에 키를 입력하고 코딩 도구의 로컬 인증 설정에서 그 변수를 연결하세요. [단계 판별과 입력 검사](../src/domain/agent-export.ts) · [ZIP 생성](../src/server/agent-model-instructions.ts) · [웹 실행 시험](../tests/engine-api.test.ts)
 
 **Agent ZIP에서 자료나 단계가 빠집니다.** 편집기의 **Agent 내보내기 → ZIP 내려받기**로 받은 파일을 열어 `AGENTS.md`에서 단계별 입력·분기·승인 조건과 자료 경로를 확인하세요. `project.exportPreview`는 현재 캔버스에서 자료의 버전과 사용 위치를 찾습니다. `project.exportAgent`는 다운로드 시 선택한 자료의 권한과 버전을 다시 확인합니다. 선택 자료의 원본 크기 합계는 중복을 제외하고 32 MiB까지입니다. Skill 원문과 부속 파일은 `.agents/skills/<id>/`에 있고, Claude Code는 `.claude/skills/<id>/SKILL.md`에서 원문을 참조합니다. [자료 선택 화면](../src/ui/editor/AgentExportDialog.tsx) · [자료 확인](../src/server/agent-export.ts) · [Skill 경로 생성](../src/server/agent-skill-export.ts) · [ZIP 시험](../tests/agent-zip.test.ts)
 
@@ -80,7 +112,7 @@
 | Skill 업로드와 모델 지침 | 자료함은 파일·폴더·ZIP을 받습니다. 서버의 `skillFiles`는 경로와 크기를 검사하고 `cleanPayload`는 `SKILL.md` 본문을 읽습니다. 새 실행을 시작하거나 프로젝트 버전을 저장·게시할 때 서버가 `pins`를 호출합니다. 연결한 Skill 버전에 스크립트 실행이 필수라고 표시돼 있으면 서버가 요청을 거절합니다. 사용할 수 있는 Skill의 `SKILL.md` 본문은 실행기의 `evaluate`가 AI 작업의 지침으로 전달합니다. [자료 등록 화면](../src/ui/ResourceLibrary.tsx) · [자료 검증](../src/server/assets.ts) · [블록 실행](../src/engine/operations.ts) · [부속 파일·필수 스크립트 시험](../tests/domain-assets.test.ts) · [모델 입력 시험](../tests/engine.test.ts) |
 | 검색 자료집의 발행·인용 | `validateKnowledgePublication`은 게시 범위에서 원문을 읽을 수 있는지 검사합니다. `bindKnowledge`는 블록을 자료집에 연결하고 읽기 작업을 제공합니다. `authorizeKnowledgeHistory`는 기록 조회나 재개 시 이미 읽은 원문에 대한 권한을 다시 확인합니다. 자료집을 발행한 뒤 방문자 계정으로 검색해 발췌문이 보이는지 확인하세요. 검색을 마치고 회신을 기다리는 실행을 열어 둔 채 원문 소유자 계정에서 공유를 철회하세요. 다시 방문자 계정으로 회신해 요청이 거절되는지, 실행 기록에서도 발췌문이 사라졌는지 확인하세요. [자료집 저장·권한](../src/server/knowledge.ts) · [근거 판단 블록](../src/engine/operations.ts) · [검색 통합 시험](../tests/rag-integration.test.ts) |
 | 도서관 예약 도구 | 도서관 서버의 `tools`와 `op`에서 입력 스키마와 처리를 맞추세요. 작업실 실행 서버의 기본 도구 목록 `builtin`, 읽기 전용 판정, 승인·영수증 처리도 확인하세요. 도서관 서버는 예약 변경과 처리 영수증을 한 DB 트랜잭션에 기록합니다. 예약을 저장한 뒤 응답만 유실되는 상황에서 같은 실행을 재시도해 예약이 한 건만 남는지 확인하세요. [도서관 서버](../src/mcp/server.ts) · [호출 어댑터](../src/server/mcp.ts) · [실행 서버](../src/server/runs.ts) · [도서관 MCP 통합 시험](../tests/engine-mcp.test.ts) |
-| 외부 MCP의 등록·호출 권한 | `McpToolPicker`는 선택할 수 있는 도구를 표시합니다. `cleanPayload`는 로그인 계정의 내부 ID가 `STUDIO_ADMIN_IDS`에 있는지 확인합니다. `bindRunAssets`는 실행 전에 지정한 MCP 버전과 도구가 상위 역할의 허용 범위에 드는지 검사합니다. 호출 시에는 선택한 MCP 버전이 해당 도구를 허용하는지 다시 확인하고 `externalMcp`로 요청을 보냅니다. [선택 화면](../src/ui/editor/McpToolPicker.tsx) · [등록 검증](../src/server/assets.ts) · [사용 범위](../src/server/run-assets.ts) · [외부 호출](../src/server/mcp.ts) · [연결판·위임·승인 시험](../tests/sharing-releases.test.ts) |
+| 외부 MCP의 등록·호출 권한 | `checkAssetMcp`는 일반 계정의 공개 HTTP·HTTPS 주소에 접속해 도구 이름을 확인합니다. `writeAsset`은 등록 주소와 계정에 일치하는 확인 결과를 자료판에 저장합니다. 연결할 수 없는 주소도 주소 요건을 충족하면 도구 목록 없이 저장할 수 있습니다. `bindRunAssets`는 자료판과 상위 역할의 도구 범위를 확인합니다. 시험 실행과 실제 사용에서 외부 도구마다 대상 주소와 입력을 제시하고 실행자가 허용한 뒤 호출합니다. [등록 화면](../src/ui/ResourceLibrary.tsx) · [등록 검증](../src/server/assets.ts) · [사용 범위](../src/server/run-assets.ts) · [외부 호출](../src/server/mcp.ts) · [등록 시험](../tests/domain-assets.test.ts) · [연결판·위임·승인 시험](../tests/sharing-releases.test.ts) |
 
 ## 프로젝트 권한·버전·공유·휴지통
 

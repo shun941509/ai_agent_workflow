@@ -127,6 +127,65 @@ async function checkTeamExport(page: Page) {
   }
 }
 
+async function checkExportModel(page:Page, width:number) {
+  await page.setViewportSize({width, height:900});
+  const draft = {
+    nodes:graph.nodes.slice(0,3),
+    edges:graph.edges.filter(edge => edge.kind !== 'reference'),
+  };
+  const response = await page.request.post('/api/studio', {data:{
+    action:'project.create', data:{title:'개별 모델 검증', graph:draft},
+  }});
+  assert.equal(response.status(),200);
+  const project = (await response.json()).data;
+  await page.goto('/?edit=' + project.id);
+  const list = page.getByRole('button',{name:'목록으로 편집',exact:true});
+  if (await list.getAttribute('aria-pressed') !== 'true') await list.click();
+  const select = page.getByRole('combobox',{name:'내보낸 Agent의 실행 모델',exact:true});
+  await page.locator('[data-canvas-block="start"]').press('Enter');
+  await expect(select).toHaveCount(0);
+  await page.locator('[data-canvas-block="work"]').press('Enter');
+  const advanced = page.locator('details').filter({has:page.locator('summary', {hasText:'고급 설정'})}).last();
+  if (!(await advanced.evaluate(element => element.hasAttribute('open')))) await advanced.locator('summary').first().click();
+  await expect(select).toHaveValue('main');
+  await select.selectOption({label:'별도 모델 직접 지정'});
+  await expect(page.getByRole('status').filter({hasText:/^저장됨$/})).toBeVisible();
+  const trigger = page.getByRole('button',{name:'Agent 내보내기',exact:true});
+  await trigger.click();
+  const dialog = page.getByRole('dialog',{name:'Agent 내보내기'});
+  const model = dialog.getByRole('region',{name:'별도 실행 모델'});
+  const group = model.getByRole('group');
+  await expect(group).toHaveCount(1);
+  await expect(group).toHaveAccessibleName(new RegExp(draft.nodes[1].title));
+  const env = group.getByRole('textbox',{name:'API 키 환경변수 이름',exact:true});
+  await group.getByRole('textbox',{name:'모델 ID',exact:true}).fill('review-model-v2');
+  await env.fill('REVIEW-KEY');
+  const download = dialog.getByRole('button',{name:'ZIP 내려받기'});
+  await expect(env).toHaveAttribute('aria-invalid','true');
+  await expect(download).toBeDisabled();
+  await page.setViewportSize({width:width/2, height:900});
+  await env.fill('REVIEW_MODEL_API_KEY');
+  await env.press('Tab');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const files = await downloadZip(page,dialog,'개별 모델 검증.zip');
+  const variables = strFromU8(files['.env']).split(/\r?\n/).filter(line => line.trim() && !line.startsWith('#'));
+  assert.deepEqual(variables, ['REVIEW_MODEL_API_KEY=']);
+  assert.ok(strFromU8(files['AGENTS.md']).includes('review-model-v2'));
+  const saved = await page.request.post('/api/studio',{data:{action:'project.open', data:{id:project.id}}});
+  assert.ok(saved.ok());
+  const savedGraph:Graph = (await saved.json()).data.graph;
+  assert.equal(savedGraph.nodes.find(node => node.id === 'work')?.config.exportModelMode, 'custom');
+  assert.doesNotMatch(JSON.stringify(savedGraph), /REVIEW_MODEL_API_KEY|review-model-v2/);
+  await page.setViewportSize({width, height:900});
+  await select.selectOption({label:'메인 모델 사용'});
+  await trigger.click();
+  await expect(download).toBeEnabled();
+  await expect(model).toHaveCount(0);
+  const mainFiles = await downloadZip(page,dialog,'개별 모델 검증.zip');
+  assert.ok(!mainFiles['.env']);
+  await page.close();
+}
+
 async function checkSharedEditionAndEvidence(page: Page) {
   async function api(action:string, data:object) {
     const response = await page.request.post('/api/studio', {data:{action,data}});
@@ -331,6 +390,10 @@ try {
   console.log('PASS developer and QA subagent download at '+width+'px');
   await checkSharedEditionAndEvidence(await context.newPage());
   console.log('PASS shared Workflow edition and required evidence in browser download at '+width+'px');
+  for (const size of [1280,1440]) {
+    await checkExportModel(await context.newPage(), size);
+    console.log('PASS per-block export model and empty .env at '+size+'px and split window');
+  }
 } finally {
   await browser.close();
 }

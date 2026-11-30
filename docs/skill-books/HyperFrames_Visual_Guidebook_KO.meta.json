@@ -1,0 +1,6 @@
+{
+  "name": "HyperFrames",
+  "useCase": "영상 제작",
+  "description": "텍스트와 이미지에 움직임을 더해 설명 영상을 만들 때 쓰세요. HTML로 장면을 구성하고, 타이밍을 조정한 뒤 영상 파일로 내보내는 과정을 다룹니다.",
+  "source": "https://github.com/heygen-com/hyperframes"
+}

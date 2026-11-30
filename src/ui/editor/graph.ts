@@ -444,7 +444,13 @@ const cardRoles: Record<string, string> = {
 };
 export function materialPreview(node: Block, materialSources?: Readonly<Record<string, string>>): string {
   if (node.type !== 'resource.context') return '';
-  return firstSourceSentence(node.config.assetId ? materialSources?.[node.id] : node.config.content);
+  const content = node.config.assetId ? materialSources?.[node.id] : node.config.content;
+  if (typeof content !== 'string') return '';
+  const limit = 256;
+  const preview = firstSourceSentence(content.trimStart().slice(0, limit + 1));
+  return preview.length > limit
+    ? preview.slice(0, limit).replace(/[\uD800-\uDBFF]$/u, '').trimEnd() + '…'
+    : preview;
 }
 
 export function nodeCaption(node: Block): string {

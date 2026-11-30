@@ -1,0 +1,6 @@
+{
+  "name": "FFmpeg-Skill",
+  "useCase": "영상·오디오 편집",
+  "description": "촬영한 영상에서 필요한 구간을 자르고 자막을 넣거나 소리를 다듬을 때 쓰세요. 인터뷰에서 한 대목을 골라 짧은 세로 영상으로 편집하는 예시가 있습니다.",
+  "source": "https://github.com/kajisho5/ffmpeg-skill"
+}

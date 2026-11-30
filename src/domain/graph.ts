@@ -96,7 +96,7 @@ export function validateGraph(graph: Graph): Issue[] {
       nodes.set(n.id,n); outgoing.set(n.id,[]); incoming.set(n.id,[]);
       const def=byType.get(n.type);
       if (!def) {add(n.type==='tool.code_task'?'이전 코드·계산 블록을 지원되는 작업으로 교체하세요.':'지원하지 않는 블록입니다: '+n.type,n.id);continue;}
-      if (typeof n.title!=='string'|| !n.title.trim()) add('블록 이름을 입력하세요.',n.id);
+      if (typeof n.title!=='string'|| !n.title.trim()) add('블록 속성에서 ‘이름’을 입력하세요.',n.id);
       if (!Number.isFinite(n.x)||!Number.isFinite(n.y)) add('블록 위치가 올바르지 않습니다.',n.id);
       const config=canonicalSelectionConfig(n.type,n.config);
       for (const f of def.fields) {

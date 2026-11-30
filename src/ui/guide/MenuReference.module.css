@@ -1,68 +1,35 @@
-.reference {
-  min-width: 0;
+.reference { min-width: 0; }
+.reference h2 { width: fit-content; margin: 0; color: var(--ink); font-size: clamp(1.4rem, 2.1vw, 2rem); line-height: 1.35; letter-spacing: -.035em; scroll-margin-block-start: 5rem; }
+.reference :is(h2, a):focus-visible, .index label:has(:focus-visible) { outline: .15rem solid var(--focus); outline-offset: .15rem; }
+.reference > p { margin: var(--space-2) 0 var(--space-5); color: var(--muted); }
+.finder { display: grid; grid-template-columns: minmax(13rem, .8fr) minmax(0, 1.6fr); align-items: start; border-block-start: 1px solid var(--rule-strong); }
+.index { min-width: 0; margin: 0; border: 0; padding: 0; }
+.compactPicker { display: none; }
+.index legend { padding: var(--space-3) 0; color: var(--muted); font-weight: 650; font-size: .85rem; }
+.index label { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--border); cursor: pointer; }
+.index label:hover { background: var(--workspace-bg); }
+.index label:has(:checked) { box-shadow: inset .2rem 0 var(--accent); background: var(--tint); color: var(--accent); font-weight: 700; }
+.index label > svg:last-child { visibility: hidden; }
+.index label:has(:checked) > svg:last-child { visibility: visible; }
+.index input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.route { padding: clamp(1rem, 3vw, 2.5rem); border-inline-start: 1px solid var(--border); }
+.route header { display: flex; align-items: center; gap: var(--space-2); color: var(--accent); }
+.route h3 { margin: 0; font-size: clamp(1.2rem, 1.8vw, 1.6rem); letter-spacing: -.03em; color: var(--ink); }
+.route ol { display: grid; gap: var(--space-4); margin: var(--space-5) 0; padding-inline-start: 1.55em; }
+.route li { padding-inline-start: .35em; line-height: 1.7; }
+.route li::marker { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.result { padding: var(--space-4) 0; border-block-start: 1px solid var(--border); }
+.result h4, .result p { margin: 0; }
+.result h4 { margin-block-end: var(--space-1); font-size: .92rem; }
+.result p { color: var(--muted); line-height: 1.65; }
+.route a { display: inline-flex; min-height: 2.75rem; gap: var(--space-2); align-items: center; color: var(--accent); font-weight: 650; text-underline-offset: .2em; }
+@container guide (max-width: 39rem) {
+  .finder { grid-template-columns: minmax(0, 1fr); }
+  .index { display: none; }
+  .compactPicker { display: grid; gap: var(--space-2); margin-block: var(--space-3); font-size: .92rem; font-weight: 650; }
+  .compactPicker select { min-width: 0; min-height: 2.75rem; padding-inline: var(--space-3); color: var(--ink); background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--control-radius); font: inherit; }
+  .route { border-inline-start: 0; border-block-start: 1px solid var(--rule-strong); padding-inline: 0; }
 }
-
-.reference h2 {
-  width: fit-content;
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(1.4rem, 2.1vw, 2rem);
-  line-height: 1.35;
-  letter-spacing: -.035em;
-  scroll-margin-block-start: 5rem;
-}
-
-.reference h2:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-
-.reference > p {
-  margin: 6px 0 18px;
-  color: var(--muted);
-}
-
-.group {
-  border-top: 1px solid var(--border);
-}
-
-.group h3 {
-  margin: 12px 0 2px;
-  font-size: .88rem;
-  color: var(--accent);
-}
-
-.group dl {
-  margin: 0;
-}
-
-.group dl > div {
-  display: grid;
-  grid-template-columns: minmax(10.5rem, 23%) minmax(0, 1fr);
-  gap: 4px 22px;
-  align-items: baseline;
-  padding-block: 8px;
-}
-
-.group dt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 650;
-}
-
-.group dt svg {
-  flex: none;
-  color: var(--accent);
-}
-
-.group dd {
-  max-width: 72ch;
-  margin: 0;
-  color: var(--muted);
-}
-
-@container guide (max-width: 580px) {
-  .group dl > div { grid-template-columns: minmax(0, 1fr); }
-  .group dd { padding-inline-start: 25px; }
+@media (forced-colors: active) {
+  .index label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
 }

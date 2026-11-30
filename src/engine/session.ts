@@ -114,6 +114,11 @@ export class Session {
     // Presentation can be upgraded without invalidating a previously issued reply ID.
     const {fields,reviewDraft}=display;
     const id=path+'#'+token(prompt).slice(0,24);
+    if(prompt.operation?.externalMcpUrl){
+      // A pending approval from before the warning was added must be replaced with a new request.
+      const {externalMcpUrl,...operation}=prompt.operation;
+      delete this.state.waits[path+'#'+token({...prompt,operation}).slice(0,24)];
+    }
     const reply=this.state.replies[id];
     const fieldError = reply && fields?.length ? replyFieldError(fields,record(reply.value)) : '';
     if(reply && !fieldError) return reply;
@@ -146,6 +151,10 @@ export class Session {
     await this.save();
     return output;
   }
+  toolOperation(name:string,args:Values,connector?:McpPin):NonNullable<Prompt['operation']> {
+    const externalMcpUrl=connector&&this.services.externalMcpUrl?.(name,connector);
+    return {tool:name,args,connector,...(externalMcpUrl?{externalMcpUrl}:{})};
+  }
   async runTool(node:Block,scope:Scope,path:string,round:string,name:string,args:Values,approvalRef?:unknown) {
     if(!name || (scope.permissions && !scope.permissions.includes(name))) throw new Error('이 역할에 허용되지 않은 도구입니다: '+name);
     const connector=toolPin(name,scope.connectors);
@@ -153,11 +162,12 @@ export class Session {
     const id=this.request.runId+'/'+path+'/'+round+'/'+digest.slice(0,24);
     const key='tool:'+id;
     if(Object.hasOwn(this.state.memo,key)) return this.state.memo[key];
-    const readOnly=this.services.isReadOnlyTool ? this.services.isReadOnlyTool(name,connector) : ['reservations.list','reservation.lookup','reservations.lookup'].includes(name);
+    const operation=this.toolOperation(name,args,connector),{externalMcpUrl}=operation;
+    const readOnly=!externalMcpUrl&&(this.services.isReadOnlyTool ? this.services.isReadOnlyTool(name,connector) : ['reservations.list','reservation.lookup','reservations.lookup'].includes(name));
     const bound=object(this.state.memo['approval:'+asText(approvalRef)]);
-    const grant=bound.digest===digest && (!bound.usedBy || bound.usedBy===id);
+    const grant=bound.digest===digest && bound.externalMcpUrl===externalMcpUrl && (!bound.usedBy || bound.usedBy===id);
     if(!readOnly && !grant){
-      const reply=await this.ask(node,path+'#tool:'+round,{kind:'approval',prompt:'이 작업을 승인할까요? '+name+' '+asText(args),operation:{tool:name,args,connector}},{showApprovalNote:false});
+      const reply=await this.ask(node,path+'#tool:'+round,{kind:'approval',prompt:'이 작업을 승인할까요? '+name+' '+asText(args),operation},{showApprovalNote:false});
       if(reply.approved!==true) throw new Error('사용자가 도구 실행을 승인하지 않았습니다.');
     }
     await this.stopCheck();
@@ -169,7 +179,7 @@ export class Session {
       await this.save();
     }
     await this.stopCheck();
-    const value=await this.remote(()=>this.services.tool(name,args,{operationId:id,approved:!readOnly,connector}));
+    const value=await this.remote(()=>this.services.tool(name,args,{operationId:id,approved:!readOnly,connector,...(externalMcpUrl?{externalMcpUrl}:{})}));
     this.state.memo[key]=value??null;
     this.event(node,path,'tool',name+' 처리 결과',{operationId:id,tool:name,write:!readOnly,result:value});
     await this.save();

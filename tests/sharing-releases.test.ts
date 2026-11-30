@@ -357,7 +357,6 @@ test('copied Skill and MCP metadata omit operator credentials and hidden test en
   const ownCatalogCopy=copyAsset(operator,mcp.id,1,undefined,undefined,true);
   assert.equal(readAsset(operator,ownCatalogCopy.id).payload.testUrl,undefined);
   assert.equal(readLibraryAsset(operator,mcp.id).payload.testUrl,'https://example.test/sandbox');
-  assert.throws(()=>writeAsset(peer,{name:'내 연결',kind:'mcp',payload:{url:'https://example.test/peer',tools:['anything']}}),/운영자/);
   const copy=copyAsset(peer,mcp.id);const payload=readAsset(peer,copy.id).payload;
   assert.equal(payload.credentialEnv,undefined);assert.equal(payload.testUrl,undefined);assert.deepEqual(payload.tools,['lookup']);
   assert.throws(()=>writeAsset(peer,{id:copy.id,name:'변경',baseVersion:1,payload:{url:'https://example.test/other',tools:['lookup'],credentialEnv:'STUDIO_CONNECTOR_LIBRARY'}}),/운영자/);
@@ -401,9 +400,15 @@ test('MCP edition is scoped to each call, inherited by a delegate, bound to appr
   const project=createProject(operator,{title:'서로 다른 연결판',graph});
   const v=snapshot(operator,{id:project.id,revision:project.revision});publish(operator,{id:project.id,version:v.number,visibility:'public'});
   const first=await execute(guest,project.id,'guest-editions');
-  assert.equal(first.state,'waiting',first.error);assert.equal(first.prompt.operation.connector.version,2);
-  assert.deepEqual(calls,['/test1']);
+  assert.equal(first.state,'waiting',first.error);assert.equal(first.prompt.operation.connector.version,1);
+  assert.equal(first.prompt.operation.externalMcpUrl,base+'/test1');
+  assert.deepEqual(calls,[]);
   replyRun(guest,{runId:first.id,waitId:first.prompt.id,approved:true});await workOne();
+  const second=runGet(guest,first.id);
+  assert.equal(second.state,'waiting',second.error);assert.equal(second.prompt.operation.connector.version,2);
+  assert.equal(second.prompt.operation.externalMcpUrl,base+'/test2');
+  assert.deepEqual(calls,['/test1']);
+  replyRun(guest,{runId:first.id,waitId:second.prompt.id,approved:true});await workOne();
   assert.equal(runGet(guest,first.id).output,'/test2');assert.deepEqual(calls,['/test1','/test2']);
   const independent=projectCopy(peer,{id:project.id});
   const copyGraph=independent.graph!,one=copyGraph.nodes.find(n=>n.id==='one')!,two=copyGraph.nodes.find(n=>n.id==='two')!;
@@ -413,6 +418,13 @@ test('MCP edition is scoped to each call, inherited by a delegate, bound to appr
   assert.equal(readAsset(peer,two.config.assetId,two.config.version).payload.testUrl,undefined);
   assert.equal(copyGraph.nodes.find(n=>n.id==='lookup')!.config.tool,'mcp.'+one.config.assetId+'.check');
   assert.equal(copyGraph.nodes.find(n=>n.id==='role')!.graph!.nodes.find(n=>n.id==='update')!.config.tool,'mcp.'+one.config.assetId+'.check');
+  const trial=await execute(peer,independent.id,'copied-editions',{mode:'test'});
+  assert.equal(trial.state,'waiting',trial.error);
+  assert.equal(trial.prompt.operation.externalMcpUrl,base+'/live1');
+  replyRun(peer,{runId:trial.id,waitId:trial.prompt.id,approved:false});await workOne();
+  assert.equal(runGet(peer,trial.id).state,'failed');
+  assert.match(runGet(peer,trial.id).error,/승인하지 않았습니다/);
+  assert.deepEqual(calls,['/test1','/test2']);
   const mismatched=structuredClone(graph),child=mismatched.nodes.find(n=>n.id==='role')!.graph!;
   child.nodes.push(source('unavailable',1));child.edges.push(wire('unavailable','update','reference','ref','mcp'));
   const broken=createProject(operator,{title:'상위 권한과 다른 연결판',graph:mismatched});
@@ -424,4 +436,25 @@ test('MCP edition is scoped to each call, inherited by a delegate, bound to appr
   const orphan=createProject(operator,{title:'연결 누락',graph:missing});
   assert.throws(()=>startRun(operator,{id:orphan.id,mode:'test',input:'시험',requestKey:'missing-editions'}),/MCP 연결 버전/);
   assert.deepEqual(calls,['/test1','/test2']);
+
+  const args={query:'수령 규정'};
+  const explicit=sequence([
+    createBlock('approval.action',{id:'approve',config:{tool,args}}),
+    createBlock('tool.invoke',{id:'call',config:{tool,args}}),
+  ]);
+  explicit.edges.find(e=>e.from==='approve'&&e.kind==='flow')!.out='approved';
+  explicit.nodes.push(source('confirmed',1),createBlock('control.terminate',{id:'declined',config:{message:'외부 도구 사용 거절'}}));
+  explicit.edges.push(wire('approve','declined','flow','rejected','in'),wire('confirmed','approve','reference','ref','mcp'),wire('confirmed','call','reference','ref','mcp'));
+  const confirmedProject=createProject(operator,{title:'외부 호출 승인',graph:explicit});
+  const confirmedRun=await execute(operator,confirmedProject.id,'named-approval',{mode:'test'});
+  assert.equal(confirmedRun.state,'waiting',confirmedRun.error);
+  assert.deepEqual(confirmedRun.prompt.operation,{tool,args,connector:{assetId:mcp.id,version:1},externalMcpUrl:base+'/test1'});
+  assert.deepEqual(calls,['/test1','/test2']);
+  replyRun(operator,{runId:confirmedRun.id,waitId:confirmedRun.prompt.id,approved:true});await workOne();
+  assert.equal(runGet(operator,confirmedRun.id).state,'completed');
+  assert.deepEqual(calls,['/test1','/test2','/test1']);
+  const declinedRun=await execute(operator,confirmedProject.id,'named-denial',{mode:'test'});
+  replyRun(operator,{runId:declinedRun.id,waitId:declinedRun.prompt.id,approved:false});await workOne();
+  assert.equal(runGet(operator,declinedRun.id).output,'외부 도구 사용 거절');
+  assert.deepEqual(calls,['/test1','/test2','/test1']);
 });

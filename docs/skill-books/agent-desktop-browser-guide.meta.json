@@ -1,0 +1,5 @@
+{
+  "name": "Agent Desktop & Agent Browser",
+  "useCase": "Windows 앱·브라우저 동작 검증",
+  "description": "에이전트가 화면에서 버튼을 찾아 누르고 결과까지 확인해야 할 때 쓰세요. Windows 계산기의 표시값을 읽는 예제와 웹페이지의 도움말을 여는 예제로 두 도구의 쓰임을 비교할 수 있습니다."
+}

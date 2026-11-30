@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {chromium,expect} from '@playwright/test';
-import {createBlock,type Graph} from '../src/domain';
+import {createBlock,palette,type Graph} from '../src/domain';
 import {registerBrowserAccount} from './browser-account';
 
 const baseURL=process.env.STUDIO_TEST_URL;
@@ -15,6 +15,61 @@ try{
   const api=async(action:string,data={})=>{
     const res=await ctx.request.post('/api/studio',{data:{action,data}}),payload=await res.json();assert.ok(res.ok(),action+' '+payload.error);return payload.data;
   };
+
+  const inspectorGraph:Graph={nodes:palette.map(({type})=>
+    createBlock(type,{id:type,title:'편집할 '+type})),edges:[]};
+  const inspectorDraft=await api('project.create',{title:'블록 이름 확인',graph:inspectorGraph});
+  const inspectorPage=await ctx.newPage();
+  try {
+    const panel=inspectorPage.getByRole('tabpanel',{name:'속성',exact:true});
+    const title=panel.getByRole('textbox',{name:'이름',exact:true});
+    const blockName=panel.locator('dl').filter({has:inspectorPage.getByText('블록 이름',{exact:true})});
+    const selectBlock=(type:string)=>inspectorPage.locator(`[data-canvas-block="${type}"]`).click();
+    const verifyName=async(name:string,editableTitle:string)=>{
+      await expect(blockName.locator('dd')).toHaveText(name);
+      await expect(blockName).toBeVisible();
+      await expect(blockName.locator('input,textarea,select,[contenteditable=true]')).toHaveCount(0);
+      await expect(blockName.locator('xpath=following-sibling::*[1]').getByRole('textbox',{name:'이름',exact:true}))
+        .toHaveValue(editableTitle);
+    };
+    await inspectorPage.setViewportSize({width:1280,height:900});
+    await inspectorPage.goto('/?edit='+inspectorDraft.id);
+    const list=inspectorPage.getByRole('button',{name:'목록으로 편집',exact:true});
+    await expect(list).toBeVisible();
+    if(await list.getAttribute('aria-pressed')!=='true')await list.click();
+    for(const width of [1280,1440]){
+      await inspectorPage.setViewportSize({width,height:900});
+      for(const {type,name} of palette){
+        await selectBlock(type);
+        if(type==='resource.context'){
+          const settings=panel.locator('summary').filter({hasText:'이름·자료판 설정'});
+          await expect(settings).toBeVisible();
+          await expect(blockName).toBeHidden();
+          await expect(title).toBeHidden();
+          await settings.press('Enter');
+          await verifyName(name,'편집할 '+type);
+          await settings.press('Enter');
+          continue;
+        }
+        await verifyName(name,'편집할 '+type);
+      }
+      console.log(`PASS Inspector names for all ${palette.length} palette entries at ${width}px`);
+    }
+    await inspectorPage.setViewportSize({width:840,height:900});
+    await selectBlock('agent.select_candidate');
+    const mode=panel.getByRole('combobox',{name:'작업 방식',exact:true});
+    await mode.selectOption('agent.coordinate');
+    await verifyName('담당자·작업 선택','편집할 agent.select_candidate');
+    await title.fill('편집한 담당 블록');
+    await verifyName('담당자·작업 선택','편집한 담당 블록');
+    await expect.poll(async()=>{
+      const {graph}: {graph:Graph}=await api('project.open',{id:inspectorDraft.id});
+      const selected=graph.nodes.find(node=>node.id==='agent.select_candidate');
+      return [selected?.type,selected?.title];
+    }).toEqual(['agent.coordinate','편집한 담당 블록']);
+    console.log('PASS Inspector name stays stable after changing work mode and renaming at 840px');
+  } finally {await inspectorPage.close();}
+
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const projectAction=async(name:string)=>{await page.getByLabel('프로젝트 메뉴',{exact:true}).click();await button(name).click();};
   const rename=async(name:string)=>{await page.getByTitle('이름 변경',{exact:true}).click();const dlg=page.getByRole('dialog',{name:'Agent 이름 변경'});await dlg.getByLabel('이름',{exact:true}).fill(name);await dlg.getByRole('button',{name:'적용',exact:true}).click();};
@@ -61,12 +116,13 @@ try{
 
   const simple=await api('project.create',{title:'빈 캔버스'});
   await page.goto('/?edit='+simple.id);
-  await button('설계 가져오기').click();
+  await projectAction('설계 가져오기');
   const importer=page.getByRole('dialog',{name:'설계 가져오기'}),body='큰 설계의 본문 '.repeat(120000)+'끝';
   const graph:Graph={nodes:[createBlock('resource.context',{id:'big',config:{content:body}}),
     createBlock('agent.team',{id:'team',graph:{nodes:[createBlock('knowledge.search',{id:'rag',config:{storeKey:'참고 자료',version:5}})],edges:[]}})],edges:[]};
   const file=Buffer.from(JSON.stringify({title:'대용량 설계',graph},null,2));assert.ok(file.length>2_000_000);
   await importer.locator('input[type=file]').setInputFiles({name:'agent.json',mimeType:'application/json',buffer:file});
+  await expect(importer.getByRole('status')).toContainText('적용하면 전체 설계를 가져옵니다.');
   await importer.getByRole('button',{name:'현재 초안에 적용'}).click();
   await expect(importer.getByRole('alert')).toContainText('참고 자료 · 5판');
   await importer.getByRole('button',{name:'자료 없이 현재 초안에 적용'}).click();
@@ -253,9 +309,13 @@ try{
     await workbench.getByRole('button',{name:'실행 화면 닫기',exact:true}).click();
     await workbench.setViewportSize({width:390,height:540});
 
-    const navigation = workbench.getByRole('button',{name:'작업실 메뉴',exact:true});
-    if (await navigation.isVisible()) await navigation.click();
-    await workbench.getByRole('button',{name:'설계 가져오기',exact:true}).click();
+    await projectMenu.press('Enter');
+    const importDesign = workbench.getByRole('button',{name:'설계 가져오기',exact:true});
+    await expect(importDesign).toBeInViewport({ratio:1});
+    await importDesign.focus();
+    await workbench.keyboard.press('Tab');
+    await expect(workbench.getByRole('button',{name:'내보내기',exact:true})).toBeFocused();
+    await importDesign.press('Enter');
     const importer = workbench.getByRole('dialog',{name:'설계 가져오기',exact:true});
     const content = importer.getByLabel('설계 내용');
     const apply = importer.getByRole('button',{name:'현재 초안에 적용',exact:true});
@@ -269,6 +329,7 @@ try{
     await expect(importer.getByRole('alert')).toHaveCount(0);
     await workbench.keyboard.press('Escape');
     await expect(importer).toHaveCount(0);
+    await expect(projectMenu).toBeFocused();
 
     await registerBrowserAccount(compactReader);
     const reader = await compactReader.newPage();

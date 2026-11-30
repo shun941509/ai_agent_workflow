@@ -1,110 +1,38 @@
-.reader {
-  margin-block: 0 26px;
-}
-.picker {
-  min-width: 0;
-  margin: 0;
-  padding: 0 0 18px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-}
-.picker legend {
-  padding: 0;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: .9rem;
-  font-weight: 650;
-}
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.option {
-  position: relative;
-  cursor: pointer;
-}
-.option input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.option span {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 5px 17px;
-  border: 1px solid var(--field-border);
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: .93rem;
-  font-weight: 600;
-}
-.option input:checked + span {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 750;
-}
-.option input:focus-visible + span {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
+.reader { margin-block-end: var(--space-8); }
+.picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.picker legend { padding: 0; margin-block-end: var(--space-2); color: var(--muted); font-size: .9rem; font-weight: 650; }
+.options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-block: 1px solid var(--border); }
+.option { position: relative; cursor: pointer; min-width: 0; }
+.option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.option > span { display: grid; gap: .1em; align-content: center; min-height: 3.45rem; padding: var(--space-2) var(--space-3); border-block-end: .18rem solid transparent; color: var(--ink); }
+.option small { color: var(--muted); line-height: 1.45; }
+.option:hover > span { background: var(--workspace-bg); }
+.option input:checked + span { background: var(--tint); border-block-end-color: var(--accent); color: var(--accent); }
+.option input:focus-visible + span { outline: .15rem solid var(--focus); outline-offset: -.15rem; }
 .example {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
-  grid-template-areas: "picture definition" "picture notes";
-  grid-template-rows: auto 1fr;
-  gap: 13px clamp(20px, 3vw, 42px);
-  padding-top: 20px;
-  align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas: "definition definition" "picture notes";
+  align-items: start; gap: var(--space-4) clamp(var(--space-4), 3vw, var(--space-8));
+  padding-block: var(--space-5) var(--space-2);
 }
 .definition { grid-area: definition; }
 .picture { grid-area: picture; min-width: 0; }
 .notes { grid-area: notes; }
-.example h3 {
-  margin: 0;
-  font-size: clamp(1.15rem, 1.65vw, 1.5rem);
-  letter-spacing: -.035em;
-  line-height: 1.35;
-}
-.example h4 {
-  margin: 0;
-  font-size: .96rem;
-}
-.example p {
-  margin: 5px 0 0;
-  max-width: 62ch;
-  line-height: 1.65;
-}
+.example h3 { margin: 0; font-size: clamp(1.2rem, 1.9vw, 1.65rem); letter-spacing: -.035em; line-height: 1.35; }
+.example h4 { margin: 0; font-size: .98rem; }
+.example p { margin: var(--space-1) 0 0; max-width: 65ch; line-height: 1.65; }
+.notes ol { margin: var(--space-2) 0 var(--space-4); padding-inline-start: 1.35em; }
+.notes li { padding-inline-start: .2em; line-height: 1.65; }
+.notes li + li { margin-block-start: var(--space-2); }
+.notes li::marker { color: var(--accent); font-weight: 700; }
 .notes p { color: var(--muted); }
-.notes h4:not(:first-child) { margin-top: 14px; }
-.locate { margin-top: 8px; }
-.locate summary {
-  width: fit-content;
-  min-height: 44px;
-  padding-block: 9px;
-  color: var(--accent);
-  cursor: pointer;
-  font-weight: 650;
-}
-@container guide (max-width: 680px) {
-  .example {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "definition" "picture" "notes";
-    gap: 14px;
-    padding-top: 15px;
-  }
-}
-@media (max-width: 580px) {
-  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .option span { min-height: 44px; padding-inline: 4px; }
+.notes h4:not(:first-child) { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border); }
+.locate { margin-top: var(--space-2); }
+.locate summary { width: fit-content; min-height: 2.75rem; padding-block: var(--space-2); color: var(--accent); cursor: pointer; font-weight: 650; }
+@container guide (max-width: 42rem) {
+  .example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "definition" "picture" "notes"; }
+  .options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (forced-colors: active) {
-  .option input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+  .option input:checked + span { outline: .15rem solid Highlight; outline-offset: -.2rem; }
 }

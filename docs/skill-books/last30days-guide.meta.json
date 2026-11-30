@@ -1,0 +1,6 @@
+{
+  "name": "last30days",
+  "useCase": "최근 30일의 사용자 반응 조사",
+  "description": "새 도구가 출시된 뒤 사용자들이 무엇을 좋아하고 어디서 막히는지 알아볼 때 쓰세요. Reddit 토론과 GitHub 이슈 등 여러 출처를 비교해 반복해서 나오는 의견과 근거 링크를 짧은 보고서로 정리할 수 있습니다.",
+  "source": "https://github.com/mvanhorn/last30days-skill"
+}

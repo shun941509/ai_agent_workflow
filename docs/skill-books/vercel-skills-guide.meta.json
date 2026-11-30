@@ -1,0 +1,6 @@
+{
+  "name": "Vercel Skills CLI",
+  "useCase": "코딩 에이전트의 Skill 설치·관리",
+  "description": "프로젝트에 필요한 Skill을 찾아 Codex 등 여러 에이전트에서 쓸 수 있도록 설치할 때 쓰세요. 설치 대상을 고르고, 프로젝트에 기록된 버전을 복원하거나 업데이트를 확인하는 방법을 다룹니다.",
+  "source": "https://github.com/vercel-labs/skills"
+}

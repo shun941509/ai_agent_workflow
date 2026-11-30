@@ -49,14 +49,17 @@ import ProjectVersionPanel, {
   type VersionPanelMode,
 } from './ProjectVersionPanel';
 import ProjectTrash, { type TrashedProject } from './ProjectTrash';
-import ProjectActionPicker, { type ProjectMenuAction } from './ProjectActionPicker';
+import ProjectActionPicker from './ProjectActionPicker';
 import StudioDialog from './StudioDialog';
+import StudioMark from './StudioMark';
+import ExternalSkillGuides from './ExternalSkillGuides';
 import WorkspaceHome from './WorkspaceHome';
+import { TemplateIndex } from './guide/TemplateIndex';
 import desk from './home/WorkspaceDesk.module.css';
 import LessonHandout from './guide/LessonHandout';
 import type { GuideLesson } from './WorkflowGuide';
 import { guideAddress, guideLocation, guideSections, type GuidePosition, type GuideSection } from './guide/navigation';
-import { WorkspaceNav, workspaceLabels as paths, type WorkspaceDestination, type WorkspaceMenuAction } from './WorkspaceNav';
+import { WorkspaceNav, workspaceLabels as paths, type WorkspaceDestination } from './WorkspaceNav';
 import { subgraph } from './editor/graph';
 import { validEditorFocus, type EditorFocus } from '../domain/editor-focus';
 import { dateLabel, visibilityNames, type FullProject, type Project } from './studio-project';
@@ -65,7 +68,6 @@ import {
   type Issue,
   type Lesson,
   blankPracticeLessonId,
-  lessonTopics,
   levels,
 } from '../domain';
 import { api, finishWrite, intentHash, message, pendingWriteKey, StudioApiError } from './client';
@@ -82,7 +84,7 @@ const RunPanel = dynamic(() => import('./RunPanel'), {
 });
 
 type EditingSession = { project: FullProject; lastFocus?: string };
-type EditorEntryOptions = { initialAction?: 'import'; archivedRevision?: number; issue?: Issue; sharedAsset?: SharedAssetPin; fromGuide?: boolean; guideStep?: number };
+type EditorEntryOptions = { archivedRevision?: number; issue?: Issue; sharedAsset?: SharedAssetPin; fromGuide?: boolean; guideStep?: number };
 type ProposalTicket = {payload: string; key: string; newAgent?: true; changeContext?: DesignChangeContext; followUpFor?: string};
 type ProposalSurface = 'home' | 'editor' | 'guide';
 type Bootstrap = {
@@ -223,7 +225,6 @@ export default function Studio({accountId}: {accountId: string}) {
       | 'lesson'
       | 'versions'
       | 'share'
-      | 'pickImport'
       | 'pickConnect'
       | 'public'
       | 'run'
@@ -688,26 +689,17 @@ export default function Studio({accountId}: {accountId: string}) {
     url('edit=' + encodeURIComponent(p.id));
     void refresh().catch((e) => notify(message(e)));
   }
-  function handleMenuAction(command: WorkspaceMenuAction) {
-    if (command === 'import') modal('pickImport');
-  }
-  async function openMenuProject(id: string, command: ProjectMenuAction) {
+  async function openProjectForResource(id: string, resource: SharedAssetPin) {
     const route = routeGeneration.current;
     const project = await api<FullProject>('project.open', { id });
     if (route !== routeGeneration.current) return;
     if (!project.mine) throw new Error('내 프로젝트를 선택하세요.');
-    if (command === 'connect') {
-      if (!pendingPin) throw new Error('연결할 자료판을 다시 선택하세요.');
-      const detail = await api<{asset:AssetItem; version:number}>('asset.read', {
-        id:pendingPin.id, version:pendingPin.version, sharedCatalog:true,
-      });
-      if (route !== routeGeneration.current) return;
-      const pin = {id:detail.asset.id, kind:detail.asset.kind, name:detail.asset.name, version:detail.version};
-      withResourceLeave(() => edit(project, {sharedAsset:pin}));
-    } else {
-      modal('');
-      withResourceLeave(() => edit(project, {initialAction:'import'}));
-    }
+    const detail = await api<{asset:AssetItem; version:number}>('asset.read', {
+      id:resource.id, version:resource.version, sharedCatalog:true,
+    });
+    if (route !== routeGeneration.current) return;
+    const pin = {id:detail.asset.id, kind:detail.asset.kind, name:detail.asset.name, version:detail.version};
+    withResourceLeave(() => edit(project, {sharedAsset:pin}));
   }
   async function open(p: Project, options?: EditorEntryOptions) {
     const visit = routeGeneration.current;
@@ -1020,7 +1012,7 @@ export default function Studio({accountId}: {accountId: string}) {
         onClick={() => openLesson(l.id, l.id)}
       >
         <strong><Icon size={19} aria-hidden="true"/>{l.title}</strong>
-        <span className={desk.level}>{l.level}</span>
+        <span className={desk.level}>{l.level}<small>{l.topic}</small></span>
         <span className={desk.description}>{l.description}
           {Boolean(l.skills?.length) && <span className={desk.lessonSkills}>{l.skills?.map(skill => skill.title).join(' · ')}</span>}
         </span>
@@ -1030,7 +1022,7 @@ export default function Studio({accountId}: {accountId: string}) {
   }
   function lessonList(items: Omit<Lesson, 'graph'>[]) {
     return <div className={desk.lessonList}>
-      <div className={desk.listHeading} aria-hidden="true"><span>실습 이름</span><span>수준</span><span>실습 내용</span></div>
+      <div className={desk.listHeading} aria-hidden="true"><span>실습 이름</span><span>분류</span><span>실습 내용</span></div>
       {items.map(lessonCard)}
     </div>;
   }
@@ -1048,7 +1040,7 @@ export default function Studio({accountId}: {accountId: string}) {
               onClick={() => void open(p)}
             >
               <span className="project-icon">
-                <Workflow size={19} />
+                <Workflow size={19} aria-hidden="true" />
               </span>
               <span className="project-name">
                 <b>{p.title}</b>
@@ -1063,7 +1055,7 @@ export default function Studio({accountId}: {accountId: string}) {
                 <span className="project-visibility">{visibilityNames[p.visibility]}</span>
                 <time className="project-date" dateTime={p.updated}>수정 {dateLabel(p.updated)}</time>
               </span>
-              <ChevronRight size={16} />
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
             {view === 'projects' && p.mine && (
               <div className="project-row-actions">
@@ -1104,7 +1096,7 @@ export default function Studio({accountId}: {accountId: string}) {
             rememberWorkspacePosition({search: ''});
             listSearch.current?.focus();
           }}>검색 지우기</button>
-        ) : view !== 'shared' && (
+        ) : view !== 'shared' && view !== 'home' && (
           <button
             className="btn"
             onClick={newAgent}
@@ -1197,7 +1189,7 @@ export default function Studio({accountId}: {accountId: string}) {
   if (!data)
     return (
       <main className="loading">
-        <Workflow size={36} />
+        <StudioMark />
         <h1>Workflow Studio</h1>
         <p role="status">{loadFailure || '작업실을 여는 중입니다…'}</p>
         {loadFailure && (
@@ -1232,7 +1224,6 @@ export default function Studio({accountId}: {accountId: string}) {
       {inEditor && currentSession ? (
         <Editor
           key={selected.id + '-' + editorEntry.key}
-          initialMenuAction={editorEntry.initialAction}
           initialSharedAsset={editorEntry.sharedAsset}
           initialIssue={editorEntry.issue}
           onReopenDraft={editorEntry.archivedRevision === undefined ? undefined : () => restoreDraft({archive:editorEntry.archivedRevision!})}
@@ -1264,18 +1255,16 @@ export default function Studio({accountId}: {accountId: string}) {
       ) : (
         <div className="studio-shell">
           <WorkspaceNav active={view} user={data.user}
-            onNavigate={navigate} onMenuAction={handleMenuAction} onAccount={handleAccount} busy={busy} />
+            onNavigate={navigate} onAccount={handleAccount} busy={busy} />
           <div className="workspace-main">
             <header className="workspace-top">
-              <span className="workspace-parent">내 워크스페이스</span>
-              <ChevronRight size={14} />
+              <button type="button" className="workspace-parent" onClick={() => navigate('home')} title="작업실 홈 열기">워크스페이스</button>
+              <ChevronRight size={14} aria-hidden="true" />
               <strong>{paths[view]}</strong>
-              <div className="topgrow" />
-              {view === 'home' && <button className="btn new-at-home" onClick={newAgent}><Plus size={15} />새 Agent</button>}
+              {view === 'home' && <button className="btn new-at-home" onClick={newAgent}><Plus size={15} aria-hidden="true" />새 Agent</button>}
               <span
                 className={'system-status' + (data.modelReady ? '' : ' off')}
               >
-                <i />
                 {data.modelReady ? '모델 설정됨' : '모델 설정 필요'}
               </span>
             </header>
@@ -1288,6 +1277,7 @@ export default function Studio({accountId}: {accountId: string}) {
                 onStartBlank={() => startGuidePractice('blank')} busy={busy} onReturn={returnFromGuide}
                 returnLabel={guideOrigin?.projectId ? (guideOrigin.projectLessonId === 'intro' || guideOrigin.projectLessonId === blankPracticeLessonId ? '현재 단계로 돌아가기' : '편집으로 돌아가기')
                   : guideOrigin ? paths[guideOrigin.view] + ' 돌아가기' : '작업실 홈으로 돌아가기'} />}
+              {view === 'skill-guides' && <ExternalSkillGuides />}
               {view === 'editor' && (resolvingEditor ? <p role="status">마지막 프로젝트를 확인하고 있습니다…</p> :
                 <section className="editor-start" aria-labelledby="editor-start-title">
                   <div className="section-heading first">
@@ -1317,94 +1307,55 @@ export default function Studio({accountId}: {accountId: string}) {
                 <>
                   <WorkspaceHome project={resume ? { title: resume.title, graph: subgraph(resume.graph, homeFocus?.path ?? []) } : null}
                     lesson={homeGuide} selection={homeFocus?.selection} onOpen={openHomeEditor}
-                    onNew={newAgent} onTemplates={() => navigate('templates')} busy={busy} />
-                  <div className={desk.more}>
-                  <section>
-                    <div className="section-heading">
-                      <div>
-                        <h2>{paths.templates}</h2>
+                    onNew={newAgent} onTemplates={() => navigate('templates')}
+                    onIntro={() => openLesson('intro', 'home-intro')} busy={busy} />
+                  <section className={desk.more} aria-label="작업실 둘러보기">
+                    <section className={desk.featured}>
+                      <div className="section-heading">
+                        <div>
+                          <h2>{paths.templates}</h2>
+                        </div>
+                        <button
+                          className="plain"
+                          onClick={() => navigate('templates')}
+                        >
+                          전체 보기 <ArrowRight size={15} />
+                        </button>
                       </div>
-                      <button
-                        className="plain"
-                        onClick={() => navigate('templates')}
-                      >
-                        전체 보기 <ArrowRight size={15} />
-                      </button>
-                    </div>
-                    {lessonList(lessonsByLevel.slice(0, 3))}
-                    {!resume && <div className={desk.quickPractice}>
-                      <button className="plain" data-lesson-trigger="home-intro" onClick={() => openLesson('intro', 'home-intro')}>입문 실습 보기</button>
-                      <button className="plain" disabled={busy} onClick={openHomeEditor}>도서관 실습 시작하기<ArrowUpRight size={15} aria-hidden="true"/></button>
-                    </div>}
+                      {lessonList(lessonsByLevel.filter(lesson => resume || lesson.id !== 'intro').slice(0, 3))}
+                      {!resume && <footer className={desk.quickPractice}>
+                        <button className="plain" disabled={busy} onClick={openHomeEditor}>도서관 실습 시작하기<ArrowUpRight size={15} aria-hidden="true"/></button>
+                      </footer>}
+                    </section>
+                    <aside className={desk.workList} aria-label="내 Agent 작업">
+                      <section className={desk.recent}>
+                        <div className="section-heading">
+                          <h2>최근 Agent</h2>
+                          <button className="plain" onClick={() => navigate('projects')}>
+                            내 Agent <ArrowRight size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                        {projects(mine.slice(0, 4))}
+                      </section>
+                      <form className="home-proposal" onSubmit={e => {
+                        e.preventDefault(); setNewTitle(''); modal('ai');
+                      }}>
+                        <label htmlFor="home-agent-prompt">AI로 새 Agent 설계하기</label>
+                        <div><input id="home-agent-prompt" aria-label="만들고 싶은 Agent" value={ownDesign?.title === '' ? ownDesign.prompt : ''}
+                          onChange={e => setHomeDesign({owner:accountId, title:'', prompt:e.target.value})} placeholder="어떤 일을 맡기고 싶으세요?" />
+                          <button className="icon-btn" aria-label="AI 설계 제안 열기"><ArrowRight size={18} aria-hidden="true"/></button></div>
+                      </form>
+                    </aside>
                   </section>
-                  <section>
-                    <div className="section-heading">
-                      <div>
-                        <h2>최근 Agent</h2>
-                      </div>
-                      <button
-                        className="plain"
-                        onClick={() => navigate('projects')}
-                      >
-                        내 Agent <ArrowRight size={15} />
-                      </button>
-                    </div>
-                    {projects(mine.slice(0, 4))}
-                  </section>
-                  <form className="home-proposal" onSubmit={e => {
-                    e.preventDefault(); setNewTitle(''); modal('ai');
-                  }}>
-                    <label htmlFor="home-agent-prompt">AI로 새 Agent 설계하기</label>
-                    <div><input id="home-agent-prompt" aria-label="만들고 싶은 Agent" value={ownDesign?.title === '' ? ownDesign.prompt : ''}
-                      onChange={e => setHomeDesign({owner:accountId, title:'', prompt:e.target.value})} placeholder="어떤 일을 맡기고 싶으세요?" />
-                      <button className="icon-btn" aria-label="AI 설계 제안 열기"><ArrowRight size={18}/></button></div>
-                  </form>
-                  </div>
                 </>
               )}
-              {view === 'templates' && (
-                <>
-                  <div className="section-heading first">
-                    <div>
-                      <h1>{paths.templates}</h1>
-                      <p>
-                        내가 만들 결과를 보고 실습을 고르세요. 내 사본에서 자료와 작업 지시를 바꿀 수 있습니다.
-                      </p>
-                    </div>
-                  </div>
-                  <div className={desk.filters}>
-                    <div>
-                      <label htmlFor="lesson-level-filter">실습 수준</label>
-                      <select id="lesson-level-filter" value={levelFilter} onChange={event => {
-                        const level = event.target.value;
-                        setLevelFilter(level);
-                        rememberWorkspacePosition({level});
-                      }}>
-                        <option>전체</option>
-                        {levels.map(level => <option key={level}>{level}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="lesson-topic-filter">실습 주제</label>
-                      <select id="lesson-topic-filter" value={topicFilter} onChange={event => {
-                        const topic = event.target.value;
-                        setTopicFilter(topic);
-                        rememberWorkspacePosition({topic});
-                      }}>
-                        <option>전체</option>
-                        {lessonTopics.map(topic => <option key={topic}>{topic}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                  <p className={desk.count} role="status">{visibleLessons.length}개 실습</p>
-                  {visibleLessons.length ? lessonList(visibleLessons) : (
-                    <div className="empty-state"><p>선택한 조건에 맞는 실습이 없습니다.</p></div>
-                  )}
-                </>
-              )}
+              {view === 'templates' && <TemplateIndex lessons={visibleLessons} level={levelFilter} topic={topicFilter}
+                onLevel={level => { setLevelFilter(level); rememberWorkspacePosition({level}); }}
+                onTopic={topic => { setTopicFilter(topic); rememberWorkspacePosition({topic}); }}
+                renderLesson={lessonCard} />}
               {(view === 'projects' || view === 'shared') && (
-                <>
-                  <div className="section-heading first">
+                <section className="project-directory">
+                  <header className="section-heading first">
                     <div>
                       <h1>{view === 'projects' && inTrash ? '휴지통' : paths[view]}</h1>
                       {!inTrash && <p>{view === 'projects' ? '내가 만든 Agent를 열고 공유 범위를 관리합니다.' : '공유된 Agent의 게시 버전을 확인하고 사용합니다.'}</p>}
@@ -1419,25 +1370,31 @@ export default function Studio({accountId}: {accountId: string}) {
                         )}
                       </div>
                     )}
-                  </div>
+                  </header>
                   {view === 'projects' && inTrash ? (
                     <ProjectTrash key={data.user.id} onRestore={restoreFromTrash} />
                   ) : (
-                    <>
-                      <label className="project-search-label" htmlFor="project-search">Agent 이름 검색</label>
-                      <div className="list-search">
-                        <Search size={16} aria-hidden="true" />
-                        <input
-                          id="project-search"
-                          ref={listSearch}
-                          value={search}
-                          onChange={e => { setSearch(e.target.value); rememberWorkspacePosition({search:e.target.value}); }}
-                        />
-                      </div>
-                      {projects(view === 'projects' ? mine : shared)}
-                    </>
+                    <section className="project-register" aria-label="Agent 목록">
+                      <aside className="project-find">
+                        <p className="project-total"><strong>{(view === 'projects' ? mine : shared).length}</strong><span>전체 Agent</span></p>
+                        <label className="project-search-label" htmlFor="project-search">Agent 이름 검색</label>
+                        <div className="list-search">
+                          <Search size={16} aria-hidden="true" />
+                          <input
+                            id="project-search"
+                            ref={listSearch}
+                            value={search}
+                            onChange={e => { setSearch(e.target.value); rememberWorkspacePosition({search:e.target.value}); }}
+                          />
+                        </div>
+                      </aside>
+                      <section className="project-records" aria-label="검색 결과">
+                        <h2>{search ? '검색 결과' : 'Agent 목록'}</h2>
+                        {projects(view === 'projects' ? mine : shared)}
+                      </section>
+                    </section>
                   )}
-                </>
+                </section>
               )}
               {(view === 'assets' || view === 'shared-assets') && (inTrash ? (
                 <AssetTrash key={data.user.id} folderLink={folderLink('assets', false)} onRestore={restoreAssetFromTrash} />
@@ -1479,10 +1436,9 @@ export default function Studio({accountId}: {accountId: string}) {
           </div>
         </div>
       )}
-      {(dialog === 'pickImport' || dialog === 'pickConnect') && (
-        <ProjectActionPicker action={dialog === 'pickConnect' ? 'connect' : 'import'}
-          resourceLabel={pendingPin && dialog === 'pickConnect' ? '‘' + pendingPin.name + '’ ' + pendingPin.version + '판' : undefined}
-          onClose={close} onSelect={openMenuProject} />
+      {dialog === 'pickConnect' && pendingPin && (
+        <ProjectActionPicker resourceLabel={'‘' + pendingPin.name + '’ ' + pendingPin.version + '판'}
+          onClose={close} onSelect={id => openProjectForResource(id, pendingPin)} />
       )}
       {dialog === 'delete' && deleteTarget && (
         <Modal title="Agent 프로젝트 삭제" size="confirm" onClose={cancelDelete} initialFocus={cancelDeleteButton}
@@ -1515,42 +1471,34 @@ export default function Studio({accountId}: {accountId: string}) {
               placeholder="내 Agent"
             />
           </label>
-          <button
-            className="choice"
-            disabled={busy}
-            onClick={() =>
-              void creationAction(() => create({ title: typedTitle || '새 Agent' }))
-            }
-          >
-            <PanelsTopLeft />
-            <span>
-              <b>빈 캔버스에서 시작</b>
-              <small>{namedCreation(typedTitle, '블록을 직접 놓고 연결합니다.')}</small>
-            </span>
-            <ChevronRight />
-          </button>
-          <button
-            className="choice"
-            disabled={busy}
-            onClick={() => {
-              modal('ai');
-            }}
-          >
-            <Waypoints />
-            <span>
-              <b>한 문장으로 시작</b>
-              <small>AI가 제안한 설계를 확인한 뒤 적용합니다.</small>
-            </span>
-            <ChevronRight />
-          </button>
-          <button className="choice" disabled={busy} onClick={chooseCreationTemplate}>
-            <BookOpen />
-            <span>
-              <b>{paths.templates}에서 시작</b>
-              <small>실습을 골라 내 사본에서 편집합니다.</small>
-            </span>
-            <ChevronRight />
-          </button>
+          <section className="creation-options" aria-labelledby="creation-options-title">
+            <h3 id="creation-options-title">설계 시작 방법</h3>
+            <button type="button" className="choice" disabled={busy}
+              onClick={() => void creationAction(() => create({ title: typedTitle || '새 Agent' }))}>
+              <PanelsTopLeft aria-hidden="true" />
+              <span>
+                <b>빈 캔버스에서 시작</b>
+                <small>{namedCreation(typedTitle, '블록을 직접 놓고 연결합니다.')}</small>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <button type="button" className="choice" disabled={busy} onClick={() => modal('ai')}>
+              <Waypoints aria-hidden="true" />
+              <span>
+                <b>한 문장으로 시작</b>
+                <small>AI가 제안한 설계를 확인한 뒤 적용합니다.</small>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <button type="button" className="choice" disabled={busy} onClick={chooseCreationTemplate}>
+              <BookOpen aria-hidden="true" />
+              <span>
+                <b>{paths.templates}에서 시작</b>
+                <small>실습을 골라 내 사본에서 편집합니다.</small>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          </section>
           <label className="file-import">
             기존 설계 JSON 가져오기
             <input
@@ -1656,28 +1604,30 @@ export default function Studio({accountId}: {accountId: string}) {
         </Modal>
       )}
       {dialog === 'public' && selected && (
-        <Modal title={selected.title} onClose={close} dismissDisabled={busy}>
-          {sharingRevoked ? <p className="modal-error" role="alert">게시자가 공유를 철회했습니다</p> : <p>
-            게시 버전 {selected.publicVersion ?? '없음'} ·{' '}
-            {visibilityNames[selected.visibility]}
-          </p>}
-          <div className="row">
+        <Modal title={selected.title} onClose={close} dismissDisabled={busy}
+          descriptionId={sharingRevoked ? undefined : 'shared-agent-release'}
+          footer={<>
             <button
-              className="btn primary"
-              disabled={busy || sharingRevoked}
-              onClick={() => void runSharedProjectAction(selected, 'run')}
-            >
-              <Play size={16} />
-              {selected.mine && !selected.publicVersion ? '초안 시험' : 'Agent 사용'}
-            </button>
-            <button
+              type="button"
               className="btn"
               disabled={busy || sharingRevoked}
               onClick={() => void runSharedProjectAction(selected, 'copy')}
             >
-              <ClipboardCopy size={16} />내 사본 만들기
+              <ClipboardCopy size={16} aria-hidden="true" />내 사본 만들기
             </button>
-          </div>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || sharingRevoked}
+              onClick={() => void runSharedProjectAction(selected, 'run')}
+            >
+              <Play size={16} aria-hidden="true" />
+              {selected.mine && !selected.publicVersion ? '초안 시험' : 'Agent 사용'}
+            </button>
+          </>}>
+          {sharingRevoked ? <p className="modal-error" role="alert">게시자가 공유를 철회했습니다</p> : (
+            <p id="shared-agent-release">게시 버전 {selected.publicVersion ?? '없음'} · {visibilityNames[selected.visibility]}</p>
+          )}
         </Modal>
       )}
       {(dialog === 'versions' || dialog === 'share') && (

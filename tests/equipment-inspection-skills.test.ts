@@ -26,6 +26,7 @@ const sources = [
   ['backend','webhook-handler-patterns','vendor/lesson-skills/webhook-handler-patterns'],
   ['creator','skill-creator','vendor/lesson-skills/skill-creator'],
 ] as const;
+const tddLicense = 'vendor/lesson-skills/licenses/agent-skills-LICENSE';
 
 function sourceFiles(root:string, relative = ''):string[] {
   return readdirSync(join(root, relative), {withFileTypes:true}).flatMap(entry => {
@@ -36,7 +37,19 @@ function sourceFiles(root:string, relative = ''):string[] {
 
 test('Next 파일 추적은 Skill 파일만 포함하고 작업실 DB와 환경 설정을 패키지 밖에 둔다', async () => {
   const root = join(scratch,'trace');
-  const skillFiles = ['vendor/lesson-skills/find-docs/SKILL.md','.agents/skills/web-artifacts-builder/scripts/init-artifact.sh'];
+  const skillFiles = [
+    'vendor/lesson-skills/find-docs/SKILL.md',
+    'vendor/lesson-skills/ruflo-review-coordinator/SKILL.md',
+    'vendor/lesson-skills/ruflo-review-coordinator/references/upstream-swarm-init.md',
+    'vendor/lesson-skills/ruflo-review-coordinator/LICENSE',
+    '.agents/skills/web-artifacts-builder/scripts/init-artifact.sh',
+    '.agents/skills/test-driven-development/references/shared/testing-patterns.md',
+    '.agents/skills/writing-fragments/SKILL.md',
+    '.agents/skills/writing-fragments/agents/openai.yaml',
+    '.agents/skills/writing-shape/SKILL.md',
+    '.agents/skills/writing-shape/agents/openai.yaml',
+    tddLicense,
+  ];
   for (const file of [...skillFiles,'.env.local','.studio-data/studio.sqlite','.local/private.txt']) {
     const path = join(root,file);
     mkdirSync(dirname(path),{recursive:true});
@@ -89,7 +102,7 @@ for (const lesson of ['equipment-inspection-web','equipment-inspection-recovery'
       const bytes = readFileSync(join(directory,path));
       return [path,path.endsWith('.sh') ? Buffer.from(bytes.toString('utf8').replace(/\r\n/g,'\n')) : bytes];
     }));
-    if (skill === 'test-driven-development') originals.set('LICENSE',readFileSync('vendor/lesson-skills/licenses/superpowers-LICENSE'));
+    if (skill === 'test-driven-development') originals.set('LICENSE',readFileSync(tddLicense));
     const bundled = asset.payload.files ?? [];
     assert.deepEqual(bundled.map(file => file.path).sort(), [...originals.keys()].sort());
     const prefix = '.agents/skills/' + skill + '/';

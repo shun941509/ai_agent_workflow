@@ -1,4 +1,4 @@
-.disclosure, .cases {
+.disclosure {
   min-width: 0;
   margin-block: 1.5rem;
   line-height: 1.55;
@@ -13,11 +13,11 @@
   font-weight: 650;
   cursor: pointer;
 }
-.disclosure > summary:focus-visible, .previewLink:focus-visible {
+.disclosure > summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.concept, .casePicture { display: grid; gap: 1rem; min-width: 0; }
+.concept { display: grid; gap: 1rem; min-width: 0; }
 .comparison {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -57,39 +57,7 @@
 .station { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--field-border); border-radius: 50%; color: var(--accent); background: var(--surface); }
 .featureList p { margin: .2rem 0 0; }
 .featureList .example { color: var(--accent); }
-.picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem .7rem;
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin: 0 0 .65rem;
-}
-.picker legend { padding: 0 0 .7rem; font-weight: 700; font-size: 1.12rem; }
-.option {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .45rem .65rem;
-  min-height: 44px;
-  border: 1px solid var(--field-border);
-  border-radius: 4px;
-  background: var(--surface);
-  cursor: pointer;
-}
-.option input { margin: 0; accent-color: var(--accent); }
-.option:has(:checked) { border-color: var(--accent); color: var(--accent); font-weight: 700; }
-.option:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.minute { border-collapse: collapse; width: 100%; text-align: start; }
-.minute caption { color: var(--muted); text-align: start; margin-bottom: .3rem; font-size: .9rem; }
-.minute :is(th, td) { text-align: start; padding: .45rem; border-bottom: 1px solid var(--border); }
-.minute th { background: var(--workspace-bg); }
-.measurements { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,5.2rem),1fr)); gap: .4rem; margin: 0; padding: 0; list-style: none; }
-.measurements li { display: grid; gap: .15rem; padding: .45rem; border-block-start: 2px solid var(--field-border); }
-.measurements li span { color: var(--muted); font-size: .9rem; }
-.previewLink { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: var(--accent); text-underline-offset: .2em; }
-.concept, .casePicture { container-type: inline-size; }
+.concept { container-type: inline-size; }
 @container (max-width: 33rem) {
   .path { grid-template-columns: minmax(0, 1fr); }
   .connector { inset: auto auto calc(-.75rem - 8px) calc(50% - 8px); transform: rotate(90deg); }

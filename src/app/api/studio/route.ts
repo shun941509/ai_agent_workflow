@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {lookupSession,authenticate,logOut,usage} from '../../../server/auth';
-import {assetList,assetShare,copyAsset,documentPreviews,readLibraryAsset,sharedAssetList,writeAsset} from '../../../server/assets';
+import {assetList,assetShare,canManageMcpCredentials,checkAssetMcp,copyAsset,documentPreviews,readLibraryAsset,sharedAssetList,writeAsset} from '../../../server/assets';
 import {deleteAsset,listTrashedAssets,purgeTrashedAssets,restoreAsset} from '../../../server/asset-trash';
 import {assetDeleteImpact,draftArchiveList,inspectImportedDesign,projectSharedAccess,publicationState} from '../../../server/projects';
 import {openProject,listProjects,listTrashedProjects,createProject,saveProject,deleteProject,restoreProject,purgeTrashedProjects,projectCopy,versionList,snapshot,publish,decideRelease,restore,revoke,caseList,caseSave} from '../../../server/projects';
@@ -13,6 +13,7 @@ import {readJsonBody} from '../../../server/request-json';
 import {recordEditorVisit,resumeWorkspace} from '../../../server/projects';
 import {prepareAgentExport,previewAgentExport} from '../../../server/agent-export';
 import {buildAgentZip} from '../../../server/agent-zip';
+import {listSkillGuides} from '../../../server/skill-guide-store';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 function success(data: unknown, cookie?: string) {
   const res = NextResponse.json({data}, {headers: {'cache-control': 'no-store'}});
@@ -42,7 +43,8 @@ async function handler(req:NextRequest){
    let data:unknown;
    switch(action){
      case 'auth.session':data=user;break;
-     case 'bootstrap': data={user,admin:!!process.env.STUDIO_ADMIN_IDS?.split(',').includes(user.id),usage:usage(user),modelReady:modelReady(),projects:listProjects(user),resume:resumeWorkspace(user),assets:assetList(user),sharedAssets:sharedAssetList(user),lessons:templates.map(({graph,...rest})=>rest)};break;
+     case 'skillGuides.list': data=await listSkillGuides();break;
+     case 'bootstrap': data={user,admin:canManageMcpCredentials(user),usage:usage(user),modelReady:modelReady(),projects:listProjects(user),resume:resumeWorkspace(user),assets:assetList(user),sharedAssets:sharedAssetList(user),lessons:templates.map(({graph,...rest})=>rest)};break;
      case 'editor.visit':data=recordEditorVisit(user,b.id,b.focus);break;
      case 'project.list':data=listProjects(user);break;
      case 'project.trash':data=listTrashedProjects(user);break;
@@ -81,7 +83,8 @@ async function handler(req:NextRequest){
      case 'asset.purge':data=purgeTrashedAssets(user,b);break;
      case 'asset.previews':data=documentPreviews(user,b.pins);break;
      case 'asset.read':data=readLibraryAsset(user,b.id,b.version,b.token,b.sharedCatalog===true);break;
-     case 'asset.save': data=writeAsset(user,b);break;
+     case 'asset.mcpCheck':data=await checkAssetMcp(user,b);break;
+     case 'asset.save': data=writeAsset(user,b,'discovered');break;
      case 'asset.share':data=assetShare(user,b.id,b.visibility,Boolean(b.rotate),b.version,b.revision);break;
      case 'asset.copy':data=copyAsset(user,b.id,b.version,b.token,b.requestKey,b.sharedCatalog===true);break;
      case 'propose':data=await propose(user,b,req.signal);break;

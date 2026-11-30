@@ -12,8 +12,10 @@ export default function ProjectNameHeading({title, as: Heading = 'h1', id = 'lh-
   useLayoutEffect(() => {
     const element = heading.current!;
     function measure() {
-      const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
-      setNeedsToggle(element.scrollHeight > 2 * lineHeight + 1);
+      const style = getComputedStyle(element);
+      const lineHeight = Number.parseFloat(style.lineHeight);
+      const lineCount = Number.parseInt(style.getPropertyValue('--title-lines'), 10) || 2;
+      setNeedsToggle(element.scrollHeight > lineCount * lineHeight + 1);
     }
     measure();
     const observer = new ResizeObserver(measure);

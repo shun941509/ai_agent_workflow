@@ -146,6 +146,14 @@ export function Canvas({
     ? graph.nodes.map(n => n.id === drag.id ? { ...n, x: drag.x, y: drag.y } : n)
     : graph.nodes, [drag, graph.nodes]);
   const b = useMemo(() => extent(nodes), [nodes]);
+  const camera = {
+    x: -view.x / view.zoom, y: -view.y / view.zoom,
+    width: dimension.width / view.zoom, height: dimension.height / view.zoom,
+  };
+  const mapLeft = Math.min(b.x, camera.x) - 12;
+  const mapTop = Math.min(b.y, camera.y) - 12;
+  const mapWidth = Math.max(b.x + b.w, camera.x + camera.width) + 12 - mapLeft;
+  const mapHeight = Math.max(b.y + b.h, camera.y + camera.height) + 12 - mapTop;
   const compactOverview = overview && view.zoom < 0.75;
   const targetLimits = useMemo(() => compactOverview ? overviewTargetLimits(nodes, 24.5 / view.zoom + 2) : undefined,
     [nodes, compactOverview, view.zoom]);
@@ -791,6 +799,7 @@ export function Canvas({
     <div
       ref={frame}
       className={'ws-canvas ws-schematic' + (list ? ' ws-canvas-list' : '')}
+      style={{ '--ws-grid-step': Math.max(12, 32 * view.zoom) + 'px', backgroundPosition: view.x + 'px ' + view.y + 'px' } as CSSProperties}
       role="region"
       aria-label="Workflow 캔버스"
       onFocusCapture={event => {
@@ -1043,6 +1052,7 @@ export function Canvas({
                 <div
                   key={n.id}
                   data-workflow-node={n.id}
+                  data-block-family={n.type.split('.')[0]}
                   data-route-target={routeTargets.has(n.id) || undefined}
                   data-route-viewed={viewedDestinationId === n.id || undefined}
                   data-front={frontId === n.id || undefined}
@@ -1128,8 +1138,10 @@ export function Canvas({
           <svg
             className="ws-minimap"
             aria-hidden="true"
-            viewBox={[b.x - 12, b.y - 12, b.w + 24, b.h + 24].join(' ')}
+            viewBox={[mapLeft, mapTop, mapWidth, mapHeight].join(' ')}
           >
+            {groups.map(group => <path key={group.id} d={geometry.get(group.id)?.d}
+              fill="none" stroke="var(--deep-muted)" vectorEffect="non-scaling-stroke" />)}
             {nodes.map((n) => (
               <rect
                 key={n.id}
@@ -1137,10 +1149,10 @@ export function Canvas({
                 y={n.y}
                 width={nodeLayout(n).width}
                 height={nodeLayout(n).height}
-                rx="4"
-                fill={selection?.id === n.id ? 'var(--accent)' : 'var(--field-border)'}
+                fill={selection?.id === n.id ? 'var(--deep-accent)' : 'var(--deep-ink)'}
               />
             ))}
+            <rect className="ws-map-viewport" {...camera} vectorEffect="non-scaling-stroke" />
           </svg>
           <div className="ws-zoom" role="group" aria-label="캔버스 배율">
             <button type="button" aria-label="축소" aria-keyshortcuts="-" title="축소 (-)"
@@ -1226,16 +1238,15 @@ export function Canvas({
         </div>
       </Modal>}
       {!graph.nodes.length && (
-        <div className="ws-canvas-empty">
-          <span className="ws-empty-icon">
-            <Icon name="workflow" size={26} />
-          </span>
+        <section className="ws-canvas-empty" aria-label="빈 캔버스">
+          <Icon name="workflow" size={28} />
           <h3>첫 블록을 추가하세요</h3>
-          <button className="ws-btn ws-primary" onClick={onAdd}>
+          <p>블록을 연결해 실행 순서를 정합니다.</p>
+          <button type="button" className="ws-btn ws-primary" onClick={onAdd}>
             <Icon name="plus" />
             블록 선택
           </button>
-        </div>
+        </section>
       )}
     </div>
     {!list && nodes.length > 0 && <div className="ws-canvas-key">

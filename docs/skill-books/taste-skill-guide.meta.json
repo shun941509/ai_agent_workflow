@@ -1,0 +1,6 @@
+{
+  "name": "Taste Skill",
+  "useCase": "업종에 맞는 웹사이트 디자인",
+  "description": "가게나 제품을 소개할 사이트에서 첫 화면에 어떤 사진과 정보를 보여줄지 정할 때 쓰세요. 동네 빵집 예제에서 매장 사진과 영업시간, 위치를 배치하고 브라우저 창 너비를 바꿔 가며 결과를 확인합니다.",
+  "source": "https://github.com/Leonxlnx/taste-skill"
+}

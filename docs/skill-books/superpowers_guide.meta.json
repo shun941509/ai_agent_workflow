@@ -1,0 +1,6 @@
+{
+  "name": "Superpowers",
+  "useCase": "기능 설계부터 구현 검증까지",
+  "description": "새 기능을 맡은 에이전트와 요구사항을 정리하고 구현 순서를 잡을 때 쓰세요. 기능을 작은 작업으로 나누고, 테스트와 코드 리뷰를 거쳐 각 작업이 끝났는지 확인하는 방법을 보여 줍니다.",
+  "source": "https://github.com/obra/superpowers"
+}

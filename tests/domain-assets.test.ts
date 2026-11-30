@@ -7,7 +7,11 @@ import {strToU8,zipSync} from 'fflate';
 import {assetList,assetShare,copyAsset,documentPreviews,grant,pins,readAsset,skillFiles,writeAsset} from '../src/server/assets';
 import { authenticate } from '../src/server/auth';
 import {db} from '../src/server/db';
+import {bindRunAssets} from '../src/server/run-assets';
+import {exportMcp} from '../src/server/agent-mcp-export';
 import {createBlock} from '../src/domain';
+import {NextRequest} from 'next/server';
+import {POST} from '../src/app/api/studio/route';
 
 const scratch=mkdtempSync(join(tmpdir(),'studio-asset-tests-'));
 process.env.STUDIO_DATA_DIR=scratch;
@@ -40,6 +44,120 @@ test('only shared versions can be opened, and revocation invalidates a previous 
   assert.throws(()=>readAsset(peer,item.id,1,pub.token),/권한/);
   assert.ok(!assetList(peer).some(a=>a.id===item.id));
   assert.equal(readAsset(peer,independent.id).payload.content,'대출은 3권');
+});
+
+test('a regular account can register, use, edit, and share a public HTTPS MCP edition',()=>{
+  const owner=user('mcp-self-service-owner'),peer=user('mcp-self-service-peer');
+  const name='내 검색 연결';
+  const payload={url:'https://example.com/mcp',testUrl:'https://example.org/test-mcp',tools:['lookup'],readOnlyTools:['lookup']};
+  const item=writeAsset(owner,{kind:'mcp',name,payload,requestKey:'register-https-mcp'});
+  assert.equal(item.visibility,'private');
+  assert.equal(writeAsset(owner,{kind:'mcp',name,payload,requestKey:'register-https-mcp'}).id,item.id);
+  assert.throws(()=>readAsset(peer,item.id),{status:403});
+
+  const graph={nodes:[createBlock('connection.mcp',{config:{assetId:item.id,version:1}})],edges:[]};
+  const tool='mcp.'+item.id+'.lookup';
+  const pin={assetId:item.id,version:1};
+  const ownedConnection=bindRunAssets(graph,owner).connector(tool,pin);
+  assert.deepEqual(ownedConnection?.payload,{...payload,content:'',publicEndpoint:true});
+
+  const link=assetShare(owner,item.id,'link',false,1);
+  assert.equal(readAsset(peer,item.id,1,link.token).version,1);
+  grant(peer,'asset',item.id,link.token!);
+  assert.equal(bindRunAssets(graph,peer).connector(tool,pin)?.payload.publicEndpoint,true);
+  assert.throws(()=>writeAsset(peer,{id:item.id,baseVersion:1,name,payload}),{status:403});
+
+  const update={...payload,url:'https://example.com/new-mcp'};
+  assert.equal(writeAsset(owner,{id:item.id,baseVersion:1,name,payload:update}).version,2);
+  assert.equal(readAsset(peer,item.id).version,1);
+  assetShare(owner,item.id,'public',false,2);
+  assert.equal(readAsset(peer,item.id,2).payload.url,update.url);
+  assert.equal(bindRunAssets(graph,owner).connector(tool,pin)?.payload.url,payload.url);
+  const copy=copyAsset(peer,item.id,2);
+  assert.equal(copy.visibility,'private');
+  assert.equal(readAsset(peer,copy.id).payload.publicEndpoint,true);
+});
+
+test('saving a self-service MCP checks both endpoints and rejects server credentials',()=>{
+  const owner=user('mcp-restricted-owner');
+  const save=(payload:Record<string,unknown>)=>writeAsset(owner,{kind:'mcp',name:'내 MCP',payload:{
+    url:'https://example.com/mcp',tools:['lookup'],...payload,
+  }});
+  assert.throws(()=>save({url:'ftp://example.com/mcp'}),{status:400});
+  assert.throws(()=>save({testUrl:'https://localhost/mcp'}),{status:400});
+  assert.throws(()=>save({credentialEnv:'STUDIO_CONNECTOR_TEST'}),{status:403});
+  assert.ok(!assetList(owner).some(asset=>asset.mine));
+  const item=save({publicEndpoint:false,builtin:'library'});
+  const {payload}=readAsset(owner,item.id);
+  assert.equal(payload.publicEndpoint,true);
+  assert.equal(payload.builtin,undefined);
+});
+
+function assetRequest(cookie:string|undefined,action:string,data:Record<string,unknown>){
+  assert.ok(cookie);
+  return POST(new NextRequest('http://localhost/api/studio',{
+    method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({action,data}),
+  }));
+}
+
+test('a public HTTP connection can be saved before checking, without trusting a client tool list',async()=>{
+  const {user:owner,cookie}=authenticate('signup','unchecked-mcp-owner','test-pass-resource-924','');
+  const input={kind:'mcp',name:'연결 확인 전',payload:{url:'http://example.com/mcp',tools:['lookup'],readOnlyTools:['lookup']}};
+  const response=await assetRequest(cookie,'asset.save',input);
+  assert.equal(response.status,200);
+  const {data:item}=await response.json();
+  const {payload}=readAsset(owner,item.id);
+  assert.equal(payload.url,input.payload.url);
+  assert.deepEqual(payload.tools,[]);
+  assert.equal(payload.readOnlyTools,undefined);
+  assert.equal(exportMcp('r-123456789abc',item.name,payload).url,undefined);
+  const nonPublic=await assetRequest(cookie,'asset.mcpCheck',{url:'http://localhost/mcp'});
+  assert.equal(nonPublic.status,400);
+});
+
+test('checked tools are bound to the account and address and stored with the saved MCP edition',async t=>{
+  const owner=authenticate('signup','checked-mcp-owner','test-pass-resource-924','');
+  const peer=authenticate('signup','checked-mcp-peer','test-pass-resource-924','');
+  const admins=process.env.STUDIO_ADMIN_IDS;
+  process.env.STUDIO_ADMIN_IDS=[owner.user.id,peer.user.id].join(',');
+  t.after(()=>{if(admins===undefined)delete process.env.STUDIO_ADMIN_IDS;else process.env.STUDIO_ADMIN_IDS=admins;});
+  const url='http://mcp.example.org/lookup';
+  const requests:string[]=[];
+  const fetchMock=t.mock.method(globalThis,'fetch',async(input:string,init:RequestInit)=>{
+    const rpc=JSON.parse(String(init.body));
+    requests.push(rpc.method);
+    if(input!==url)throw Error('fixture is unavailable');
+    if(rpc.method==='notifications/initialized')return new Response(null,{status:204});
+    assert.ok(rpc.method==='initialize'||rpc.method==='tools/list');
+    const result=rpc.method==='initialize'?{protocolVersion:'2025-03-26'}:{tools:[{name:'lookup',inputSchema:{type:'object'}}]};
+    return Response.json({jsonrpc:'2.0',id:rpc.id,result});
+  });
+
+  const failed=await assetRequest(owner.cookie,'asset.mcpCheck',{url:url+'/unavailable'});
+  assert.equal(failed.status,502);
+  const checked=await assetRequest(owner.cookie,'asset.mcpCheck',{url});
+  assert.equal(checked.status,200);
+  const {data:{tools,confirmation}}=await checked.json();
+  assert.deepEqual(requests,['initialize','initialize','notifications/initialized','tools/list']);
+  assert.deepEqual(tools,['lookup']);
+
+  const input={kind:'mcp',name:'확인한 연결',payload:{url,testUrl:'http://localhost/unused'},mcpConfirmation:confirmation};
+  const initial=await assetRequest(owner.cookie,'asset.save',{...input,requestKey:'checked-mcp-save'});
+  assert.equal(initial.status,200);
+  const {data:item}=await initial.json();
+  assert.deepEqual(readAsset(owner.user,item.id,1).payload.tools,['lookup']);
+  assert.equal(readAsset(owner.user,item.id,1).payload.testUrl,undefined);
+  const copiedResponse=await assetRequest(peer.cookie,'asset.save',input);
+  const {data:peerItem}=await copiedResponse.json();
+  assert.deepEqual(readAsset(peer.user,peerItem.id).payload.tools,[]);
+  const rename=await assetRequest(owner.cookie,'asset.save',{id:item.id,baseVersion:1,name:'이름 수정',payload:{url}});
+  assert.equal(rename.status,200);
+  assert.deepEqual(readAsset(owner.user,item.id,2).payload.tools,['lookup']);
+  const move=await assetRequest(owner.cookie,'asset.save',{...input,id:item.id,baseVersion:2,payload:{url:url+'/moved'}});
+  assert.equal(move.status,200);
+  assert.deepEqual(readAsset(owner.user,item.id,3).payload.tools,[]);
+  assert.deepEqual(readAsset(owner.user,item.id,1).payload.tools,['lookup']);
+  assert.equal(fetchMock.mock.callCount(),4);
 });
 
 test('private and required-script dependencies block publication; published references pin a version',()=>{

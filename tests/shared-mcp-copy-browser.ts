@@ -3,7 +3,7 @@ import { registerBrowserAccount } from './browser-account';
 import {once} from 'node:events';
 import {existsSync} from 'node:fs';
 import {createServer} from 'node:http';
-import {chromium, expect, type BrowserContext} from '@playwright/test';
+import {chromium, expect, type BrowserContext, type Page} from '@playwright/test';
 import {createBlock, type Graph} from '../src/domain';
 
 const baseURL=process.env.STUDIO_TEST_URL;
@@ -49,7 +49,7 @@ async function api(ctx:BrowserContext,action:string,data:unknown={}) {
 function graphFor(tool:string):Graph {
   return {nodes:[
     createBlock('input.user_request',{id:'input',title:'조회 요청',x:0,y:0}),
-    createBlock('tool.invoke',{id:'lookup',title:'판별 조회',config:{tool},x:350,y:0}),
+    createBlock('tool.invoke',{id:'lookup',title:'판별 조회',config:{tool,args:{keyword:'자료 조회'}},x:350,y:0}),
     createBlock('output.answer',{id:'answer',title:'조회 결과',x:700,y:0}),
   ],edges:[
     {id:'start',from:'input',to:'lookup',out:'next',input:'in',kind:'flow'},
@@ -58,10 +58,38 @@ function graphFor(tool:string):Graph {
     {id:'reply',from:'lookup',to:'answer',out:'value',input:'input',kind:'data'},
   ]};
 }
-async function execute(ctx:BrowserContext,projectId:string,mode:'test'|'live') {
+async function execute(ctx:BrowserContext,projectId:string,mode:'test'|'live',target:string) {
   const started=await api(ctx,'run.start',{id:projectId,mode,input:'자료 조회',requestKey:crypto.randomUUID()});
-  await expect.poll(async()=>(await api(ctx,'run.get',{runId:started.id})).state,{timeout:20000}).toMatch(/^(completed|failed)$/);
-  return api(ctx,'run.get',{runId:started.id});
+  const read=()=>api(ctx,'run.get',{runId:started.id});
+  await expect.poll(async()=>(await read()).state,{timeout:20000}).toBe('waiting');
+  const waiting=await read();
+  assert.equal(waiting.prompt.operation.externalMcpUrl,target);
+  await api(ctx,'run.reply',{runId:waiting.id,waitId:waiting.prompt.id,approved:true});
+  await expect.poll(async()=>(await read()).state,{timeout:20000}).toMatch(/^(completed|failed)$/);
+  return read();
+}
+async function executeTrialInBrowser(page:Page,ctx:BrowserContext,projectId:string,target:string,approved:boolean) {
+  await page.goto('/?edit='+projectId);
+  await page.getByRole('button',{name:'시험 실행',exact:true}).click();
+  const panel=page.getByRole('tabpanel',{name:'실행 결과'});
+  await panel.getByLabel('Agent에게 보낼 질문').fill('자료 조회');
+  await panel.getByRole('button',{name:'질문 실행',exact:true}).click();
+  const confirmation=panel.locator('.run-wait');
+  await expect(confirmation.getByRole('alert')).toHaveText(
+    '외부 MCP 서버에 입력을 보냅니다. 시험 실행에서도 외부 서비스의 데이터가 변경될 수 있습니다. 이 연결의 사용 책임은 실행자에게 있습니다.',
+    {timeout:20000}
+  );
+  await expect(confirmation).toContainText(target);
+  await expect(confirmation).toContainText('lookup.original');
+  await expect(confirmation).toContainText('자료 조회');
+  await expect(confirmation.getByRole('button',{name:'허용',exact:true})).toBeEnabled();
+  await expect(confirmation.getByRole('button',{name:'거절',exact:true})).toBeEnabled();
+  const [waiting]=await api(ctx,'run.list',{id:projectId});
+  assert.equal(waiting.state,'waiting');
+  await confirmation.getByRole('button',{name:approved?'허용':'거절',exact:true}).press('Enter');
+  const read=()=>api(ctx,'run.get',{runId:waiting.id});
+  await expect.poll(async()=>(await read()).state,{timeout:20000}).toMatch(/^(completed|failed)$/);
+  return read();
 }
 async function publishPrivately(ctx:BrowserContext,id:string) {
   const project=await api(ctx,'project.open',{id});
@@ -81,7 +109,7 @@ async function verifyCredentialCopy(owner:BrowserContext,reader:BrowserContext,t
   const asset=writeAsset(publisher,{kind:'mcp',name:title,payload});
   await api(owner,'asset.share',{id:asset.id,version:1,visibility:'public'});
   const original=await api(reader,'project.create',{title,graph:pinnedGraph(asset.id,1)});
-  const success=await execute(reader,original.id,'test');
+  const success=await execute(reader,original.id,'test',payload.testUrl);
   assert.equal(success.state,'completed',success.error);
   const page=await reader.newPage();
   try {
@@ -97,14 +125,14 @@ async function verifyCredentialCopy(owner:BrowserContext,reader:BrowserContext,t
     const privateWorkflow=await api(reader,'project.create',{title:'인증 사본 검증',graph:pinnedGraph(id,1)});
     await publishPrivately(reader,privateWorkflow.id);
     const rejectedBefore=rejected.length;
-    const failed=await execute(reader,privateWorkflow.id,'live');
+    const failed=await execute(reader,privateWorkflow.id,'live',payload.url);
     assert.equal(failed.state,'failed');
     assert.match(failed.error,/외부 MCP 연결/);
     assert.deepEqual(rejected.slice(rejectedBefore),['/protected/live/v1']);
     const reset=await reader.request.post('/api/studio',{data:{action:'asset.save',data:{id,baseVersion:1,name:title+' 사본',payload}}});
     assert.equal(reset.status(),403);
-    assert.match((await reset.json()).error,/운영자/);
-    console.log('PASS protected MCP: original used fixture credential; post-withdrawal private copy withheld credential, received HTTP 401 from service; ordinary owner reconfiguration refused (403).');
+    assert.equal((await reset.json()).error,'서버 자격 증명은 운영자만 설정할 수 있습니다.');
+    console.log('PASS protected MCP: original used fixture credential; post-withdrawal private copy withheld credential, received HTTP 401 from service; ordinary owner could not attach server credentials (403).');
   } finally { await page.close(); }
 }
 async function check() {
@@ -151,7 +179,7 @@ async function check() {
     };
     await expect.poll(()=>hasPin(original.id,item.id)).toBe(true);
     const before=calls.length;
-    const originalRun=await execute(reader,original.id,'test');
+    const originalRun=await execute(reader,original.id,'test',edition(1).testUrl);
     assert.equal(originalRun.state,'completed',originalRun.error);
     assert.match(originalRun.output,/초판/);
     assert.deepEqual(calls.slice(before),[{path:'/test/v1',tool:'lookup.original'}]);
@@ -178,16 +206,21 @@ async function check() {
     await panel.locator('summary').filter({hasText:'도구 및 자료'}).click();
     await panel.getByLabel('허용할 MCP').selectOption(copyId);
     await expect.poll(()=>hasPin(independent.id,copyId)).toBe(true);
-    const withoutSandbox=await execute(reader,independent.id,'test');
-    assert.equal(withoutSandbox.state,'failed');
-    assert.match(withoutSandbox.error,/격리 시험 환경/);
+    const refused=await executeTrialInBrowser(page,reader,independent.id,edition(1).url,false);
+    assert.equal(refused.state,'failed');
+    assert.match(refused.error,/승인하지 않았습니다/);
     assert.equal(calls.length,before+1);
+    const trial=await executeTrialInBrowser(page,reader,independent.id,edition(1).url,true);
+    assert.equal(trial.state,'completed',trial.error);
+    assert.match(trial.output,/초판/);
+    assert.deepEqual(calls.slice(before+1),[{path:'/live/v1',tool:'lookup.original'}]);
     await publishPrivately(reader,independent.id);
-    const actual=await execute(reader,independent.id,'live');
+    const actual=await execute(reader,independent.id,'live',edition(1).url);
     assert.equal(actual.state,'completed',actual.error);
     assert.match(actual.output,/초판/);
-    assert.deepEqual(calls.slice(before),[{path:'/test/v1',tool:'lookup.original'},{path:'/live/v1',tool:'lookup.original'}]);
-    console.log('PASS '+width+'px: received MCP edition 1 ran through /test/v1; after withdrawal original denied, private copy ran lookup.original through /live/v1, isolated-test endpoint stayed private.');
+    assert.deepEqual(calls.slice(before),[{path:'/test/v1',tool:'lookup.original'},
+      {path:'/live/v1',tool:'lookup.original'},{path:'/live/v1',tool:'lookup.original'}]);
+    console.log('PASS '+width+'px: shared edition used its test address, and private copy warned and required a decision before trial and live calls. Rejecting sent no tool call.');
     if(fixtureCredential) await verifyCredentialCopy(owner,reader,'인증 MCP '+tag);
   } finally { await reader.close(); await owner.close(); }
 }

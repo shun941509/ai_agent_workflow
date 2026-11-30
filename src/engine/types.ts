@@ -26,7 +26,7 @@ export interface KnowledgeCollection {
 export interface EngineServices {
   model(request: ModelInput): Promise<ModelOutput>;
   scopeModel?(request: ModelInput): Promise<ModelOutput>;
-  tool(name: string, args: Values, action: { operationId: string; approved: boolean; connector?:McpPin }): Promise<unknown>;
+  tool(name: string, args: Values, action: { operationId: string; approved: boolean; connector?:McpPin; externalMcpUrl?:string }): Promise<unknown>;
   /** Returns the resource from the exact pinned version after checking current access. */
   asset?(id: string, version?: string): Promise<Source>;
   workflow?(id:string, version:string):Promise<Graph>;
@@ -38,6 +38,7 @@ export interface EngineServices {
   /** Optional capability ceiling inherited by each descendant. */
   allowedTools?: string[];
   isReadOnlyTool?(name: string, connector?:McpPin): boolean;
+  externalMcpUrl?(name:string,connector:McpPin):string|undefined;
   toolDefinition?(name:string,connector?:McpPin):Promise<ToolDefinition|undefined>;
   limits?: { modelCalls?: number; toolCalls?: number; steps?: number; agents?: number; concurrency?: number; depth?: number };
 }
@@ -55,7 +56,7 @@ export interface Prompt {
   reviewDraft?:string|null;
   showApprovalNote?:boolean;
   selectionPolicy?: { simultaneous: number; stopOnIncomplete: boolean };
-  prompt: string; options?: string[]; selectionCount?: number; expiresAt?:string; operation?: { tool: string; args: Values; connector?:McpPin };
+  prompt: string; options?: string[]; selectionCount?: number; expiresAt?:string; operation?: { tool: string; args: Values; connector?:McpPin; externalMcpUrl?:string };
 }
 export interface Step {
   /** Original rows independently read by the engine, outside the user-controlled value. */

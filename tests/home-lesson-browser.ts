@@ -284,9 +284,15 @@ async function verify() {
     await expect(topic.locator('option:checked')).toHaveText('전체');
     await expect(cards).toHaveCount(templates.length);
     await topic.selectOption({label:'도서관'});
-    await expect(cards).toHaveCount(8);
+    await expect(cards).toHaveCount(9);
+    await expect(cards.filter({hasText:'행사 신청이 정원을 넘으면 어떻게 할까?'})).toHaveCount(1);
+    await topic.selectOption({label:'업무 글쓰기'});
+    await expect(cards).toHaveCount(templates.filter(lesson => lesson.topic === '업무 글쓰기').length);
+    await expect(cards.filter({hasText:'현장 인터뷰로 신입 안내문 쓰기'})).toHaveCount(1);
+    await expect(cards.filter({hasText:'이번 주 운영 보고서에서 무엇부터 검토할까?'})).toHaveCount(1);
     await topic.selectOption({label:'소프트웨어 개발'});
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(templates.filter(lesson => lesson.topic === '소프트웨어 개발').length);
+    await expect(page.locator('[data-lesson-trigger="release-review-cycle"]')).toBeVisible();
     await level.selectOption({label:'중급'});
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText('오류 제보에서 빠진 정보 되묻기');

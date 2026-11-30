@@ -1,17 +1,10 @@
-.ws-canvas.ws-schematic {
-  --ws-canvas: light-dark(#f9fafc, var(--surface));
-  background: var(--ws-canvas) radial-gradient(circle, #ced6e1 .8px, transparent 1px) 0 0 / 18px 18px;
-}
-
 .ws-schematic .ws-node {
-  color: light-dark(#1d2a3d, var(--night-blue));
+  color: var(--ws-ink);
   background: var(--surface);
-  border-color: light-dark(#aab7c4, var(--night-line));
-  border-radius: 8px;
-  box-shadow: 0 1px 2px #1e30430b;
+  border-color: var(--ws-field);
 }
 .ws-schematic .ws-node:hover {
-  border-color: light-dark(#71839a, var(--night-blue));
+  border-color: var(--ws-accent);
 }
 .ws-schematic .ws-node.ws-chosen {
   z-index: 1;
@@ -32,7 +25,7 @@
 .ws-route-leader-rim { stroke: var(--surface); stroke-width: 5px; }
 .ws-route-callout-leader { stroke-width: 1.25px; }
 .ws-route-callout-leader[data-route-active] { stroke-width: 2.75px; }
-.ws-route-callout {
+.ws-editor .ws-route-callout {
   position: absolute;
   display: flex;
   align-items: center;
@@ -48,15 +41,15 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.15;
-  box-shadow: inset 0 0 0 1px #d3dbe4;
+  box-shadow: inset 0 0 0 1px var(--ws-line);
   pointer-events: auto;
 }
-.ws-route-callout:hover { box-shadow: inset 0 0 0 1px #66778f; }
+.ws-route-callout:hover { box-shadow: inset 0 0 0 1px var(--ws-field); }
 .ws-route-callout[aria-pressed='true'] {
-  color: light-dark(#203147, var(--night-blue));
+  color: var(--ws-accent);
   font-weight: 700;
-  background: light-dark(#e6edf6, var(--night-soft-blue));
-  box-shadow: inset 0 0 0 2px #485568;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 2px var(--ws-accent);
 }
 .ws-editor .ws-route-callout:focus-visible {
   outline: 2px solid var(--ws-accent);
@@ -68,7 +61,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
-  border-top: 1px solid light-dark(#c4cedb, var(--night-subtle));
+  border-top: 1px solid var(--ws-line);
   background: var(--surface);
   color: var(--ws-ink);
   font-size: 13px;
@@ -149,8 +142,8 @@
   max-width: 100%;
   min-height: 28px;
   padding: 3px 7px;
-  border: 1px solid light-dark(#b9c6d6, var(--night-subtle));
-  border-radius: 4px;
+  border: 1px solid var(--ws-field);
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ws-ink);
   font: inherit;
@@ -163,8 +156,8 @@
   grid-row: 1; grid-column: 2;
   color: var(--ws-accent); border-color: transparent;
 }
-.ws-route-pane button[aria-current='location'] { border-color: light-dark(#485568, var(--night-blue)); background: light-dark(#e6edf6, var(--night-soft-blue)); box-shadow: inset 0 0 0 1px #485568; }
-.ws-route-pane button:hover { border-color: light-dark(#66778f, var(--night-blue)); background: light-dark(#eef3f9, var(--night-raised)); }
+.ws-route-pane button[aria-current='location'] { border-color: var(--ws-accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--ws-accent); }
+.ws-route-pane button:hover { border-color: var(--ws-accent); background: var(--tint); }
 .ws-editor .ws-route-pane button:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 1px; }
 .ws-route-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container (max-width: 550px) {
@@ -269,8 +262,8 @@
   inset: auto auto 62px 10px;
   max-width: calc(100% - 20px);
   padding: 5px 9px;
-  border: 1px solid light-dark(#aab7c4, var(--night-line));
-  border-radius: 5px;
+  border: 1px solid var(--ws-field);
+  border-radius: var(--control-radius);
   color: var(--ws-ink);
   background: var(--surface);
   font-size: 12px;
@@ -286,7 +279,7 @@
   flex-basis: 28px;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--control-radius);
 }
 .ws-schematic .ws-node .ws-block-icon svg {
   width: 17px;
@@ -312,7 +305,7 @@
   display: block;
   grid-column: 1 / -1;
   overflow: hidden;
-  color: light-dark(#4c5d70, var(--night-blue));
+  color: var(--ws-muted);
   font-size: 12px;
   line-height: 1.45;
   white-space: nowrap;
@@ -321,7 +314,7 @@
 .ws-schematic .ws-port-out.ws-route-output {
   padding-inline: 12px;
   font-weight: 580;
-  color: light-dark(#2e4056, var(--night-blue));
+  color: var(--ws-ink);
 }
 .ws-schematic .ws-wire-label {
   font-weight: 690;
@@ -330,19 +323,8 @@
 .ws-wire-choices { display: grid; gap: 6px; }
 .ws-wire-choices .ws-btn { display: grid; justify-items: start; gap: 3px; padding: 8px 10px; text-align: left; white-space: normal; }
 .ws-wire-choices small { color: var(--ws-muted); }
-.ws-schematic .ws-zoom,
-.ws-schematic .ws-minimap {
-  border-color: light-dark(#d3dbe4, var(--night-soft-blue));
-  border-radius: 7px;
-}
 .ws-schematic .ws-minimap {
   width: min(14%, 105px);
-}
-.ws-schematic .ws-graph-list {
-  background: var(--ws-canvas);
-}
-.ws-schematic .ws-graph-list button {
-  min-height: 44px;
 }
 .ws-schematic .ws-graph-list button > span:last-child {
   min-width: 0;

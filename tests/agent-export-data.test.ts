@@ -7,6 +7,7 @@ import {strFromU8,unzipSync} from 'fflate';
 import {after,test} from 'node:test';
 import {connectBlocks,createBlock,type Graph} from '../src/domain';
 import {activeExportPreparation} from '../src/domain/agent-export';
+import {weeklyReportRuleInstructions} from '../src/domain/weekly-report-review';
 import {token} from '../src/engine/session';
 import {executeGraph,type Passage} from '../src/engine';
 import {prepareAgentExport,previewAgentExport} from '../src/server/agent-export';
@@ -179,6 +180,28 @@ test('초급 사본에서 수정한 Skill 원문을 선택해 내보내고 같�
 });
 
 const originalSkillLessons = [
+  {id:'weekly-operations-review', packages:[
+    {name:'writing-fragments', paths:['SKILL.md','agents/openai.yaml'], agents:[['first-numbers','합계 검토자'],['first-evidence','근거 검토자'],['fix-numbers','수치 정정 담당'],['fix-evidence','근거 보완 담당']]},
+    {name:'writing-shape', paths:['SKILL.md','agents/openai.yaml'], agents:[['writer','보고서 작성 담당'],['correction','보고서 편집 담당'],['learn','다음 주 검토 계획 담당']]},
+  ]},
+  {id:'release-review-cycle', packages:[
+    {name:'ruflo-review-coordinator', source:'vendor/lesson-skills/ruflo-review-coordinator', paths:['SKILL.md','references/upstream-swarm-init.md','LICENSE'], agents:[['planner','검증 계획 담당'],['learn','개선 계획 담당']]},
+    {name:'tdd', paths:['SKILL.md','tests.md','mocking.md','agents/openai.yaml'], agents:[['baseline','기본 검증 설계 담당'],['regression','회귀 검증 설계 담당'],['developer','예약 메모 개발 담당']]},
+    {name:'code-review', paths:['SKILL.md','agents/openai.yaml'], agents:[['reviewer','검증 근거 검토 담당']]},
+  ]},
+  {id:'release-change-review', packages:[
+    {name:'ruflo-review-coordinator', source:'vendor/lesson-skills/ruflo-review-coordinator', paths:['SKILL.md', 'references/upstream-swarm-init.md', 'LICENSE'], agents:[['brief','검토 분담 담당'],['lead','배포 판단 담당']]},
+    {name:'code-review', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['quality','코드 품질 검토 담당'],['spec','요구사항 검토 담당']]},
+    {name:'to-questionnaire', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['questionnaire','근거 질문 담당']]},
+  ]},
+  {id:'event-registration-questions', packages:[
+    {name:'grilling', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['interviewer','접수 기준 확인 담당']]},
+    {name:'to-questionnaire', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['writer','운영팀 질문지 작성 담당']]},
+  ]},
+  {id:'interview-onboarding-guide', packages:[
+    {name:'writing-fragments', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['fragments','인터뷰 소재 정리 담당']]},
+    {name:'writing-shape', paths:['SKILL.md', 'agents/openai.yaml'], agents:[['openings','도입 후보 작성 담당'],['writer','신입 안내문 작성 담당']]},
+  ]},
   {id:'equipment-return-memo', singleTasks:true, packages:[
     {name:'domain-modeling', paths:['SKILL.md', 'ADR-FORMAT.md', 'GLOSSARY-FORMAT.md', 'agents/openai.yaml'], agents:[['memo','용어 후보 메모 작성']]},
   ]},
@@ -222,11 +245,16 @@ for (const lesson of originalSkillLessons) test(lesson.id + ' 사본과 ZIP에�
   const files = unzipSync(buildAgentZip(pkg));
   const roles = Object.entries(files).filter(([path]) => /^agents\/.*\.md$/.test(path)).map(([,bytes]) => strFromU8(bytes));
   const singleTasks = 'singleTasks' in lesson;
+  if (lesson.id === 'release-change-review' || lesson.id === 'release-review-cycle' || lesson.id === 'weekly-operations-review') {
+    assert.deepEqual(preview.resources.filter(resource => resource.kind === 'mcp'), []);
+    for (const config of ['.mcp.json','.codex/config.toml','opencode.json']) assert.ok(!(config in files), config);
+  }
   const stages = Object.entries(files).filter(([path]) => path === 'AGENTS.md' || /^workflow\/step-.*\.md$/.test(path))
     .flatMap(([,bytes]) => strFromU8(bytes).split(/^### /m));
   assert.equal(roles.length, singleTasks ? 0 : lesson.packages.reduce((total, pkg) => total + pkg.agents.length, 0));
   assert.deepEqual(preview.resources.filter(r => r.kind === 'skill').map(r => r.name).sort(), lesson.packages.map(p => p.name).sort());
-  for (const {name:skill, paths, agents} of lesson.packages) {
+  for (const sourcePackage of lesson.packages) {
+    const {name:skill, paths, agents} = sourcePackage;
     const pin = graph.nodes.find(node => node.config.bundledSkill === skill);
     assert.ok(pin, skill);
     const targets = graph.edges.filter(edge => edge.from === pin.id && edge.kind === 'reference' && edge.input === 'skill').map(edge => edge.to);
@@ -246,11 +274,35 @@ for (const lesson of originalSkillLessons) test(lesson.id + ' 사본과 ZIP에�
     }
     for (const file of bundle) {
       const path = '.agents/skills/' + skill + '/' + file.path;
-      const expected = readFileSync(path);
+      const expected = readFileSync('source' in sourcePackage ? sourcePackage.source + '/' + file.path : path);
       assert.deepEqual(Buffer.from(file.data, 'base64'), expected, path);
       assert.deepEqual(Buffer.from(files[path]), expected, path);
     }
   }
+});
+
+test('주간 보고서 ZIP은 사본에서 선택한 원자료와 실제 단계의 배정·검증·기억 지침을 전달한다', () => {
+  const user = account('weekly-report-source-export');
+  const project = createProject(user,{lesson:'weekly-operations-review'});
+  const graph = project.graph!;
+  const packets = graph.nodes.find(node => node.id === 'packets')!;
+  const source = JSON.parse(packets.config.content);
+  source[0].title = '고객지원팀 주간 원자료';
+  packets.config.content = JSON.stringify(source);
+  const request = {id:project.id, title:project.title, graph};
+  const preview = previewAgentExport(user,request);
+  const selected = preview.resources.filter(resource => resource.available).map(resource => resource.key);
+  const pkg = prepareAgentExport(user,{...request,previewId:preview.previewId,selected});
+  const files = unzipSync(buildAgentZip(pkg));
+  const material = pkg.resources.find(resource => resource.source?.id === packets.id)!;
+  assert.deepEqual(JSON.parse(strFromU8(files[material.files[0]])), source);
+  const stages = Object.entries(files).filter(([path]) => path === 'AGENTS.md' || path.startsWith('workflow/'))
+    .map(([,bytes]) => strFromU8(bytes)).join('\n');
+  for (const instruction of Object.values(weeklyReportRuleInstructions)) assert.ok(stages.includes(instruction));
+  assert.match(strFromU8(files['README.md']),/같은 대화에서 “1주차를 검토해 주세요/);
+  const excluded = prepareAgentExport(user,{...request,previewId:preview.previewId,
+    selected:selected.filter(key => key !== material.key)});
+  assert.ok(!Object.values(unzipSync(buildAgentZip(excluded))).some(bytes => strFromU8(bytes).includes(source[0].title)));
 });
 
 test('주제가 달라도 같은 원본 판을 재사용하고 기존 설계의 수정된 Skill 연결을 보존한다', () => {

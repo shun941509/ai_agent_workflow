@@ -6,6 +6,11 @@ import { equipmentRelendingAgreementTemplate } from './equipment-relending-agree
 import { equipmentReturnStarterTemplates } from './equipment-return-starter-templates';
 import { equipmentReturnCasesTemplate } from './equipment-return-cases-template';
 import { equipmentReturnTemplate } from './equipment-return-template';
+import { eventRegistrationTemplate } from './event-registration-template';
+import { interviewWritingTemplate } from './interview-writing-template';
+import { weeklyOperationsReviewTemplate } from './weekly-report-template';
+import { releaseChangeReviewTemplate } from './release-review-template';
+import { releaseReviewCycleTemplate } from './release-cycle-template';
 import { swStarterTemplates } from './sw-starter-templates';
 import { swTeamTemplates } from './sw-team-templates';
 import { webDesignQuestionsTemplate } from './web-design-questions-template';
@@ -306,7 +311,8 @@ export const libraryTemplates: Lesson[] = [
 ];
 
 export const templates: Lesson[] = [
-  ...libraryTemplates, ...swStarterTemplates, ...swTeamTemplates, swImpactTemplate,
+  ...libraryTemplates, lessonWithSkills(eventRegistrationTemplate),
+  ...swStarterTemplates, ...swTeamTemplates, lessonWithSkills(releaseChangeReviewTemplate), lessonWithSkills(releaseReviewCycleTemplate), swImpactTemplate,
   ...webDesignStarterTemplates.map(lessonWithSkills),
   lessonWithSkills(webDesignQuestionsTemplate),
   lessonWithSkills(webDesignSingleScreenTemplate),
@@ -320,4 +326,6 @@ export const templates: Lesson[] = [
   ...equipmentInspectionStarterTemplates.map(lessonWithSkills),
   lessonWithSkills(equipmentInspectionWebTemplate),
   lessonWithSkills(equipmentInspectionRecoveryTemplate),
+  lessonWithSkills(interviewWritingTemplate),
+  lessonWithSkills(weeklyOperationsReviewTemplate),
 ];

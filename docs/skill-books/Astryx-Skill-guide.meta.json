@@ -1,0 +1,6 @@
+{
+  "name": "Astryx",
+  "useCase": "디자인 시스템으로 React 화면 만들기",
+  "description": "React 앱에 기존 화면과 같은 디자인 기준으로 새 페이지를 추가할 때 쓰세요. 사용량 대시보드 예제에서 Astryx 템플릿을 고르고 지표, 차트, 고객 목록을 배치하는 과정을 볼 수 있습니다.",
+  "source": "https://github.com/meta/astryx"
+}

@@ -36,7 +36,7 @@ async function signUpFromPinnedLink(owner:BrowserContext, note:{id:string;name:s
   try {
     const page=await context.newPage();
     await page.goto('/?asset='+note.id+'&edition=1&token='+token);
-    await expect(page.getByRole('heading',{name:'로그인',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Workflow Studio 로그인',exact:true})).toBeVisible();
     await expect(page.getByText('직원 안내 지침',{exact:true})).toHaveCount(0);
     await page.getByRole('button',{name:'계정 만들기',exact:true}).click();
     await page.getByLabel('아이디',{exact:true}).fill('edition-'+crypto.randomUUID().slice(0,12));
@@ -72,8 +72,8 @@ async function verifyNestedPin(reader:BrowserContext,page:Page,projectId:string,
   await page.getByRole('dialog',{name:'프로젝트 선택'}).getByRole('button',{name:new RegExp(project.title)}).click();
   const connect=page.getByRole('dialog',{name:'자료를 연결할 블록'});
   const select=connect.getByLabel('연결할 블록');
-  const optionLabels=await select.locator('option').allTextContents();
-  assert.ok(optionLabels.includes('1번 · 안내 팀 › 대출 안내 담당'));
+  await expect.poll(() => select.locator('option').allTextContents())
+    .toContain('1번 · 안내 팀 › 대출 안내 담당');
   const second='2번 · 안내 팀 › 대출 안내 담당';
   await select.selectOption({label:second});
   await connect.getByRole('button',{name:'선택한 판 연결',exact:true}).click();

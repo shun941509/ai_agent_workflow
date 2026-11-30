@@ -62,7 +62,7 @@ export function TemplateGallery({ lessons, initialId, displayedPracticeId, onOpe
     window.history.replaceState({ ...window.history.state, guideTemplatePreview: id }, '', url);
   }
 
-  return <div className={styles.gallery}>
+  return <section className={styles.gallery}>
     <label className={styles.compactPicker}>
       만들고 싶은 결과
       <select aria-controls={previewId} value={selected.id} onChange={event => select(event.target.value)}>
@@ -78,15 +78,15 @@ export function TemplateGallery({ lessons, initialId, displayedPracticeId, onOpe
         {items.map(item => <label className={styles.option} key={item.id}>
           <input type="radio" name={picker} aria-label={item.title} value={item.id} aria-controls={previewId}
             checked={selected.id === item.id} onChange={() => select(item.id)} />
-          <span>{item.level && <small>{item.level}</small>}{item.title}</span>
+          <span>{item.title}{item.level && <small>{item.level}</small>}</span>
         </label>)}
       </div>)}
     </fieldset>
     <section id={previewId} className={styles.preview} key={selected.id} aria-label={selected.title + ' 미리보기'}>
       <header className={styles.previewHeader}>
-        <div>{selected.level && <p>{selected.level} 실습</p>}<h3 id="guide-template-title" tabIndex={-1}>{selected.title}</h3>
+        <div><h3 id="guide-template-title" tabIndex={-1}>{selected.title}</h3>{selected.level && <p>{selected.level} 실습</p>}
           {returnToReference}</div>
-        {template ? <button type="button" className="btn" disabled={busy} onClick={() => onOpenTemplate(template.id)}>이 템플릿 열기</button>
+        {template ? <button type="button" className="btn primary" disabled={busy} onClick={() => onOpenTemplate(template.id)}>이 템플릿 열기</button>
           : <button type="button" className="btn primary" disabled={busy} onClick={() => onStartWork(doc?.id ?? 'sw-requirements')}>
             {doc ? '이 업무로 설계하기' : '내 사본으로 시작'}</button>}
       </header>
@@ -96,10 +96,13 @@ export function TemplateGallery({ lessons, initialId, displayedPracticeId, onOpe
           <h4>설계 요청문</h4><p>{doc.prompt}</p>
         </section>
         <section className={styles.results}><h4>출력 예시</h4>
-          <table className={styles.outputTable} aria-label={doc.title + ' 예시'}>
-            <thead><tr>{doc.output.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
-            <tbody>{doc.output.rows.map(row => <tr key={row.join('/')}>{row.map((cell, i) => <td key={doc.output.columns[i]}>{cell}</td>)}</tr>)}</tbody>
-          </table><p>{doc.output.summary}</p>
+          <section className={styles.tableViewport} aria-label="출력 예시 표" tabIndex={0}>
+            <table className={styles.outputTable} aria-label={doc.title + ' 예시'}>
+              <thead><tr>{doc.output.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+              <tbody>{doc.output.rows.map(row => <tr key={row.join('/')}>{row.map((cell, i) => <td key={doc.output.columns[i]}>{cell}</td>)}</tr>)}</tbody>
+            </table>
+          </section>
+          <p>{doc.output.summary}</p>
           <details><summary>{doc.material.name} · 1판</summary><p>{doc.material.content.replace(/^# [^\n]+\n/, '')}</p></details>
         </section>
       </div> : !template && requirements ? <div className={styles.previewBody}>
@@ -127,5 +130,5 @@ export function TemplateGallery({ lessons, initialId, displayedPracticeId, onOpe
         </section>
       </div>}
     </section>
-  </div>;
+  </section>;
 }

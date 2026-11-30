@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "848971cb-b7ba-4884-b641-7b95bd0ff0b2",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\candidate.json",
+  "output": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\question-to-answer.html",
+  "specification": {
+    "sha256": "1273c9a6ff4324adff0457ca09e4ce9de16a206ebd476117313c9d553fc860ec",
+    "bytes": 16356
+  },
+  "artifact": {
+    "sha256": "e697e67dc1bfadbb22c4ed1e24dff984cd295773d6b017eab25a4cfcfe675716",
+    "bytes": 962700
+  }
+}

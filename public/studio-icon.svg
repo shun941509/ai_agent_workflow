@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#16574e" rx="12"/><g fill="none" stroke="white" stroke-width="2.8"><rect x="9" y="9" width="12" height="12" rx="3"/><rect x="27" y="27" width="12" height="12" rx="3"/><path d="M15 21v7q0 5 5 5h7"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g id="studio-mark">
+    <rect width="48" height="48" rx="3" fill="#f05c3e"/>
+    <path d="M8 12h9l5 17 6-17h7L23 38h-5z" fill="#15253b"/>
+    <path d="m30 32 4-10 6-10h3L33 38z" fill="#15253b"/>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+[
+  {
+    "check": "focus-ring",
+    "target": ".x1uvtmcs:focus",
+    "reason": "선택자는 이 페이지에 없는 Astryx AppShell 규칙이다. Windows Chrome에서 Tab으로 도달한 로그인 양식과 예시 조작 요소의 초점 표시를 확인했다."
+  },
+  {
+    "check": "section-height",
+    "target": "main.account-main > section.account-screen.hero",
+    "reason": "79px 높이의 실제 헤더를 정상 문서 흐름에 두어 본문보다 먼저 읽고 조작할 수 있다. 헤더와 로그인 영역의 전체 높이는 데스크톱 창을 채운다."
+  },
+  {
+    "check": "screen-short",
+    "target": "section.account-screen.hero section.account-screen.hero",
+    "reason": "검사가 본문 높이를 전체 창 높이와 비교한다. 본문은 헤더 아래 남은 공간을 채우고, 양식에 오류나 게스트 작업 안내가 추가되면 늘어난다."
+  },
+  {
+    "check": "hero-fold",
+    "target": "section.account-screen.hero section.account-screen.hero",
+    "reason": "좁은 창의 첫 화면에는 로그인 양식과 제출 버튼이 보인다. 보조 예시의 끝까지 한 화면에 압축하면 읽거나 조작하기 어려워진다."
+  }
+]

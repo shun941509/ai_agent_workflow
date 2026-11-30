@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\candidate.json",
+    "sha256": "c58db285e1463c7072556f409a959e219b1f1c52b4f526ae312b87cf24f5fa60",
+    "bytes": 14970
+  },
+  "artifact": {
+    "path": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\question-to-answer.html",
+    "sha256": "56f3d4ec0fceebbaff5cbbfb36a0ad3a0f8346bb4385b428c2fb97ffbeb97808",
+    "bytes": 959167
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\question-to-answer.finalize.json",
+    "summaryReceipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\question-to-answer.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-20261129-025703\\question-to-answer.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "81964598803c880708635905cecec4d71573a6de",
+    "count": 38
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T12:19:36.165Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 8424,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

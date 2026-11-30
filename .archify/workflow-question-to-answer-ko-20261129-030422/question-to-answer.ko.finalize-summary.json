@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-ko-20261129-030422\\candidate.json",
+    "sha256": "bc497fd93e3ab06f1a895048fe61e7efbc1fb5491ad17328904f3acd7da41128",
+    "bytes": 17492
+  },
+  "artifact": {
+    "path": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-ko-20261129-030422\\question-to-answer.ko.html",
+    "sha256": "f60d3d8394fe11932b76093395914f85f4e1a7303d71e3445ebf65d78fce4085",
+    "bytes": 969663
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-ko-20261129-030422\\question-to-answer.ko.finalize.json",
+    "summaryReceipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-ko-20261129-030422\\question-to-answer.ko.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\ght11111\\Documents\\Codex\\ai_agent_workflow\\.archify\\workflow-question-to-answer-ko-20261129-030422\\question-to-answer.ko.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "81964598803c880708635905cecec4d71573a6de",
+    "count": 42
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-28T12:19:36.165Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 8279,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

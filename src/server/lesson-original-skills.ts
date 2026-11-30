@@ -12,10 +12,15 @@ function shellScript(bytes:Buffer) {
 
 // Literal reads keep Next.js file tracing and the learner's package limited to these files.
 function originalFiles(name: unknown): BundleFile[] | undefined {
+  if (name === 'ruflo-review-coordinator') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/ruflo-review-coordinator/SKILL.md'), 'base64')},
+    {path:'references/upstream-swarm-init.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/ruflo-review-coordinator/references/upstream-swarm-init.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/ruflo-review-coordinator/LICENSE'), 'base64')},
+  ];
   if (name === 'test-driven-development') return [
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/test-driven-development/SKILL.md'), 'base64')},
-    {path:'writing-good-tests.md', data:readFileSync(join(process.cwd(), '.agents/skills/test-driven-development/writing-good-tests.md'), 'base64')},
-    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/superpowers-LICENSE'), 'base64')},
+    {path:'references/shared/testing-patterns.md', data:readFileSync(join(process.cwd(), '.agents/skills/test-driven-development/references/shared/testing-patterns.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
   ];
   if (name === 'find-docs') return [
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/find-docs/SKILL.md'), 'base64')},
@@ -66,6 +71,14 @@ function originalFiles(name: unknown): BundleFile[] | undefined {
   if (name === 'to-questionnaire') return [
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/to-questionnaire/SKILL.md'), 'base64')},
     {path:'agents/openai.yaml', data:readFileSync(join(process.cwd(), '.agents/skills/to-questionnaire/agents/openai.yaml'), 'base64')},
+  ];
+  if (name === 'writing-fragments') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/writing-fragments/SKILL.md'), 'base64')},
+    {path:'agents/openai.yaml', data:readFileSync(join(process.cwd(), '.agents/skills/writing-fragments/agents/openai.yaml'), 'base64')},
+  ];
+  if (name === 'writing-shape') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/writing-shape/SKILL.md'), 'base64')},
+    {path:'agents/openai.yaml', data:readFileSync(join(process.cwd(), '.agents/skills/writing-shape/agents/openai.yaml'), 'base64')},
   ];
   if (name === 'domain-modeling') return [
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/domain-modeling/SKILL.md'), 'base64')},

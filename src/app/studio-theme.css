@@ -1,0 +1,62 @@
+html {
+  color-scheme: light dark;
+  --ink: light-dark(#172338, #ecf1f8);
+  --muted: light-dark(#506174, #afbed0);
+  --accent: light-dark(#af351f, #ffac96);
+  --accent-hover: light-dark(#8c2918, #ffc4b4);
+  --signal: light-dark(#ed5737, #ff977d);
+  --focus: light-dark(#1f5f94, #8fcdff);
+  --border: light-dark(#cdd5dc, #39495a);
+  --field-border: light-dark(#798796, #8394a9);
+  --surface: light-dark(#ffffff, #202d3d);
+  --paper: light-dark(#f8f9f7, #172332);
+  --workspace-bg: light-dark(#e8edf0, #111c28);
+  --canvas: light-dark(#edf1f4, #1c2b3b);
+  --rule-strong: light-dark(#98a6b3, #677d95);
+  --on-accent: light-dark(#ffffff, #381810);
+  --deep-surface: #15253b;
+  --deep-ink: #f5f6f3;
+  --deep-muted: #c0cede;
+  --deep-rule: #536780;
+  --deep-accent: #ffa48c;
+  --deep-active: #30435b;
+  --navy: var(--deep-surface);
+  --tint: light-dark(#f8e6de, #44332f);
+  --success: light-dark(#17604a, #9ad8c2);
+  --danger: light-dark(#a01936, #ffafbf);
+  --wire-flow: light-dark(#374b65, #c0cfde);
+  --wire-data: light-dark(#176e75, #8edbe1);
+  --wire-reference: light-dark(#725280, #dbb0eb);
+  --night-line: #56697c;
+  --night-subtle: #344659;
+  --night-raised: #253448;
+  --night-soft-blue: #273857;
+  --night-soft-green: #203a36;
+  --night-soft-red: #412e35;
+  --night-soft-amber: #3d3527;
+  --night-blue: #b4c6ff;
+  --night-green: #99dcd3;
+  --night-red: #ffb4b1;
+  --night-amber: #ebc69c;
+  --night-violet: #d4baff;
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --content-gutter: clamp(var(--space-4), 3.3vw, var(--space-12));
+  --font-interface: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-display: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: Consolas, 'SFMono-Regular', monospace;
+  --control-height: 2.75rem;
+  --control-radius: .1875rem;
+  --radius-panel: .25rem;
+}
+
+html[data-theme='light'] { color-scheme: light; }
+html[data-theme='dark'] { color-scheme: dark; }

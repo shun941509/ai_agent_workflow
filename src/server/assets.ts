@@ -6,11 +6,24 @@ import type {Graph} from '../domain';
 import {normalizeKnowledgeReferences} from '../domain/knowledge-reference';
 import {firstSourceSentence} from '../domain/source-preview';
 import {optionalLessonMaterials,type MaterialLesson} from '../domain/optional-lesson-materials';
+import {publicMcpEndpoint} from './mcp-public-endpoint';
+import {discoverExternalMcp} from './mcp';
 export type Visibility='private'|'link'|'public';
 export type AssetKind='skill'|'mcp'|'document'|'knowledge';
 export interface Asset {id:string;owner:string;name:string;kind:AssetKind;visibility:Visibility;token:string;version:number;revision:number}
 export interface BundleFile {path:string;data:string}
-export interface Payload {content:string; files?:BundleFile[]; requiresScripts?:boolean; builtin?:'library'; url?:string;testUrl?:string;credentialEnv?:string;tools?:string[]; readOnlyTools?:string[]}
+export interface Payload {
+  content:string;
+  files?:BundleFile[];
+  requiresScripts?:boolean;
+  builtin?:'library';
+  url?:string;
+  testUrl?:string;
+  credentialEnv?:string;
+  publicEndpoint?:true;
+  tools?:string[];
+  readOnlyTools?:string[];
+}
 export function visibility(v:unknown):Visibility {requireThat(v==='private'||v==='link'||v==='public',400,'공유 범위를 선택하세요.');return v;}
 function safePath(path:string){
   requireThat(typeof path==='string'&&path.length>0&&path.length<300,400,'Skill 파일 경로를 확인하세요.');
@@ -50,14 +63,53 @@ export function skillFiles(files:BundleFile[]=[],archive?:string):BundleFile[]{
 }
 function endpoint(value:unknown){const addr=stringArg(value,'HTTP MCP 주소',1000);requireThat(URL.canParse(addr),400,'올바른 HTTP MCP 주소를 입력하세요.');const u=new URL(addr);
   requireThat(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash,400,'인증 정보가 없는 HTTP 주소를 입력하세요.');return u.href;}
+export function canManageMcpCredentials(user:User){
+  return Boolean(user.login&&process.env.STUDIO_ADMIN_IDS?.split(',').includes(user.id));
+}
+function cleanMcpEndpoint(user:User,p:{url?:unknown;credentialEnv?:unknown}):Payload {
+  requireThat(user.login,401,'작업실을 이용하려면 로그인하세요.');
+  const operator=canManageMcpCredentials(user);
+  const credentialEnv=p.credentialEnv?String(p.credentialEnv):undefined;
+  requireThat(!credentialEnv||operator,403,'서버 자격 증명은 운영자만 설정할 수 있습니다.');
+  requireThat(!credentialEnv||/^STUDIO_CONNECTOR_[A-Z0-9_]+$/.test(credentialEnv),400,'STUDIO_CONNECTOR_로 시작하는 환경변수를 지정하세요.');
+  return {content:'',url:(operator?endpoint:publicMcpEndpoint)(p.url),credentialEnv,publicEndpoint:operator?undefined:true};
+}
+function mcpCheckEndpoint(payload:Payload){
+  return JSON.stringify([payload.url,payload.credentialEnv,payload.publicEndpoint]);
+}
+export async function checkAssetMcp(user:User,input:Parameters<typeof cleanMcpEndpoint>[1]){
+  const payload=cleanMcpEndpoint(user,input);
+  let tools:string[];
+  try{tools=await discoverExternalMcp(payload);}
+  catch(error){
+    if(error instanceof StudioError)throw error;
+    throw new StudioError(502,'MCP 서버에 연결할 수 없습니다. 서버 주소와 상태를 확인하세요.');
+  }
+  const confirmation=key(),checkedAt=Date.now();
+  tx(()=>{
+    set('DELETE FROM mcp_connection_checks WHERE expires<=?',checkedAt);
+    set('INSERT INTO mcp_connection_checks VALUES(?,?,?,?,?)',confirmation,user.id,mcpCheckEndpoint(payload),JSON.stringify(tools),checkedAt+24*60*60*1000);
+  });
+  return {tools,confirmation};
+}
+function checkedMcpTools(user:User,payload:Payload,confirmation:unknown):string[]|undefined {
+  if(typeof confirmation!=='string'||!(/^[A-Za-z0-9_-]{24}$/).test(confirmation))return;
+  const check=one<{tools:string}>(
+    'SELECT tools FROM mcp_connection_checks WHERE id=? AND owner=? AND endpoint=? AND expires>?',
+    confirmation,user.id,mcpCheckEndpoint(payload),Date.now());
+  return check?JSON.parse(check.tools):undefined;
+}
 export function cleanPayload(user:User,kind:AssetKind,p:any):Payload {
   requireThat(p&&typeof p==='object',400,'자료 내용을 확인하세요.');
   if(kind==='mcp'){
-    requireThat(user.login&&process.env.STUDIO_ADMIN_IDS?.split(',').includes(user.id),403,'MCP 서버 등록은 운영자에게 허용됩니다.');
+    const connection=cleanMcpEndpoint(user,p);
     requireThat(Array.isArray(p.tools)&&p.tools.length>0&&p.tools.length<=30&&p.tools.every((s:any)=>typeof s==='string'&&/^[a-zA-Z0-9_.-]{1,64}$/.test(s)),400,'허용 도구 이름을 확인하세요.');
-    const credentialEnv=p.credentialEnv?String(p.credentialEnv):undefined;
-    requireThat(!credentialEnv||/^STUDIO_CONNECTOR_[A-Z0-9_]+$/.test(credentialEnv),400,'STUDIO_CONNECTOR_로 시작하는 환경변수를 지정하세요.');
-    return {content:'',url:endpoint(p.url),testUrl:p.testUrl?endpoint(p.testUrl):undefined,credentialEnv,tools:p.tools,readOnlyTools:(Array.isArray(p.readOnlyTools)?p.readOnlyTools:[]).filter((s:string)=>p.tools.includes(s))};
+    return {
+      ...connection,
+      testUrl:p.testUrl?(connection.publicEndpoint?publicMcpEndpoint:endpoint)(p.testUrl):undefined,
+      tools:p.tools,
+      readOnlyTools:(Array.isArray(p.readOnlyTools)?p.readOnlyTools:[]).filter((s:string)=>p.tools.includes(s)),
+    };
   }
   if(kind==='skill'){const files=skillFiles(p.files?.length?p.files:p.archive?[]:[{path:'SKILL.md',data:Buffer.from(stringArg(p.content,'Skill 지침',200000)).toString('base64')}],p.archive);
     const main=files.find(f=>f.path.toLowerCase()==='skill.md')!;
@@ -215,17 +267,26 @@ export function createLibraryLookupConnection(user:User,name:string){
   });
 }
 
-export function writeAsset(user:User,b:any){
+export function writeAsset(user:User,b:any,mcpSource:'configured'|'discovered'='configured'){
   const prev=b.id?assetRow(b.id):null;requireThat(!prev||prev.owner===user.id,403,'내 자료만 편집할 수 있습니다.');
   const kind=prev?.kind??b.kind;requireThat(['skill','mcp','document','knowledge'].includes(kind),400,'자료 유형을 확인하세요.');
-  if(prev?.kind==='mcp')requireThat(!readAsset(user,prev.id,prev.version).payload.builtin,409,'기본 도서관 MCP의 도구 설정은 고정되어 있습니다.');
-  const name=stringArg(b.name,'이름',120),payload=cleanPayload(user,kind,b.payload);
+  const previousMcp=prev?.kind==='mcp'?readAsset(user,prev.id,prev.version).payload:undefined;
+  requireThat(!previousMcp?.builtin,409,'기본 도서관 MCP의 도구 설정은 고정되어 있습니다.');
+  const discovered=kind==='mcp'&&mcpSource==='discovered';
+  const name=stringArg(b.name,'이름',120);
+  requireThat(b.payload&&typeof b.payload==='object',400,'자료 내용을 확인하세요.');
+  const payload=discovered?cleanMcpEndpoint(user,b.payload):cleanPayload(user,kind,b.payload);
+  const fingerprint=discovered?[payload,b.mcpConfirmation??null]:[payload];
   function persist(){const a=prev?assetRow(prev.id):null;requireThat(!a||Number(b.baseVersion)===a.version,409,'자료의 다른 판이 먼저 저장되었습니다.');
-    return storeEdition(user,kind,name,payload,a);}
+    if(!discovered)return storeEdition(user,kind,name,payload,a);
+    const previousTools=previousMcp&&mcpCheckEndpoint(previousMcp)===mcpCheckEndpoint(payload)?previousMcp.tools:undefined;
+    const tools=checkedMcpTools(user,payload,b.mcpConfirmation)??previousTools??[];
+    return storeEdition(user,kind,name,{...payload,tools},a);
+  }
   const base=Number(b.baseVersion);
   const save=()=>prev
-    ?saveAssetOnce(user,b.requestKey,['edition',prev.id,base,kind,name,payload],persist,base+1)
-    :saveAssetOnce(user,b.requestKey,['save',kind,name,payload],persist,1);
+    ?saveAssetOnce(user,b.requestKey,['edition',prev.id,base,kind,name,...fingerprint],persist,base+1)
+    :saveAssetOnce(user,b.requestKey,['save',kind,name,...fingerprint],persist,1);
   return db().isTransaction?save():tx(save);
 }
 export function assetShare(user:User,id:string,v:unknown,rotate:boolean,requested?:number|string,revision?:number) {return tx(()=>{const a=assetRow(id);requireThat(a.owner===user.id&&user.login,403,'로그인한 소유자만 공유할 수 있습니다.');

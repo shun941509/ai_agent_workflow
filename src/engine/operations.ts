@@ -8,6 +8,8 @@ import {editionIdentifier,questionMarkdownName,replyFields} from '../domain/repl
 import {structuredInput} from './values';
 import {updateMarkdownSection} from '../domain/markdown-section.mjs';
 import {checkStarterInspection,readStarterList} from '../domain/inspection-starters.mjs';
+import {assessReleaseCycle, releaseCyclePlan} from '../domain/release-cycle-evidence';
+import {assessWeeklyReport, recordWeeklyReportLearning, weeklyReportPlan} from '../domain/weekly-report-review';
 import { mcpScope, toolPin } from '../domain/mcp-scope';
 import { LimitReached, RunAborted, Session, Stopped, Suspended, allowed, message, token, type Scope } from './session';
 import { asText, at, buildIndex, distinctPassages, flattened, integer, isPassage, list, object, originalPassageLines, readable, record, resolve, searchIndex, strings, type IndexedPassage } from './values';
@@ -467,10 +469,11 @@ export async function evaluate(node:Block,scope:Scope,bindings:Values,s:Session,
     case 'approval.action':{
       const name=asText(c.tool),args=toolArgs(c.args,fields);
       const connector=scope.connectors?.length?toolPin(name,scope.connectors):undefined;
-      const result=await s.ask(node,path,{kind:'approval',prompt:c.prompt||name+' 실행을 승인할까요?',operation:{tool:name,args,connector}},
+      const operation=s.toolOperation(name,args,connector),{externalMcpUrl}=operation;
+      const result=await s.ask(node,path,{kind:'approval',prompt:c.prompt||name+' 실행을 승인할까요?',operation},
         {showApprovalNote:Boolean(c.prompt?.trim())});
       const id=token({run:s.request.runId,path,name,args});
-      if(result.approved===true)s.state.memo['approval:'+id]={digest:token(connector?{name,args,connector}:{name,args}),template:token(c.args??{})};
+      if(result.approved===true)s.state.memo['approval:'+id]={digest:token(connector?{name,args,connector}:{name,args}),template:token(c.args??{}),...(externalMcpUrl?{externalMcpUrl}:{})};
       return finished({approved:result.approved===true,approvalId:id,args},[result.approved===true?'approved':'rejected']);
     }
     case 'tool.invoke':case 'error.compensate':{
@@ -498,6 +501,13 @@ export async function evaluate(node:Block,scope:Scope,bindings:Values,s:Session,
       });
       const wrong=Object.entries(object(c.types)).filter(([k,t])=>{const val=at(v,k);return val!==undefined&&(val===null?'null':Array.isArray(val)?'array':typeof val)!==t;}).map(([k])=>k);
       if(missing.length||wrong.length)throw new Error('입력 검증 실패: '+[...new Set([...missing,...wrong])].join(', '));
+      if(c.releaseCycleRule==='plan')return finished(releaseCyclePlan(object(v).request, bindings.previous));
+      if(c.releaseCycleRule==='observations')return finished(assessReleaseCycle(input, bindings.plan));
+      if(c.releaseCycleRule==='improvement')return finished({...object(v),improvement:asText(bindings.improvement)});
+      if(c.weeklyReportRule==='plan')return finished(weeklyReportPlan(object(v).request,bindings.previous,structuredInput(bindings.packets)));
+      if(c.weeklyReportRule==='inspect'||c.weeklyReportRule==='review')
+        return finished(assessWeeklyReport(v,bindings.previous,bindings.correction));
+      if(c.weeklyReportRule==='learn')return finished(recordWeeklyReportLearning(v,bindings.suggestion));
       if(c.inspectionRule==='return-list')readStarterList(v);
       if(c.inspectionRule==='first-receipt')return finished(v,undefined,{inspectionReport:checkStarterInspection(v).report});
       return finished(v);

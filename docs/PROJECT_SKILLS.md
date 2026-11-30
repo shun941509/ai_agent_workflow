@@ -41,7 +41,11 @@
 
 ## 작업실 Agent에 지침 연결하기
 
-**웹 개발** 입문은 `frontend-design`으로 반납 목록에서 장비 번호·검수 상태·재대여 승인을 읽는 방식을 검토한다. 초급은 Hookdeck의 `webhook-handler-patterns`로 검수 알림 한 건과 그 알림이 남긴 처리 이력을 연결한다. 중급은 Superpowers의 `test-driven-development`로 수신 전후에 관찰할 값과 확인 결과를 대조한다. 실습마다 해당 원본 Skill을 담당 Agent에 연결하며, **내 사본으로 시작**과 Agent ZIP에서도 그 원문을 열 수 있다. [입문·초급·중급 사용법](../README.md#웹-개발-입문부터-중급까지-검수-알림-한-건-따라가기)
+고급 **이 변경을 배포해도 될까?**에서는 `ruflo-review-coordinator`를 첫 분담과 최종 판단에 연결한다. 실제 병렬 실행은 Studio가 맡는다. `code-review`를 읽는 두 담당자는 각각 코드 품질과 요구사항을 검토하고, `to-questionnaire`는 근거가 부족할 때만 추가 질문을 작성한다. 대표의 자료판에서 Studio용 지침과 비교용 Ruflo 원문을 함께 읽을 수 있다. [실습 사용법](../README.md#검토팀에-변경안-배포-판단-맡기기) · [동봉한 Skill의 출처](../vendor/lesson-skills/README.md)
+
+중급 **행사 신청이 정원을 넘으면 어떻게 할까?**는 `grilling`으로 접수 담당자에게 먼저 묻고, `to-questionnaire`로 운영팀이 답할 문항을 만든다. 중급 **현장 인터뷰로 신입 안내문 쓰기**는 `writing-fragments`로 인터뷰에서 글감을 고르고, 도입 후보 작성과 최종 집필에 같은 `writing-shape` 원본을 연결한다. 두 실습의 상세 화면에서 Matt Pocock의 Skill Atlas를 읽을 수 있다. [실습 사용법](../README.md#여러-skill로-질문지와-안내문-만들기)
+
+**웹 개발** 입문은 `frontend-design`으로 반납 목록에서 장비 번호·검수 상태·재대여 승인을 읽는 방식을 검토한다. 초급은 Hookdeck의 `webhook-handler-patterns`로 검수 알림 한 건과 그 알림이 남긴 처리 이력을 연결한다. 중급은 Agent Skills의 `test-driven-development`로 수신 전후에 관찰할 값과 확인 결과를 대조한다. 실습마다 해당 원본 Skill을 담당 Agent에 연결하며, **내 사본으로 시작**과 Agent ZIP에서도 그 원문을 열 수 있다. [입문·초급·중급 사용법](../README.md#웹-개발-입문부터-중급까지-검수-알림-한-건-따라가기)
 
 **웹 개발** 고급 실습은 여섯 원본 Skill을 담당별로 연결한다. 문서 담당은 `find-docs`, 디자인 담당은 `frontend-design`, 개발 담당은 `test-driven-development`, UI 담당은 `web-artifacts-builder`, 백엔드 담당은 `webhook-handler-patterns`, 도구 제작 담당은 `skill-creator`를 읽는다. 학습자는 검수 알림을 두 번 입력한 실제 기록을 여섯 역할에 제공한다. ZIP에서는 각 역할의 지침과 부속 파일을 열 수 있다. [검수 알림 실습](../README.md#웹-개발-실습에서-검수-알림을-두-번-보내기)
 
@@ -78,6 +82,8 @@
 예상한 지침이 보이지 않으면 세션의 작업 디렉터리와 파일 우선순위를 확인한다. Codex는 전역 지침을 읽은 뒤 프로젝트 루트에서 작업 디렉터리까지 탐색한다. 루트를 찾지 못하면 현재 디렉터리만 확인한다. 각 디렉터리에서는 내용이 있는 `AGENTS.override.md`, `AGENTS.md`, 설정한 대체 이름 순으로 최대 한 파일을 읽고, 충돌하면 작업 디렉터리에 가까운 지침을 우선한다. 파일을 바꿨다면 새 세션에서 확인한다. [OpenAI 공식 지침 탐색 문서](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 ## 설치 목록
+
+2026년 11월 30일 기준 전체 항목은 [프로젝트·전역 Skill과 외부 가이드](SKILL_INVENTORY.ko.md)에서 작업별로 찾을 수 있다. [플러그인 제공 Skill](PLUGIN_SKILLS.ko.md)은 패키지와 버전별로 정리했다. 아래 표는 11월 25일의 설치 기록이다.
 
 2026년 11월 25일 작업 폴더를 기준으로, [프로젝트 스킬 폴더](../.agents/skills)에서 `SKILL.md`를 확인한 스킬은 **72개**다. 이 중 71개는 [잠금 파일](../skills-lock.json)에 기록돼 있다. 별도로 설치된 `distilly` 1.0.0의 출처와 버전은 [패키지 정보](../.agents/skills/distilly/package.json)에서 확인할 수 있다.
 

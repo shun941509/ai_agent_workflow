@@ -27,6 +27,7 @@ import McpToolPicker from './McpToolPicker';
 import { InlineSourceEditor, type SaveReferenceDocument } from './InlineSourceEditor';
 import { dynamicLessonRangeNote } from '../../domain/dynamic-lesson-policy';
 import { projectWorkOptions } from '../../domain/web-project-work';
+import { canSetExportModel } from '../../domain/agent-export';
 import type { RecoveryDraft } from './source-drafts';
 import { ReplyFieldsEditor } from './ReplyFieldsEditor';
 import { CategoryEditor } from './CategoryEditor';
@@ -77,6 +78,13 @@ export function Palette({
   selection,
   showCatalog,
   onShowCatalog,
+  compactOpen,
+  folded,
+  onToggleFolded,
+  onOpenCompact,
+  onCloseCompact,
+  onContentFocus,
+  onInspect,
   onPick,
   onFind,
   panelRef,
@@ -89,10 +97,18 @@ export function Palette({
   selection: Selection;
   showCatalog: boolean;
   onShowCatalog: (show: boolean) => void;
+  compactOpen: boolean;
+  folded: boolean;
+  onToggleFolded: () => void;
+  onOpenCompact: (catalog: boolean) => void;
+  onCloseCompact: () => void;
+  onContentFocus: () => void;
+  onInspect: (trigger: HTMLButtonElement) => void;
   onPick: (id: string) => void;
   onFind: (id: string) => void;
   panelRef: React.Ref<HTMLElement>;
 }) {
+  const contentId = useId();
   const [query, setQuery] = useState('');
   const [blockQuery, setBlockQuery] = useState('');
   const [group, setGroup] = useState('');
@@ -157,11 +173,29 @@ export function Palette({
     return [{entry, type, description, timedForm}];
   });
   return (
-    <aside ref={panelRef} className="ws-palette" aria-label="블록 팔레트">
-      <div className="ws-panel-heading">
+    <aside ref={panelRef} className="ws-palette" data-compact-open={compactOpen || undefined} aria-label="블록 팔레트">
+      <header className="ws-panel-heading">
         <h2><Icon name="layers" size={16} />블록 팔레트</h2>
-      </div>
-      <div className="ws-palette-mode">
+        <button className="ws-palette-fold ws-icon-button" type="button" aria-expanded={!folded} aria-controls={contentId}
+          aria-label={folded ? '블록 팔레트 펼치기' : '블록 팔레트 접기'} title={folded ? '블록 팔레트 펼치기' : '블록 팔레트 접기'} onClick={onToggleFolded}>
+          <Icon name="back" size={15} />
+        </button>
+      </header>
+      <section className="ws-palette-shortcuts" aria-label="블록 도구">
+        <button type="button" aria-expanded={compactOpen && !showCatalog} aria-controls={contentId}
+          onClick={() => compactOpen && !showCatalog ? onCloseCompact() : onOpenCompact(false)}>
+          <Icon name="layers" size={15} />현재 블록
+        </button>
+        <button type="button" aria-expanded={compactOpen && showCatalog} aria-controls={contentId}
+          onClick={() => compactOpen && showCatalog ? onCloseCompact() : onOpenCompact(true)}>
+          <Icon name="plus" size={15} />블록 추가
+        </button>
+        <button type="button" onClick={event => onInspect(event.currentTarget)}>
+          <Icon name="settings" size={15} />속성 열기
+        </button>
+      </section>
+      <section id={contentId} className="ws-palette-content" onFocus={onContentFocus}>
+      <div className="ws-palette-mode" role="group" aria-label="블록 팔레트 보기">
         <button type="button" aria-pressed={!showCatalog} onClick={() => onShowCatalog(false)}>현재 블록</button>
         <button type="button" aria-pressed={showCatalog} onClick={() => onShowCatalog(true)}><Icon name="plus" size={13}/>블록 추가</button>
       </div>
@@ -200,7 +234,7 @@ export function Palette({
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <div className="ws-tabs">
+      <div className="ws-tabs" role="group" aria-label="추가할 블록 범위">
         <button aria-pressed={tab === 'level'} onClick={() => onTab('level')}>
           추천
         </button>
@@ -257,6 +291,7 @@ export function Palette({
         )}
       </div>
       </>}
+      </section>
     </aside>
   );
 }
@@ -610,6 +645,12 @@ export function Inspector(props: InspectorProps) {
   const selectedAsset=filteredAssets.find(a=>a.id===node?.config.assetId);
   const registeredSkill = node?.type === 'instruction.skill' && Boolean(node.config.assetId);
   const accessibleVersions=selectedAsset ? accessibleEditions(selectedAsset) : [];
+  const blockName = menu && (
+    <dl className="ws-field">
+      <dt>블록 이름</dt>
+      <dd>{menu.name}</dd>
+    </dl>
+  );
   const nameField = node && (
     <label className="ws-field">
       <span>이름</span>
@@ -676,6 +717,7 @@ export function Inspector(props: InspectorProps) {
             <p className="ws-hint">
               {spec?.description || '이전 형식의 블록입니다. 대체할 블록을 추가한 뒤 연결을 수정하세요.'}
             </p>
+            {blockName}
             {aiTask ? <div className="ws-task-fields">{nameField}{modeField}</div> : nameField}
           </>}
           {isTerminal && (
@@ -758,6 +800,7 @@ export function Inspector(props: InspectorProps) {
             change={minutes => update(editReplySettings(node,{replyTimeoutMinutes:minutes}))} />}
           {inlineDocument && <details className="ws-detail">
             <summary>이름·자료판 설정</summary>
+            {blockName}
             {nameField}
             {assetPicker}
           </details>}
@@ -790,6 +833,16 @@ export function Inspector(props: InspectorProps) {
           )}
           <details className="ws-detail ws-advanced-settings">
             <summary>고급 설정</summary>
+            {canSetExportModel(node) && <>
+              <label className="ws-field">내보낸 Agent의 실행 모델
+                <select value={node.config.exportModelMode === 'custom' ? 'custom' : 'main'} aria-describedby={linksHeadingId + '-model-hint'}
+                  onChange={event => setField('exportModelMode', event.target.value === 'custom' ? 'custom' : undefined)}>
+                  <option value="main">메인 모델 사용</option>
+                  <option value="custom">별도 모델 직접 지정</option>
+                </select>
+              </label>
+              <p id={linksHeadingId + '-model-hint'} className="ws-hint">웹 시험 실행은 작업실 공통 모델을 사용합니다. 별도 모델은 Agent 내보내기에서 지정합니다.</p>
+            </>}
             {props.rootScope && !node.graph && ['ai.single_task', 'agent.delegate'].includes(node.type) && Object.hasOwn(node.config, 'projectWork') &&
               <label className="ws-field"><span>내보낸 Agent의 프로젝트 작업</span>
                 <select value={node.config.projectWork} onChange={event => setField('projectWork', event.target.value)}>

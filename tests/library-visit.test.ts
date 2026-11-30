@@ -41,7 +41,7 @@ test('새 방문 준비 실습은 수령 규정 두 판과 실제 자료 네 종
   assert.equal(payload.url, undefined);
   assert.equal(payload.testUrl, undefined);
   assert.equal(payload.credentialEnv, undefined);
-  assert.throws(() => writeAsset(user, {kind:'mcp', name:'다른 연결', payload}), /운영자/);
+  assert.throws(() => writeAsset(user, {kind:'mcp', name:'다른 연결', payload}), {status:400});
   assert.throws(() => writeAsset(user, {id:connector.id, baseVersion:1, name:'수정', payload}));
   const bound = bindRunAssets(graph,user);
   bound.validate();

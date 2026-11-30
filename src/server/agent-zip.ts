@@ -13,6 +13,8 @@ import {inspectionExampleHtml, inspectionReceiverModule} from '../domain/equipme
 import {inspectionRecoveryHtml, inspectionRecoveryModule} from '../domain/equipment-inspection-recovery-example';
 import {inspectionStartersHtml} from '../domain/equipment-inspection-starters-example';
 import {inspectionStarterFile, inspectionStarterPage} from '../domain/inspection-starter-page';
+import {releaseCycleRuleInstructions} from '../domain/release-cycle-evidence';
+import {weeklyReportRuleInstructions} from '../domain/weekly-report-review';
 import {questionMarkdownName, replyFields} from '../domain/reply-form';
 import {integer} from '../engine/values';
 import {mcpConfigFiles} from './agent-mcp-export';
@@ -23,6 +25,7 @@ import {roleRegistrationFiles, type ExportRole} from './agent-role-files';
 import {parallelInstructions} from './agent-parallel-instructions';
 import {outputInstructions} from './agent-output-instructions';
 import {budgetFieldValue, runBudgetInstruction, runBudgetReadme, stageBudgetInstruction} from './agent-budget-instructions';
+import {modelEnvTemplate, modelReadme, modelStepInstructions} from './agent-model-instructions';
 
 type Resource = ExportPackage['resources'][number];
 const oneLine = (text: string) => text.replace(/[\r\n]+/g, ' ').trim();
@@ -109,8 +112,9 @@ function preparationSections(pkg: ExportPackage) {
   return sections;
 }
 
-function agentInstructions({title, graph, resources}: ExportPackage, preparation: Map<string, ExportPreparation[]>) {
+function agentInstructions({title, lesson, graph, resources, modelBindings = []}: ExportPackage, preparation: Map<string, ExportPreparation[]>) {
   const byKey = new Map(resources.map(resource => [resource.key, resource]));
+  const modelsByStep = new Map(modelBindings.map(binding => [JSON.stringify(binding.stepPath), binding]));
   const pins = new Map<string, Resource>();
   const common = [
     '# ' + oneLine(title), '',
@@ -123,6 +127,7 @@ function agentInstructions({title, graph, resources}: ExportPackage, preparation
     '현재 Workflow의 활성 경로를 모두 마친 뒤 결과를 한 번 전달하세요. 정상 종료가 하나면 그 값, 여러 개면 설계의 블록 순서대로 모은 목록을 사용하세요. 일반 실패 경로가 있어도 대기 중인 다른 경로는 회신 후 처리하고, 전체 중지·병렬 전체 중단이면 남은 대기를 닫으세요. 최종 결과에 포함된 생성 파일은 실제 저장 경로로 안내하세요.',
     runBudgetInstruction,
   ];
+  if (modelsByStep.size) common.push('별도 모델 단계는 [블록별 모델 설정](README.md#step-models)을 따르세요. 지정한 모델과 인증을 해당 호출에만 적용하고, 다른 단계와 병렬 호출의 모델은 유지하세요. API 키는 사용자가 로컬에서 연결합니다. Agent는 `.env`의 내용이나 키 값을 읽거나 출력하지 마세요.');
   if (preparation.size) common.push(
     '선택한 실행 경로에서 준비 링크가 있는 단계에 도달하면 [README의 실행 준비](README.md#workflow-preparation) 중 그 단계의 항목만 확인하세요. 현재 입력·호출자·선택한 출구에 필요한 조건이 갖춰져 있으면 바로 진행하세요.');
   if (preparation.has('prep-workflow')) common.push(
@@ -131,6 +136,8 @@ function agentInstructions({title, graph, resources}: ExportPackage, preparation
   const exampleFiles = new Set<string>();
   const roles = new Map<string,ExportRole>();
   const hasProjectWork = graph.nodes.some(node => projectWorkFor(node));
+  if (lesson === 'release-review-cycle') common.push(
+    '이 실습의 작업 폴더는 ZIP을 푼 폴더입니다. [예약 메모 수정과 재시험](README.md#booking-cycle)의 순서로 개발 담당이 booking-memo.mjs와 booking-memo.test.mjs를 사용하게 하세요. 검증 기록을 요청하는 단계에서는 실제 테스트 출력으로 구성한 후보와 관찰 JSON을 실행자에게 제시하세요.');
   if (hasProjectWork) common.push(
     '대표 Agent는 사용자가 지정한 대상 프로젝트와 화면을 확인하세요. 실제 프로젝트를 다룰 때에는 실행 중인 단계에 지정된 프로젝트 작업만 코딩 도구의 권한 안에서 수행하세요. 담당자의 단일 모델 응답에는 실제 코드와 관찰을 전달하고 반환값에 수행한 작업과 검증 기록을 포함하세요. 예제의 관찰값은 예제 실습에서만 사용하세요.');
   if (hasProjectWork && resources.some(resource => resource.kind === 'skill' && resource.included)) common.push(
@@ -194,9 +201,27 @@ function agentInstructions({title, graph, resources}: ExportPackage, preparation
       const definition = byType.get(node.type);
       lines.push((definition?.name ?? node.type) + ' · ' + node.id);
       if (definition) lines.push('', definition.description);
+      const model = modelsByStep.get(JSON.stringify(stage.stepPath));
+      if (model) {
+        const [label, instruction] = modelStepInstructions(model);
+        lines.push('', label, instruction);
+        if (delegated) roleLines.push('', label, '호출자가 이 작업 번호에 배정한 모델을 확인한 뒤 시작하세요. 실제 실행 모델이 배정과 다르거나 불명확하면 작업을 보류하고 호출자에게 알리세요. 이번에 메인 모델을 쓸 때는 호출자가 이 작업에 대해 받은 사용자 선택을 확인하세요.');
+      }
       if (node.type === 'data.transform' && config.operation === 'markdown-section') {
         lines.push('', '원본 Markdown 본문에 새 절을 병합하세요. 새 절의 시작 마커, 제목, 본문과 끝 마커를 확인하세요. 기존 마커가 한 쌍이면 그 구간만 교체하고, 마커가 없으면 같은 제목의 절을 교체하거나 문서 끝에 추가하세요. 코드 울타리 안의 제목·마커는 건너뛰고 원래 줄바꿈과 앞뒤 내용을 보존하세요. 마커가 중복되거나 짝이 맞지 않으면 오류 경로를 따르세요.');
+      } else if (node.type === 'data.validate' && typeof config.releaseCycleRule === 'string' &&
+          Object.hasOwn(releaseCycleRuleInstructions, config.releaseCycleRule)) {
+        const rule = config.releaseCycleRule as keyof typeof releaseCycleRuleInstructions;
+        lines.push('', releaseCycleRuleInstructions[rule]);
+      } else if (node.type === 'data.validate' && typeof config.weeklyReportRule === 'string' &&
+          Object.hasOwn(weeklyReportRuleInstructions, config.weeklyReportRule)) {
+        const rule = config.weeklyReportRule as keyof typeof weeklyReportRuleInstructions;
+        lines.push('', weeklyReportRuleInstructions[rule]);
       } else if (blockInstructions[node.type]) lines.push('', blockInstructions[node.type]);
+      if (lesson === 'release-review-cycle' && node.type === 'memory.access') {
+        if (config.key === '예약 메모 검증 원문') lines.push('이 기억은 작업 폴더의 review-observations.json입니다. 검증된 후보와 원본 관찰 배열을 담으세요.');
+        if (config.key === '예약 메모 후보 검증') lines.push('이 기억은 작업 폴더의 review-memory.json입니다. 후보와 원본 관찰 배열에 개선 담당의 다음 계획 제안을 함께 담아 인계하세요. 읽기 단계에서는 파일이 없으면 이전 기록 없음으로 처리하세요.');
+      }
       const projectWork = !parent && projectWorkFor(node);
       if (projectWork) lines.push('', '대표 Agent의 프로젝트 작업 · ' + projectWork.label, '', projectWork.instruction);
       if (node.type === 'control.wait' || node.type === 'input.form') {
@@ -424,11 +449,16 @@ function readme(pkg: ExportPackage, {split, shared, roles, createsFiles, hasProj
     '1. ZIP 전체를 새 폴더에 푸세요.',
     '2. Codex, Claude Code 또는 OpenCode에서 AGENTS.md가 있는 폴더를 작업 폴더로 열고 새 대화를 시작하세요.',
     '3. “이 Workflow로 다음 내용을 처리해 줘”라고 요청하고 작업할 내용을 입력하거나 파일을 첨부하세요.',
-    '', '각 도구의 기존 로그인과 모델 설정을 사용합니다. CLAUDE.md도 AGENTS.md를 참조합니다. 검토 요청이 나오면 대화에서 승인 또는 수정 의견을 보내세요.',
+    '', (pkg.modelBindings?.length ? '메인 모델은 코딩 도구의 기존 로그인과 모델 설정을 사용합니다.' : '각 도구의 기존 로그인과 모델 설정을 사용합니다.') +
+      ' CLAUDE.md도 AGENTS.md를 참조합니다. 검토 요청이 나오면 대화에서 승인 또는 수정 의견을 보내세요.',
     split ? 'AGENTS.md에서 시작 단계를 찾아 여세요. 상세 지침은 workflow/ 안에 있으며 현재 단계에 연결된 파일을 따라 읽으면 됩니다.' :
       '단계·분기·승인 조건은 AGENTS.md에서 확인할 수 있습니다.',
   ];
+  lines.push(...modelReadme(pkg.modelBindings ?? []));
   const starterPage = inspectionStarterPage(pkg.lesson);
+  if (pkg.lesson === 'weekly-operations-review') lines.push('', '## 주간 운영 보고서 검토', '',
+    '같은 대화에서 “1주차를 검토해 주세요.”부터 시작해 한 주의 보고서를 받으면 다음 주차를 요청하세요. 원자료 단계에 연결한 자료에서 해당 주차의 건수와 주장을 읽으세요.',
+    '각 주의 보고서에서 첫 검토자, 배정 이유, 검토 전 누적 건수와 이번에 발견한 문제를 확인하세요. 기억은 현재 대화 안에서 주차별로 보관하고 같은 주차를 다시 요청하면 기존 기록을 교체하세요. 새 대화에서는 첫 주부터 다시 실습할 수 있습니다.');
   if (starterPage) lines.push('', '## 장비 반납 기초 실습', '',
     '[이 수준의 실습 열기]('+starterPage+'). 압축을 푼 HTML을 브라우저에서 열면 외부 계정 없이 실습할 수 있습니다.',
     '입문에서 만든 반납 목록을 초급의 입력으로 사용하고, 검수 알림 한 건을 반영한 기록을 중급에서 검증하세요. 같은 창에서는 다음 수준을 눌러 이어갈 수 있고, 새 창에서는 이전 수준에서 내려받은 JSON 파일을 불러오세요.');
@@ -439,6 +469,11 @@ function readme(pkg: ExportPackage, {split, shared, roles, createsFiles, hasProj
   else if (pkg.lesson === 'equipment-inspection-web') lines.push('', '## 검수 알림 실습', '',
     '이 폴더의 [장비 반납 목록](equipment-inspection.html)을 브라우저로 여세요. 기본 검수 알림을 그대로 두고 “알림 입력”을 두 번 누르세요. A-17의 검수 상태, 다른 장비와 재대여 승인 상태, 처리 이력 건수를 확인하세요.',
     '“검증 기록 복사”로 받은 기록을 Workflow에 전달하세요. Node.js 24 이상이 있는 PC에서는 이 폴더에서 `node --test inspection-webhook.test.mjs`를 실행하세요. 임시 로컬 HTTP 서버가 같은 검수 알림을 두 번 받고, 테스트가 화면과 같은 처리 규칙으로 상태와 이력을 확인합니다.');
+  else if (pkg.lesson === 'release-review-cycle') lines.push('', '<a id="booking-cycle"></a>', '', '## 예약 메모 수정과 재시험', '',
+    '1. 새 폴더에 압축을 풀고 코딩 도구에서 “후보 C를 검토해 주세요”라고 요청하세요. Node.js 24 이상에서 `node --test booking-memo.test.mjs`를 실행합니다. 두 시험은 PC 안의 임시 HTTP 수신기에 전송된 메모와 요청 횟수를 각각 출력합니다. 처음에는 R1 정상 메모, R2 공백 입력 순서입니다.',
+    '2. 개발 담당은 수정 전의 종료 코드, 두 시험의 JSON 관찰 행과 실패 사유를 검토 담당에게 전달하세요. 검증 원문은 이 폴더의 `review-observations.json`에 저장하세요. candidate에는 후보판, observations에는 출력된 행을 실행 순서대로 넣으세요. 개선 담당은 이 기록과 다음 검증 방법·담당자를 담은 improvement를 `review-memory.json`에 묶어 다음 계획에 넘기세요.',
+    '3. 같은 대화에서 “후보 D를 검토해 주세요”라고 요청하세요. 대표는 기억 파일에서 지난 실패의 후보판·입력·기대값·실제를 확인해 첫 회귀 시험을 배정합니다. 파일의 근거가 비어 있으면 기본 순서를 사용한 이유를 밝히세요.',
+    '4. 개발 담당은 [예약 메모 소스](booking-memo.mjs)를 실제로 수정하고 [기존 테스트](booking-memo.test.mjs)의 기대값을 유지한 채 같은 명령을 실행하세요. 테스트는 파일에 남긴 실패 항목을 먼저 실행합니다. 검토 담당은 두 입력의 수정 전후 저장 횟수·저장된 값과 오류 문구를 비교하세요. 판이 다르거나 관찰이 빠졌거나 첫 회귀 시험의 순서가 어긋났다면 보류하고 이전 기억을 보존하세요. 두 관찰을 확인하면 이번 보고서와 기억에 다음 계획을 남기세요.');
   else if (hasProjectWork) lines.push('', '## 기존 웹 프로젝트에 적용하기', '',
     '코딩 도구에서 대상 프로젝트 폴더에 접근할 수 있도록 열고 그 경로와 개선할 화면, 재현할 조작을 알려 주세요. 예제로 실습하려면 작업실에서 내려받은 order-management.html을 ZIP을 푼 폴더에 두고 그 파일을 지정하세요.',
     '대표 Agent가 단계에 따라 실제 소스를 조사하거나 작업 사본을 수정하고 Windows PC 브라우저에서 확인합니다. 결과에서 바뀐 파일, 실제로 확인한 조작과 미검증 항목을 확인하세요.');
@@ -480,12 +515,21 @@ function readme(pkg: ExportPackage, {split, shared, roles, createsFiles, hasProj
 export function buildAgentZip(input: ExportPackage): Uint8Array<ArrayBuffer> {
   const pkg = prepareAgentSkills(input);
   const entries: Record<string, Uint8Array> = Object.create(null);
+  if (pkg.modelBindings?.length) {
+    entries['.env'] = strToU8(modelEnvTemplate(pkg.modelBindings));
+    entries['.gitignore'] = strToU8('/.env\n');
+  }
   const preparation = preparationSections(pkg);
   const instructions = agentInstructions(pkg, preparation);
   for (const [path, body] of Object.entries(instructions.files)) entries[path] = strToU8(body);
   entries['CLAUDE.md'] = strToU8('@AGENTS.md\n');
   entries['README.md'] = strToU8(readme(pkg, instructions, preparation));
   if (inspectionStarterPage(pkg.lesson)) entries[inspectionStarterFile] = strToU8(inspectionStartersHtml);
+  if (pkg.lesson === 'release-review-cycle') {
+    for (const file of ['booking-memo.mjs','booking-memo.test.mjs']) {
+      entries[file] = readFileSync(join(process.cwd(), 'src/domain', file));
+    }
+  }
   if (pkg.lesson === 'equipment-inspection-web' || pkg.lesson === 'equipment-inspection-recovery') {
     entries['inspection-receiver.mjs'] = strToU8(inspectionReceiverModule);
     entries['inspection-webhook.mjs'] = readFileSync(join(process.cwd(),'src/domain/inspection-webhook.mjs'));

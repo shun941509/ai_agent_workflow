@@ -1,5 +1,5 @@
 import type {Block,Graph} from '../domain';
-import {exportStepNames,exportStepPaths,sharedEditionLabel,type ExportMcp,type ExportPackage,type ExportResource} from '../domain/agent-export';
+import {canSetExportModel,exportModelBindingError,exportStepNames,exportStepPaths,sharedEditionLabel,type ExportMcp,type ExportModelBinding,type ExportPackage,type ExportResource} from '../domain/agent-export';
 import {designPreparation} from '../domain/export-design-preparation';
 import {resourcePreparation} from '../domain/export-resource-preparation';
 import {exportMcp} from './agent-mcp-export';
@@ -14,7 +14,7 @@ import {exportCollectionSources,exportPublicationStatus,type ExportCollectionSta
 import {graphShape,owned,stripGraphGrants} from './projects';
 import {resolveExportWorkflowRefs} from './workflow-refs';
 
-type ExportInput = {id:unknown; title:unknown; graph:unknown; selected?:unknown; previewId?:unknown};
+type ExportInput = {id:unknown; title:unknown; graph:unknown; selected?:unknown; previewId?:unknown; modelBindings?:unknown};
 type ResourceKind = ExportResource['kind'];
 type Material = {key:string; name:string; kind:ResourceKind; version:string; available:boolean; content?:string; attachments?:BundleFile[]; mcp?:ExportMcp; source?:ExportPackage['resources'][number]['source']; unavailableReason?:ExportResource['unavailableReason']};
 const byteLimit=32*1024*1024;
@@ -74,6 +74,7 @@ function collect(user:User,input:ExportInput,selected?:Set<string>):ExportPackag
   const resolved=resolveExportWorkflowRefs(graphShape(input.graph),user,projectId);
   const graph=normalizeKnowledgeReferences(resolved.graph);
   const resources=new Map<string,ExportPackage['resources'][number]>(),files:BundleFile[]=[];
+  const modelBindings:ExportModelBinding[]=[];
   const toolsByPin=new Map<string,readonly string[]>();
   const materialFiles=new Map<string,MaterialFiles>();
   const names=new Map<string,string>(),usedNames=new Set<string>();
@@ -145,7 +146,7 @@ function collect(user:User,input:ExportInput,selected?:Set<string>):ExportPackag
       if(kind==='mcp')toolsByPin.set(JSON.stringify([item.asset.id,item.version]),item.payload.tools??[]);
       if(item.asset.kind==='skill'&&item.payload.requiresScripts)node.config.requiresScripts=true;
       const key=materialKey('asset',item.asset.id,item.version);
-      return {key,kind:item.asset.kind,name:item.asset.name,version:String(item.version),available:kind==='mcp'||Boolean(item.payload.content?.trim()),
+      return {key,kind:item.asset.kind,name:item.asset.name,version:String(item.version),available:kind==='mcp'?Boolean(item.payload.tools?.length):Boolean(item.payload.content?.trim()),
         content:item.payload.content,attachments:item.payload.files,
         ...(node.type==='resource.context'?{source:{id:item.asset.id,assetId:item.asset.id}}:{}),
         ...(kind==='mcp'?{mcp:exportMcp(key,item.asset.name,item.payload)}:{})};
@@ -195,6 +196,11 @@ function collect(user:User,input:ExportInput,selected?:Set<string>):ExportPackag
     const stepNames=exportStepNames(current);
     for(const node of current.nodes){
       const c=node.config,path=[...ids,node.id],labels=[...titles,stepNames.get(node.id)!],step=labels.join(' › ');
+      if(c.exportModelMode==='custom' && canSetExportModel(node))modelBindings.push({stepPath:positions.get(node.id)!,step});
+      else delete c.exportModelMode;
+      // Only the per-block choice is part of the design. Bindings come from this download request.
+      for(const field of Object.keys(c))if(field!=='exportModelMode' && /^exportModel/i.test(field))delete c[field];
+      delete c.modelBindings;
       delete c.exportResource;
       delete c.exportSharedEdition;
       delete c.exportPublication;
@@ -252,14 +258,42 @@ function collect(user:User,input:ExportInput,selected?:Set<string>):ExportPackag
   locateMaterialFiles(materials,files,materialFiles);
   // Use the resolved editions and portable bindings in both the preview and the downloaded guide.
   const preparation=[...designPreparation(graph,toolsByPin),...resourcePreparation(graph,materials)];
-  return {title,lesson:project.lesson ?? undefined,graph,resources:materials,files,preparation};
+  return {title,lesson:project.lesson ?? undefined,graph,resources:materials,files,preparation,...(modelBindings.length>0 && {modelBindings})};
 }
 
 function preview(pkg:ExportPackage){
   const resources=pkg.resources.map(({included,files,mcp,source,skillName,linkedFiles,...resource})=>resource);
   const preparation=pkg.preparation??[];
   const previewId=digest(JSON.stringify([pkg.title,pkg.graph,resources,preparation]));
-  return {resources,preparation,previewId};
+  return {resources,preparation,previewId,modelBindings:pkg.modelBindings??[]};
+}
+
+/** Bind only the explicit custom slots in the re-resolved snapshot, including a shared edition once. */
+function applyModelBindings(slots:ExportModelBinding[],input:unknown) {
+  if(input===undefined)return;
+  const invalid='내보낼 블록의 모델 설정을 다시 확인하세요.';
+  requireThat(Array.isArray(input) && input.length<=slots.length,400,invalid);
+  const remaining=new Map(slots.map(slot=>[JSON.stringify(slot.stepPath),slot]));
+  const environmentNames=new Map<string,string>();
+  for(const entry of input){
+    requireThat(entry && typeof entry==='object' && !Array.isArray(entry) && Array.isArray(entry.stepPath) &&
+      entry.stepPath.every((part:unknown)=>typeof part==='string') &&
+      Object.keys(entry).every(key=>['stepPath','modelId','envVar'].includes(key)),400,invalid);
+    const key=JSON.stringify(entry.stepPath), slot=remaining.get(key);
+    requireThat(slot,400,invalid);
+    remaining.delete(key);
+    const {modelId='',envVar=''}=entry;
+    requireThat(typeof modelId==='string' && typeof envVar==='string',400,invalid);
+    const error=exportModelBindingError(modelId,envVar);
+    if(error)throw new StudioError(400,error);
+    if(modelId)slot.modelId=modelId;
+    if(envVar){
+      const folded=envVar.toUpperCase(), existing=environmentNames.get(folded);
+      requireThat(!existing || existing===envVar,400,'같은 환경변수 이름은 대소문자를 일치시켜 주세요.');
+      environmentNames.set(folded,envVar);
+      slot.envVar=envVar;
+    }
+  }
 }
 
 export function previewAgentExport(user:User,input:ExportInput){
@@ -272,6 +306,7 @@ export function prepareAgentExport(user:User,input:ExportInput){
   const pkg=tx(()=>collect(user,input,selected));
   requireThat(typeof input.previewId==='string'&&input.previewId===preview(pkg).previewId,409,
     '연결한 설계나 자료판이 변경되었습니다. 자료를 다시 확인한 뒤 내려받으세요.');
+  applyModelBindings(pkg.modelBindings??[],input.modelBindings);
   for(const resource of pkg.resources)delete resource.mcpUrl;
   return pkg;
 }

@@ -3,9 +3,16 @@ import { Copy } from 'lucide-react';
 import { GuideFigure } from './GuideFigure';
 import { libraryQuestion, quoteInstruction, type GuideStep } from './content';
 import styles from './GuidePage.module.css';
+import lesson from './GuideWalkthrough.module.css';
 
 type CopyTarget = '작업 지시' | '시험 질문';
 type CopyNotice = { target: CopyTarget; message: string };
+
+function ActionText({text}: {text: string}) {
+  return <>{text.split(/(‘[^’]+’)/).map((part, index) =>
+    part.startsWith('‘') && part.endsWith('’') ? <strong key={index}>{part.slice(1, -1)}</strong> : part
+  )}</>;
+}
 
 function CopySample({ target, sample, notice, onCopy }: {
   target: CopyTarget;
@@ -61,37 +68,43 @@ export function GuideWalkthrough({ step, workButton, children }: {
   if (step.helpId === 'instruction') {
     const [edit, rerun, compare] = step.actions;
     const [instructionImage, resultImage] = step.images;
-    return <div className={styles.walkthrough}>
-      <GuideFigure id={instructionImage} eager />
-      <div className={styles.directions}>
-        <h3>작업 지시 바꾸기</h3>
-        <p>{edit}</p>
-        <CopySample target="작업 지시" sample={quoteInstruction} notice={notice} onCopy={copy} />
-        {workButton}
-        <h3 className={styles.rerunHeading}>같은 질문 다시 보내기</h3>
-        <CopySample target="시험 질문" sample={libraryQuestion} notice={notice} onCopy={copy} />
-        <p>{rerun}</p>
-      </div>
+    return <section className={lesson.exercise}>
+      <section className={lesson.pair}>
+        <section className={lesson.actions}>
+          <h3>작업 지시 바꾸기</h3>
+          <p><ActionText text={edit} /></p>
+          <CopySample target="작업 지시" sample={quoteInstruction} notice={notice} onCopy={copy} />
+          {workButton}
+          <h3 className={styles.rerunHeading}>같은 질문 다시 보내기</h3>
+          <p><ActionText text={rerun} /></p>
+          <CopySample target="시험 질문" sample={libraryQuestion} notice={notice} onCopy={copy} />
+        </section>
+        <GuideFigure id={instructionImage} eager />
+      </section>
       <section className={styles.comparison}>
         <h3>변경 전후 답변</h3>
-        <p>{compare}</p>
+        <p><ActionText text={compare} /></p>
         <div><section><h4>첫 답변</h4><GuideFigure id="04-answer" /></section>
           <section><h4>지시를 바꾼 답변</h4><GuideFigure id={resultImage} /></section></div>
       </section>
-      <div className={styles.directions}>{children}</div>
-    </div>;
+      <footer className={lesson.checkpoint}>{children}</footer>
+    </section>;
   }
 
-  return <div className={styles.walkthrough}>
-    <div className={styles.images}>{step.images.map((id, index) => id === 'source-rule'
-      ? <details className={styles.imageDetail} key={id}><summary>비교할 규정 원문 보기</summary><GuideFigure id={id} /></details>
-      : <GuideFigure id={id} key={id} eager={index === 0} />)}</div>
-    <div className={styles.directions}>
-      <h3>따라 하기</h3>
-      <ul>{step.actions.map(text => <li key={text}>{text}</li>)}</ul>
-      {step.sample && <CopySample target="시험 질문" sample={step.sample} notice={notice} onCopy={copy} />}
-      {workButton}
-      {children}
-    </div>
-  </div>;
+  return <section className={lesson.exercise}>
+    <section className={lesson.pair}>
+      <section className={lesson.actions}>
+        <h3>{step.helpId === 'model' ? '실행 전에 확인하기' : '따라 하기'}</h3>
+        <ol>{step.actions.map(text => <li key={text}><ActionText text={text} /></li>)}</ol>
+        {step.sample && <CopySample target="시험 질문" sample={step.sample} notice={notice} onCopy={copy} />}
+        {workButton}
+      </section>
+      <section className={styles.images}>
+        {step.images.map((id, index) => id === 'source-rule'
+          ? <details className={styles.imageDetail} key={id}><summary>비교할 규정 원문 보기</summary><GuideFigure id={id} /></details>
+          : <GuideFigure id={id} key={id} eager={index === 0} />)}
+      </section>
+    </section>
+    <footer className={lesson.checkpoint}>{children}</footer>
+  </section>;
 }

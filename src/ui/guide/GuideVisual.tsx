@@ -8,10 +8,11 @@ type Props = {
   description: string;
   children: ReactNode;
   compact?: boolean;
+  captionTitle?: ReactNode;
   dialogSize?: 'standard' | 'form' | 'settings';
 };
 
-export function GuideVisual({title, description, children, compact = false, dialogSize = 'settings'}: Props) {
+export function GuideVisual({title, description, children, compact = false, captionTitle, dialogSize = 'settings'}: Props) {
   const [open, setOpen] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -25,12 +26,9 @@ export function GuideVisual({title, description, children, compact = false, dial
     requestAnimationFrame(() => trigger.current?.focus({preventScroll:true}));
   }
 
-  return <>
-    <figure className={styles.figure} aria-labelledby={captionId}>
-      {children}
-      <figcaption className={styles.caption}>
+  const caption = <figcaption className={styles.caption}>
         <span>
-          <strong id={captionId} className={compact ? styles.visuallyHidden : undefined}>{title}</strong>
+          <strong id={captionId}>{captionTitle ?? title}</strong>
           {description}
         </span>
         <button type="button" ref={trigger} className={styles.expand}
@@ -40,7 +38,12 @@ export function GuideVisual({title, description, children, compact = false, dial
           }}>
           <Maximize2 aria-hidden="true" size={16} />크게 보기
         </button>
-      </figcaption>
+      </figcaption>;
+  return <>
+    <figure className={styles.figure} data-compact={compact || undefined} aria-labelledby={captionId}>
+      {compact && caption}
+      {children}
+      {!compact && caption}
     </figure>
     {open && <StudioDialog size={dialogSize} title={label} displayHeading={title} descriptionId={dialogDescriptionId} onClose={close}>
       <div className={styles.tools}>

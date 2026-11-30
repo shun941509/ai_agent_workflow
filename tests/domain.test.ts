@@ -99,13 +99,15 @@ test('오류 처리의 새 선택지만 표시하고 기존 전략도 값을 바
 test('each level offers a web design lesson and all templates use level-appropriate blocks, including nested teams',()=>{
   const webLessons=templates.filter(t=>t.topic==='웹 디자인 개선');
   assert.deepEqual(levels.map(level=>webLessons.filter(t=>t.level===level).length), [1,1,2,3,2]);
-  assert.deepEqual(levels.map(l=>templates.filter(t=>t.level===l).length),[5,5,7,8,7]);
+  assert.deepEqual(levels.map(l=>templates.filter(t=>t.level===l).length),[5,5,9,9,9]);
   assert.deepEqual(templates.filter(t=>t.topic==='웹 개발').map(t=>t.level),levels);
   const equipmentLessons=templates.filter(t=>t.topic==='업무 용어와 판단 기준 정리');
   assert.deepEqual(levels.map(level=>equipmentLessons.filter(t=>t.level===level).length),[1,1,1,1,1]);
   const fixedRoles:Record<string,Record<string,[string,string]>> = {
     'web-design-questions':{interviewer:['요구사항 확인 담당','grilling'],modeler:['용어 정리 담당','domain-modeling']},
     'equipment-return-terms':{writer:['질문지 작성 담당','to-questionnaire'],modeler:['용어 정리 담당','domain-modeling']},
+    'event-registration-questions':{interviewer:['접수 기준 확인 담당','grilling'],writer:['운영팀 질문지 작성 담당','to-questionnaire']},
+    'interview-onboarding-guide':{fragments:['인터뷰 소재 정리 담당','writing-fragments'],openings:['도입 후보 작성 담당','writing-shape'],writer:['신입 안내문 작성 담당','writing-shape']},
   };
   const introSkillTargets:Record<string,Record<string,string>> = {
     'web-design-diagnose':{'skill-diagnose':'diagnose','skill-frontend-design':'diagnose'},
@@ -129,7 +131,7 @@ test('each level offers a web design lesson and all templates use level-appropri
           if(node.id==='validate')assert.equal(node.config.inspectionRule,lesson.level==='입문'?'return-list':'first-receipt');
           continue;
         }
-        // 두 중급 문답 실습에서는 미리 배정한 담당자가 회신 전후의 작업을 맡는다.
+        // 중급 문답 실습에서는 미리 배정한 담당자가 회신 전후의 작업을 맡는다.
         const fixedRole = fixedRoles[lesson.id]?.[node.id];
         if (graph===lesson.graph && fixedRole) {
           assert.equal(node.type,'agent.delegate');

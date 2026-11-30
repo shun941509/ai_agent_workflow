@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Download, FileText, History, MessageSquare, Play, Settings2 } from 'lucide-react';
+import { Download, FileText, History, Paperclip, Play, Settings2, X } from 'lucide-react';
 import { cycleDialogFocus } from './dialog-focus';
 import type { EngineEvent, Prompt } from '../engine/types';
 import type { Graph } from '../domain/types';
@@ -53,6 +53,7 @@ const historyTime=new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'short',
 const show=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v,null,2);
 const msg=(e:unknown)=>e instanceof Error?e.message:String(e);
 const revokedMessage='게시자가 공유를 철회했습니다';
+const externalMcpWarning='외부 MCP 서버에 입력을 보냅니다. 시험 실행에서도 외부 서비스의 데이터가 변경될 수 있습니다. 이 연결의 사용 책임은 실행자에게 있습니다.';
 const requestId=()=>crypto.randomUUID();
 function parseFixture(text:string):Record<string,unknown>{
   try{
@@ -138,6 +139,11 @@ function Files({run}:{run:Run}){
 function PromptReply({prompt,draftKey,disabled,send}:{prompt:Prompt;draftKey:string;disabled:boolean;send:(value:string,approved?:boolean)=>void}){
   const {draft,update}=useReplyDraft(draftKey);
   const {questionFileName}=prompt;
+  const operation=prompt.operation;
+  const externalMcpUrl=operation?.externalMcpUrl;
+  const operationName=operation&&(externalMcpUrl&&operation.connector
+    ? operation.tool.slice(('mcp.'+operation.connector.assetId+'.').length)
+    : toolName(operation.tool));
   const replyId=useId();
   const replyLabel=prompt.kind==='review'?'검토 의견':'대기 중인 요청에 답하기';
   const {value='',selected=[]}=draft,answers=new Map(draft.answers??[]);
@@ -156,7 +162,8 @@ function PromptReply({prompt,draftKey,disabled,send}:{prompt:Prompt;draftKey:str
     {prompt.kind==='review'?<>
       {prompt.reviewDraft!=null&&<div className="run-decision-detail"><strong>검토할 초안</strong><pre>{prompt.reviewDraft || '내용이 비어 있습니다.'}</pre></div>}
       <div className="run-decision-detail"><strong>검토할 사항</strong><p>{prompt.prompt}</p></div>
-    </>:<strong>{prompt.operation?toolName(prompt.operation.tool)+' 작업을 승인할까요?':prompt.prompt}</strong>}
+    </>:<strong>{externalMcpUrl?'외부 MCP 도구 '+operationName+' 사용을 허용할까요?':operationName?operationName+' 작업을 승인할까요?':prompt.prompt}</strong>}
+    {externalMcpUrl&&<p role="alert" className="run-decision-detail">{externalMcpWarning}</p>}
     {prompt.kind==='question' && questionFileName && <p><button type="button"
       aria-label={'질문지 내려받기 · '+questionFileName} onClick={()=>downloadRunText(questionFileName,prompt.prompt)}>
       <Download size={16} aria-hidden="true"/>질문지 내려받기</button></p>}
@@ -164,9 +171,13 @@ function PromptReply({prompt,draftKey,disabled,send}:{prompt:Prompt;draftKey:str
     {prompt.expiresAt && <p>회신 기한 <time dateTime={prompt.expiresAt}>
       {new Date(prompt.expiresAt).toLocaleString('ko-KR', {timeZoneName:'short'})}
     </time></p>}
-    {prompt.operation&&<dl>{prompt.operation.connector&&<div><dt>MCP 연결 버전</dt><dd>{prompt.operation.connector.version}</dd></div>}{Object.entries(prompt.operation.args).map(([key,val])=><div key={key}><dt>{argName(key)}</dt><dd>{show(val)}</dd></div>)}</dl>}
+    {operation&&<dl>
+      {externalMcpUrl&&<div><dt>MCP 서버 주소</dt><dd>{externalMcpUrl}</dd></div>}
+      {operation.connector&&<div><dt>MCP 연결 버전</dt><dd>{operation.connector.version}</dd></div>}
+      {Object.entries(operation.args).map(([key,val])=><div key={key}><dt>{argName(key)}</dt><dd>{show(val)}</dd></div>)}
+    </dl>}
     {prompt.kind==='approval'?<div className="run-row">
-      <button className="run-primary" disabled={disabled} onClick={()=>send('승인',true)}>이 작업 승인</button>
+      <button className="run-primary" disabled={disabled} onClick={()=>send(externalMcpUrl?'허용':'승인',true)}>{externalMcpUrl?'허용':'이 작업 승인'}</button>
       <button disabled={disabled} onClick={()=>send('거절',false)}>거절</button></div>:
       <form onSubmit={e=>{e.preventDefault();if(!disabled)submit();}}>
         {prompt.kind==='selection'?<fieldset disabled={disabled}><legend>이번 실행에 포함할 항목</legend>{(prompt.options||[]).map(item=>
@@ -243,7 +254,10 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
   const [comparisonExpected,setComparisonExpected]=useState('');
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [showTests,setShowTests]=useState(testingRelease),[selectedHistory,setSelectedHistory]=useState(false);
-  const transcript=useRef<HTMLDivElement>(null);
+  const [desktopHistory,setDesktopHistory]=useState<boolean>();
+  const compactHistoryToggle=useRef<HTMLButtonElement>(null);
+  const questionField=useRef<HTMLTextAreaElement>(null);
+  const transcript=useRef<HTMLElement>(null);
   const scrolledTurn=useRef('');
   const [newAnswer,setNewAnswer]=useState(''),[answerOffscreen,setAnswerOffscreen]=useState(false);
   const [jump,setJump]=useState<string|null>(null);
@@ -395,7 +409,13 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
     if(jump===current.id){turn.focus({preventScroll:true});setJump(null);}
   },[embedded,current?.id,jump]);
   useEffect(()=>{
-    mounted.current=true;dialog.current?.showModal();let relevant=true;
+    mounted.current=true;
+    const panel=dialog.current;
+    if(panel && !panel.open){
+      panel.showModal();
+      if(!initialConversation) questionField.current?.focus({preventScroll:true});
+    }
+    let relevant=true;
     (async()=>{
       try{
         const rows=await base('run.list') as Run[];if(!relevant)return;
@@ -560,6 +580,7 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
     const selected = cases.find(item => item.id === selectedCase);
     if (selected && initialMode==='test'){rememberCase();selectCase(selected);}
     else if(selected){rememberCase();clearCase();}
+    requestAnimationFrame(()=>questionField.current?.focus());
   };
   const encodedInput=attachment?JSON.stringify({...attachment,question:input.trim()||attachment.fileName}):encodeRunQuestion(input.trim());
   const oversized=encodedInput.length>runInputLimit;
@@ -704,7 +725,6 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
     if(ids)ids.push(group.id);else sameTitles.set(group.title,[group.id]);
   }
   const historyContents=<>
-      <button className="run-new" disabled={runActionsDisabled||fileLoading} onClick={newConversation}>＋ 새 대화</button>
     {history.some(r=>r.state==='waiting'&&r.prompt)&&<section aria-label="응답 필요"><h4>응답 필요</h4>{history.filter(r=>r.state==='waiting'&&r.prompt).map(historyRecord)}</section>}
     {history.length===0?<p>아직 실행한 질문이 없습니다.</p>:embedded?history.map(historyRecord):conversations.map(group=>
       <div className="run-conversation" key={group.id}>
@@ -718,53 +738,59 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
         {group.turns.length>1&&<details><summary>문답 {group.turns.length}개</summary>{group.turns.map(historyRecord)}</details>}
       </div>)}
     </>;
-  const historyPanel=<aside id={historyId} aria-label="내 실행 기록" className={'run-sidebar'+(selectedHistory?' show':'')}><h3>내 실행 기록</h3>{historyContents}</aside>;
+  const desktopHistoryVisible=desktopHistory ?? (history.length>0);
+  const historyPanel=<aside id={historyId} aria-label="내 실행 기록" className={'run-sidebar'+(selectedHistory?' show':'')}>
+    <header className="run-sidebar-head">
+      <h3>내 실행 기록</h3>
+      <button type="button" className="run-new" disabled={runActionsDisabled||fileLoading} onClick={newConversation}>＋ 새 대화</button>
+    </header>
+    <section className="run-history-list">{historyContents}</section>
+  </aside>;
   const sendingBlocked=runActionsDisabled||Boolean(restoreError)||fileLoading||Boolean(draftIssue)||accept===undefined||Boolean(active(current))||current?.state==='waiting'||Boolean(pendingTurn);
   const composingNext=Boolean(nextConversation || (sending && !sending.failed));
   const questionLabel=composingNext?'같은 대화의 새 질문':'Agent에게 보낼 질문';
+  const runStep=current ? (current.state==='completed' ? 2 : 1) : 0;
+  const processingLabel=current && ['waiting','failed','stopped'].includes(current.state) ? states[current.state] : '질문 처리';
   const preparing=accept===undefined&&!draftIssue&&!sharingRevoked&&!inputSetupError&&!restoreError&&!restoringRun;
   const executionMode=current?.mode??mode;
   const sourceVersion=current?current.version:executionMode==='live'?project.publicVersion:Number(version);
   const designSource=sourceVersion?'설계 '+sourceVersion+'판':executionMode==='live'?'게시된 설계':current?'실행 시점 초안':'현재 초안';
+  const startingConversation=!current&&!sharingRevoked&&!draftIssue&&!restoreError&&!restoringRun&&!error&&!inputSetupError;
   const composerHint=pendingTurn && pendingTurn.id!==current?.id?'진행 중인 문답을 열어 상태를 확인하세요.':current?.state==='waiting'?'위 요청에 회신하면 다음 질문을 이어서 보낼 수 있습니다.'
     :active(current)||(sending && !sending.failed)?'다음 질문을 미리 작성할 수 있습니다.'
     :preparing?'입력 환경을 준비하고 있습니다.':fileLoading?'첨부 파일을 읽고 있습니다.'
-    :nextConversation?'대화의 시작 버전으로 실행합니다.':draftChanged?'수정한 초안으로 실행합니다.':mode==='test'?'시험 실행':'실제 사용';
-  const body=<div className="run-grid">
-    {!embedded&&<>
-      <div className="run-history-bar">
-        <button type="button" aria-expanded={selectedHistory} aria-controls={historyId} onClick={()=>setSelectedHistory(open=>!open)}>
-          <History size={15} aria-hidden="true"/>내 실행 기록
-        </button>
-      </div>
-      {historyPanel}
-    </>}
+    :nextConversation?'대화의 시작 버전으로 실행합니다.':draftChanged?'수정한 초안으로 실행합니다.':mode==='test'?'시험 실행'
+    :startingConversation&&!embedded?'승인이 필요한 작업은 실행 내용을 확인한 후 진행합니다.':'실제 사용';
+  const body=<section className="run-grid" data-start={startingConversation||undefined} data-history-open={!embedded&&desktopHistoryVisible||undefined}>
+    {!embedded&&historyPanel}
     <div className="run-main">
-      {embedded&&<header className="run-context"><h3>{executionMode==='test'?'시험 실행':'Agent 실행'}</h3>
-        <p>{executionMode==='test'?'시험 데이터':'실제 사용'}<span aria-hidden="true"> · </span>{designSource}</p>
+      {embedded&&<header className="run-context">
+        <section><h3>{executionMode==='test'?'시험 실행':'Agent 실행'}</h3>
+          <p>{executionMode==='test'?'시험 데이터':'실제 사용'}<span aria-hidden="true"> · </span>{designSource}</p>
+        </section>
+        <nav className="run-editor-tools" aria-label="실행 도구">
+          <button type="button" aria-expanded={selectedHistory} aria-controls={selectedHistory?historyId:undefined} onClick={()=>setSelectedHistory(!selectedHistory)}><History size={15} aria-hidden="true"/>실행 기록</button>
+          <button type="button" aria-expanded={showSettings} aria-controls={showSettings?settingsId:undefined} onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15} aria-hidden="true"/>실행 설정</button>
+        </nav>
       </header>}
-      {embedded&&<div className="run-editor-tools">
-        <button type="button" aria-expanded={selectedHistory} aria-controls={selectedHistory?historyId:undefined} onClick={()=>setSelectedHistory(!selectedHistory)}><History size={15} aria-hidden="true"/>실행 기록</button>
-        <button type="button" aria-expanded={showSettings} aria-controls={showSettings?settingsId:undefined} onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15} aria-hidden="true"/>실행 설정</button>
-      </div>}
       {embedded&&selectedHistory&&historyPanel}
       {restoringRun&&<p role="status">진행하던 실행을 여는 중입니다.</p>}
       {restoreError&&<div className="run-reconnect" role="alert">{restoreError}
         <button type="button" onClick={()=>{setRestoreError('');setRestoringRun(true);setRestoreAttempt(n=>n+1);}}>진행하던 실행 다시 열기</button>
       </div>}
-      {(!embedded||showSettings)&&<div className="run-bar" id={settingsId}>
-        {project.mine?<label>실행 환경 <select value={mode} disabled={busy||fileLoading||Boolean(conversation)} onChange={e=>{
+      {project.mine&&(!embedded||showSettings)&&<div className="run-bar" id={settingsId}>
+        <label>실행 환경 <select value={mode} disabled={busy||fileLoading||Boolean(conversation)} onChange={e=>{
           const next=e.target.value as 'test'|'live';
           if(embedded)clearAttachment();else{resetPicker();enter('new/'+next);}
           setMode(next);
         }}>
-          <option value="test">시험 데이터</option><option value="live" disabled={!project.publicVersion}>실제 사용 · 게시 버전</option></select></label>:<span>게시된 Agent</span>}
+          <option value="test">시험 데이터</option><option value="live" disabled={!project.publicVersion}>실제 사용 · 게시 버전</option></select></label>
         {project.mine&&mode==='test'&&!conversation&&<label>설계 <select aria-label="실행할 설계 버전" value={version} disabled={busy} onChange={e=>{clearAttachment();setVersion(e.target.value);if(compareWith===(e.target.value||'draft'))setCompareWith('');}}><option value="">현재 초안</option>
           {versions.map(v=><option key={v.number} value={v.number}>{v.number}판 · {v.title}</option>)}</select></label>}
-        {project.mine&&<div className="run-settings-actions">
+        <div className="run-settings-actions">
           <button onClick={()=>setShowTests(!showTests)} aria-expanded={showTests}>시험 사례</button>
           <button onClick={()=>setShowTriggers(!showTriggers)} aria-expanded={showTriggers}>자동 시작</button>
-        </div>}
+        </div>
       </div>}
       {draftIssue&&<div className="run-draft-issue" role="alert">
         <strong>초안을 실행하려면 설계를 수정하세요.</strong><p>{draftIssue}</p>
@@ -793,19 +819,17 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
           <option value="">비교할 버전 선택</option>{version&&<option value="draft">현재 초안</option>}{versions.filter(v=>String(v.number)!==version).map(v=><option key={v.number} value={v.number}>{v.number}판</option>)}</select>
           <button disabled={busy||fileLoading||accept===undefined||Boolean(editorDraft?.issue&&(!version||compareWith==='draft'))||!compareWith||compareWith===(version||'draft')||!caseInput||oversized||!selectedCase} onClick={()=>void action(()=>start({compare:true}))}>같은 사례로 두 번 시험</button></>}</div>
       </section>}
-      <div ref={transcript} className="run-transcript">
-        {!current&&!sharingRevoked&&!draftIssue&&!restoreError&&!restoringRun&&!error&&!inputSetupError&&<div className="run-empty">
-          <MessageSquare size={21} aria-hidden="true"/><strong>{embedded?'무엇을 시험할까요?':'Agent에게 첫 질문을 보내세요.'}</strong>
-          <p>{mode==='test'?'질문을 실행하면 분리된 시험 데이터로 답변과 실행 경로를 확인할 수 있습니다.':'승인이 필요한 작업은 실행 내용을 확인한 후 진행합니다.'}</p>
-        </div>}
+      <section ref={transcript} className="run-transcript" aria-label="문답">
         {visibleTurns.map(turn=>{
           const selected=turn.id===current?.id;
           return <section key={turn.id} data-run-turn={turn.id} className="run-turn" tabIndex={-1} aria-label={embedded?'시험 문답':questionText(turn.input).slice(0,140)}>
-            {embedded&&<h3>{draftChanged?'이전 실행의 질문':'보낸 질문'}</h3>}
-            <div className="run-question">{questionText(turn.input)}</div>
+            <header className="run-question-head">
+              <h3>{embedded&&draftChanged?'이전 실행의 질문':'보낸 질문'}</h3>
+              <p className="run-question">{questionText(turn.input)}</p>
+            </header>
             <article className="run-answer" tabIndex={-1} aria-live={selected?'polite':'off'}>
-              <div className="run-answer-meta"><strong>{embedded?'답변':project.title}</strong><span className="run-state" data-state={turn.state}>{states[turn.state]}</span>
-                {selected&&(active(turn)||turn.state==='waiting')&&<button disabled={busy} onClick={()=>void action(()=>stop(turn))}>실행 중지</button>}</div>
+              <header className="run-answer-meta"><h3>답변</h3><span className="run-state" data-state={turn.state}>{states[turn.state]}</span>
+                {selected&&(active(turn)||turn.state==='waiting')&&<button type="button" disabled={busy} onClick={()=>void action(()=>stop(turn))}>실행 중지</button>}</header>
               {active(turn)&&!sharingRevoked&&<p className="run-note">실행 경로를 업데이트하고 있습니다.</p>}
               {turn.output&&<FormattedAnswer text={turn.output} format={turn.outputFormat}/>}{turn.error&&<p className="run-error">{turn.error}</p>}
               {turn.partialScope&&<p>요청 중 이 Agent의 업무 범위 밖인 부분은 제외했습니다.</p>}
@@ -833,7 +857,7 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
             {r.state==='waiting'?<ul>{(r.prompts?.length?r.prompts:r.prompt?[r.prompt]:[]).map(prompt=><li key={prompt.id}>{prompt.prompt}
               {prompt.expiresAt&&<> · 회신 기한 <time dateTime={prompt.expiresAt}>{new Date(prompt.expiresAt).toLocaleString('ko-KR')}</time></>}</li>)}</ul>:<p>{r.output||r.error||states[r.state]}</p>}
             {r.state==='waiting'&&r.id!==current?.id&&<button type="button" disabled={busy} onClick={()=>void action(()=>openRecord(r))}>이 비교 실행에 회신</button>}</article>;})}</section>}
-      </div>
+      </section>
       {completedAnswer&&answerOffscreen&&<div className="run-jump-answer">
         <button type="button" onClick={viewNewAnswer}>새 답변 보기</button>
       </div>}
@@ -849,27 +873,50 @@ export default function RunPanel({project,api,onClose,editorDraft,initialConvers
         {sending&&!sending.failed&&<div className="run-submission" role="status"><strong>접수 중인 질문</strong><span>{questionText(sending.question)}</span></div>}
         {failedQuestions.filter(q=>sending?.failed||q!==sending?.question).map(q=><div key={q} className="run-submission" role="status"><strong>접수를 확인하지 못한 질문</strong>
           <span>{questionText(q)}</span><button type="button" disabled={sendingBlocked} onClick={()=>void action(()=>submitQuestion(q))}>이 질문 다시 보내기</button></div>)}
-        {!embedded&&<label className="run-input-label" htmlFor={questionId}>{questionLabel}</label>}
-        {typeof accept==='string'&&<div><label className="run-file-picker">{attachment?'입력 파일 바꾸기':'입력 파일 첨부'}
+        {oversized&&<p id={inputLimitId} className="run-error" role="alert">{sizeError}</p>}
+        <PromptTextarea ref={questionField} id={questionId} label={questionLabel} expandLabel={questionLabel}
+          rows={5}
+          value={input} aria-invalid={oversized||undefined} aria-describedby={oversized?inputLimitId:sharingRevoked?undefined:composerHintId} onChange={e=>{draftEdits.current++;setInput(e.target.value);}}/>
+        {typeof accept==='string'&&<section className="run-attachments" aria-label="첨부 파일"><label className="run-file-picker">
+          <Paperclip size={15} aria-hidden="true"/>{attachment?'입력 파일 바꾸기':'입력 파일 첨부'}
           <input ref={fileInput} type="file" accept={accept||undefined} aria-describedby={attachment ? fileStatusId : undefined}
             onChange={e=>void chooseFile(e.target.files?.[0])}/></label>
           {attachment&&<><span id={fileStatusId} className="run-attached-name">첨부됨 · {attachment.fileName}</span>
             <button type="button" aria-label={attachment.fileName+' 첨부 해제'} onClick={()=>{draftEdits.current++;clearAttachment();}}>첨부 해제</button></>}
           {current?.state!=='waiting'&&<ExampleFileButtons examples={visibleExamples} disabled={busy||Boolean(active(current))}
-            onPick={file=>{draftEdits.current++;clearAttachment();setAttachment(file);}}/>}</div>}
+            onPick={file=>{draftEdits.current++;clearAttachment();setAttachment(file);}}/>}</section>}
         {fileError&&<p className="run-error" role="alert">{fileError}{attachment&&' 기존 첨부 '+attachment.fileName+'을 유지했습니다.'}</p>}
-        {oversized&&<p id={inputLimitId} className="run-error" role="alert">{sizeError}</p>}
-        <PromptTextarea id={questionId} label={embedded ? questionLabel : undefined} expandLabel={questionLabel}
-          rows={5} placeholder={composingNext?'다음 질문 입력':'Agent에게 보낼 질문 입력'}
-          value={input} aria-invalid={oversized||undefined} aria-describedby={oversized?inputLimitId:sharingRevoked?undefined:composerHintId} onChange={e=>{draftEdits.current++;setInput(e.target.value);}}/>
-        <div className="run-submit-row">{!sharingRevoked&&<small id={composerHintId}>{composerHint}</small>}<button className="run-primary" disabled={sendingBlocked||!encodedInput||oversized}><Play size={15} aria-hidden="true"/>질문 실행</button></div>
+        <section className="run-submit-row">{!sharingRevoked&&<small id={composerHintId}>{composerHint}</small>}<button type="submit" className="run-primary" disabled={sendingBlocked||!encodedInput||oversized}><Play size={15} aria-hidden="true"/>질문 실행</button></section>
       </form>
-    </div></div>;
+    </div></section>;
   if(editorDraft)return <div className="studio-run-panel run-editor">{body}</div>;
-  return <dialog ref={dialog} className="studio-run-panel" aria-labelledby="run-title" onKeyDown={cycleDialogFocus} onCancel={e=>{
-    if(e.target===e.currentTarget){e.preventDefault();onClose();}
+  return <dialog ref={dialog} className="studio-run-panel" data-history-open={desktopHistoryVisible||undefined} aria-labelledby="run-title" onKeyDown={cycleDialogFocus} onCancel={e=>{
+    if(e.target!==e.currentTarget)return;
+    e.preventDefault();
+    if(selectedHistory && compactHistoryToggle.current?.getClientRects().length){
+      setSelectedHistory(false);
+      compactHistoryToggle.current.focus();
+    }else onClose();
   }}>
-    <header className="run-head"><div><span>Agent 실행</span><ProjectNameHeading as="h2" id="run-title" title={project.title}/></div><button type="button" onClick={onClose} aria-label="실행 화면 닫기">닫기</button></header>
+    <header className="run-head">
+      <section className="run-title">
+        <p>{project.mine?'Agent 실행':'게시된 Agent · '+designSource}</p>
+        <ProjectNameHeading as="h2" id="run-title" title={project.title}/>
+      </section>
+      <ol className="run-phases" aria-label="실행 단계">
+        {['질문 입력', processingLabel, '결과 확인'].map((step,index)=><li key={index} aria-current={index===runStep?'step':undefined}
+          data-past={index<runStep||undefined}>{step}</li>)}
+      </ol>
+      <nav className="run-head-actions" aria-label="실행 화면 도구">
+        <button type="button" className="run-history-desktop" aria-expanded={desktopHistoryVisible} aria-controls={historyId} onClick={()=>setDesktopHistory(!desktopHistoryVisible)}>
+          <History size={16} aria-hidden="true"/>내 실행 기록
+        </button>
+        <button type="button" className="run-history-compact" ref={compactHistoryToggle} aria-expanded={selectedHistory} aria-controls={historyId} onClick={()=>setSelectedHistory(open=>!open)}>
+          <History size={16} aria-hidden="true"/>내 실행 기록
+        </button>
+        <button className="run-close" type="button" onClick={onClose} aria-label="실행 화면 닫기"><X size={18} aria-hidden="true"/>닫기</button>
+      </nav>
+    </header>
     {body}
   </dialog>;
 }

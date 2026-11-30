@@ -1,0 +1,6 @@
+{
+  "name": "Diagram Design",
+  "useCase": "업무 흐름과 시스템 관계 시각화",
+  "description": "예약 요청이 앱과 서버 사이를 오가는 순서나 담당자 간에 업무가 넘어가는 과정을 설명할 때 쓰세요. 보여줄 관계에 맞는 도식을 골라 브라우저에서 열 수 있는 HTML 한 장에 SVG 다이어그램으로 담을 수 있습니다.",
+  "source": "https://github.com/cathrynlavery/diagram-design"
+}

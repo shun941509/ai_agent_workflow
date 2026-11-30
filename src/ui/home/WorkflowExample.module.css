@@ -1,0 +1,90 @@
+.example {
+  --plate-paper: var(--paper);
+  --plate-shade: var(--canvas);
+  --plate-signal: var(--signal, var(--accent));
+  position: relative;
+  container-type: inline-size;
+  min-inline-size: 0;
+  color: var(--ink);
+  background-color: var(--plate-paper);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-2);
+  border-block-start: .12rem solid var(--ink);
+  border-block-end: .0625rem solid var(--border);
+}
+.heading h2, .previewLabel { margin: 0; font: 700 1rem/1.4 var(--font-interface); letter-spacing: -.04em; }
+.coverTitle {
+  margin: 0 0 var(--space-6);
+  color: var(--ink);
+  font: 800 clamp(2rem, 7.5cqi, 4.25rem)/1.16 var(--font-display);
+  letter-spacing: -.08em;
+}
+.heading button {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding-inline: 0; min-block-size: var(--control-height); border: 0;
+  color: var(--ink); background: transparent; font-size: .83rem; font-weight: 650;
+}
+.heading button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.route {
+  display: grid; position: relative; isolation: isolate;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-5) 0 var(--space-3); margin: 0;
+  list-style: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 17%, transparent) .045rem, transparent .055rem);
+  background-size: .8rem .8rem;
+}
+.route::before {
+  position: absolute; content: ''; z-index: -1; inset-inline: 16.66%;
+  top: calc(50% - .7rem); border-block-start: .125rem dotted var(--rule-strong);
+}
+.route li { min-inline-size: 0; }
+.station {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: var(--space-2); inline-size: 100%; block-size: 100%;
+  padding: var(--space-1) 0 var(--space-2);
+  color: var(--ink); border: 0; background: transparent; border-radius: var(--control-radius); cursor: pointer;
+}
+.drawing {
+  display: block; inline-size: min(84%, 11rem); height: auto;
+  transition: transform .18s ease;
+}
+.station:hover .drawing { transform: translateY(-.2rem); }
+.station:active .drawing { transform: translateY(0); }
+.stationLabel {
+  display: inline-flex; align-items: baseline; justify-content: center; gap: .45em; padding: .28em .5em;
+  background: var(--plate-paper); color: var(--ink); font-size: .88rem; font-weight: 700; line-height: 1.45;
+}
+.stationLabel > span { color: var(--muted); font: 500 .73em/1 ui-monospace, monospace; }
+.station[aria-pressed=true] .stationLabel { background: var(--ink); color: var(--paper); }
+.station[aria-pressed=true] .stationLabel > span { color: inherit; }
+.reading, .previewReading {
+  display: grid; align-items: baseline;
+  border-block: .0625rem solid var(--rule-strong); padding: var(--space-4) var(--space-2);
+}
+.reading { grid-template-columns: minmax(5rem, .24fr) minmax(0, 1fr); gap: var(--space-3); }
+.previewReading { gap: var(--space-1); padding-inline: 0; }
+:is(.reading, .previewReading) strong { display: flex; align-items: center; gap: var(--space-2); color: var(--accent); font-size: .82rem; }
+:is(.reading, .previewReading) strong svg { flex: none; }
+:is(.reading, .previewReading) p { margin: 0; font: 650 clamp(1rem, 2.2cqi, 1.45rem)/1.5 var(--font-display); letter-spacing: -.03em; }
+:is(.reading, .previewReading) small { display: block; font: 400 .86rem/1.5 var(--font-interface); letter-spacing: normal; color: var(--muted); margin-top: var(--space-1); }
+@container (max-width: 29rem) {
+  .coverTitle br { display: none; }
+  .route { gap: var(--space-1); padding-block-start: var(--space-3); }
+  .stationLabel { display: grid; gap: .38em; font-size: .82rem; }
+  .drawing { inline-size: 92%; }
+  .reading { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawing { transition: none; }
+  .station:hover .drawing { transform: none; }
+}

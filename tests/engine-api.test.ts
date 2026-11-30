@@ -31,6 +31,31 @@ function useTestModel(t: TestContext) {
   Object.assign(process.env, settings);
 }
 
+test('웹 시험 실행은 내보내기용 별도 모델을 선택한 블록도 작업실 공통 모델로 호출한다', async t => {
+  const user = authenticate('signup', 'export-model-web', 'web-practice-password', '').user;
+  const draft = createProject(user, {lesson:'web-design-shared-ui'});
+  const reviewer = draft.graph?.nodes.find(node => node.id === 'qa' && node.type === 'agent.delegate');
+  assert.ok(reviewer);
+  reviewer.config.exportModelMode = 'custom';
+  saveProject(user, draft);
+  const [sample] = caseList(user, draft.id);
+  const models:string[] = [];
+  useTestModel(t);
+  t.mock.method(globalThis, 'fetch', async (url:RequestInfo | URL, init?:RequestInit) => {
+    assert.equal(String(url), 'https://api.openai.com/v1/responses');
+    const {model, instructions} = JSON.parse(String(init?.body));
+    const scopeCheck = instructions.includes('업무 범위 판정');
+    if (!scopeCheck) models.push(model);
+    const text = scopeCheck ? '{"status":"in_scope"}' : '화면 동작을 확인했습니다.';
+    return Response.json({output:[{type:'message', content:[{type:'output_text', text}]}]});
+  });
+  const run = startRun(user, {id:draft.id, mode:'test', caseId:sample.id, requestKey:'web-main-model'});
+  await workOne();
+  const result = runGet(user, run.id);
+  assert.equal(result.state, 'completed', result.error ?? result.state);
+  assert.deepEqual(models, ['request-inspection', 'request-inspection']);
+});
+
 test('웹 디자인 사본의 실제 작업 요청에는 담당자에게 연결한 설치본 Skill 전문이 들어간다', async t => {
   const user = authenticate('signup', 'web-skill-requests', 'web-practice-password', '').user;
   const project = createProject(user, {lesson:'web-design-shared-ui'});

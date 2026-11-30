@@ -496,16 +496,18 @@ async function exercise() {
 
     const importTitle = '금요일 운영 자료 가져오기';
     await namedChooser(importTitle);
-    await dialog.locator('input[type=file]').setInputFiles({
+    const designFile = dialog.getByLabel('기존 설계 JSON 가져오기', {exact:true});
+    await designFile.setInputFiles({
       name:'incomplete.json',mimeType:'application/json',buffer:Buffer.from('{'),
     });
     await dialog.getByRole('button', {name:'‘' + importTitle + '’ 만들기', exact:true}).click();
     await expect(dialog.getByRole('alert')).toContainText('내보낸 설계 JSON 파일을 다시 선택하세요');
-    await dialog.locator('input[type=file]').setInputFiles({
+    await designFile.setInputFiles({
       name:'rules.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({title:'파일 안의 이름',graph:intro.graph})),
     });
     await dialog.getByRole('button', {name:'‘' + importTitle + '’ 만들기', exact:true}).click();
-    await created(importTitle);
+    const imported = await created(importTitle);
+    assert.deepEqual(imported.graph.nodes.map((node:{id:string}) => node.id), intro.graph.nodes.map(node => node.id));
 
     const aiTitle = '회의 결정 사항 정리';
     const projectCount = (await api(context,'project.list')).length;
@@ -735,13 +737,7 @@ async function navigateInNarrowWindows() {
     await expect(menu).toBeFocused();
     await expect(nav).toBeHidden();
     await menu.press('Enter');
-    const importDesign = nav.getByRole('button',{name:'설계 가져오기'});
-    await importDesign.press('Enter');
-    await expect(page.getByRole('dialog',{name:'프로젝트 선택'})).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(importDesign).toBeFocused();
-    await page.keyboard.press('Escape');
-    await menu.press('Enter');
+    await expect(nav.getByRole('button',{name:'설계 가져오기',exact:true})).toHaveCount(0);
     await nav.getByRole('button',{name:'도구 및 자료',exact:true}).click();
     await expect(nav).toBeHidden();
     const library = page.getByRole('region',{name:'도구 및 자료',exact:true});
