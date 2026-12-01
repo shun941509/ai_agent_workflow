@@ -1,4 +1,5 @@
 import { BookOpen, Download } from 'lucide-react';
+import { Link } from '@astryxdesign/core/Link';
 import type { ReactNode } from 'react';
 import type { Lesson } from '../../domain/types';
 import { librarySteps } from '../home/LibrarySteps';
@@ -56,6 +57,12 @@ export default function LessonHandout({ lesson, setup, action, actionHint = '내
           <p className={styles.example}>{lesson.example}</p>
           {!setup && <ul>{lesson.checks.map(check => <li key={check}>{check}</li>)}</ul>}
         </details>
+        {!!lesson.readingLinks?.length && <details>
+          <summary>공정·계측 참고 자료</summary>
+          <ul>{lesson.readingLinks.map(({title, href}) => <li key={href}>
+            <Link href={href} isExternalLink hasUnderline newTabLabel="(새 탭)">{title}</Link>
+          </li>)}</ul>
+        </details>}
         {lesson.optionalPractice && <details><summary>선택 실습</summary><OptionalPractice lesson={lesson}/></details>}
       </section>
     </div>

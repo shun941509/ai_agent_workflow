@@ -64,6 +64,52 @@ function originalFiles(name: unknown): BundleFile[] | undefined {
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/frontend-ui-engineering/SKILL.md'), 'base64')},
     {path:'references/shared/accessibility-checklist.md', data:readFileSync(join(process.cwd(), '.agents/skills/frontend-ui-engineering/references/shared/accessibility-checklist.md'), 'base64')},
   ];
+  if (name === 'api-and-interface-design') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/api-and-interface-design/SKILL.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'documentation-and-adrs') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/documentation-and-adrs/SKILL.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'interview-me') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/interview-me/SKILL.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'idea-refine') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/idea-refine/SKILL.md'), 'base64')},
+    {path:'examples.md', data:readFileSync(join(process.cwd(), '.agents/skills/idea-refine/examples.md'), 'base64')},
+    {path:'frameworks.md', data:readFileSync(join(process.cwd(), '.agents/skills/idea-refine/frameworks.md'), 'base64')},
+    {path:'refinement-criteria.md', data:readFileSync(join(process.cwd(), '.agents/skills/idea-refine/refinement-criteria.md'), 'base64')},
+    {path:'scripts/idea-refine.sh', data:shellScript(readFileSync(join(process.cwd(), '.agents/skills/idea-refine/scripts/idea-refine.sh')))},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'debugging-and-error-recovery') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/debugging-and-error-recovery/SKILL.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'observability-and-instrumentation') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/observability-and-instrumentation/SKILL.md'), 'base64')},
+    {path:'references/shared/observability-checklist.md', data:readFileSync(join(process.cwd(), '.agents/skills/observability-and-instrumentation/references/shared/observability-checklist.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'planning-and-task-breakdown') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/planning-and-task-breakdown/SKILL.md'), 'base64')},
+    {path:'references/shared/definition-of-done.md', data:readFileSync(join(process.cwd(), '.agents/skills/planning-and-task-breakdown/references/shared/definition-of-done.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/agent-skills-LICENSE'), 'base64')},
+  ];
+  if (name === 'verification-before-completion') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/verification-before-completion/SKILL.md'), 'base64')},
+    {path:'LICENSE', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/licenses/superpowers-LICENSE'), 'base64')},
+  ];
+  if (name === 'internal-comms') return [
+    {path:'SKILL.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/SKILL.md'), 'base64')},
+    {path:'LICENSE.txt', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/LICENSE.txt'), 'base64')},
+    {path:'examples/3p-updates.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/examples/3p-updates.md'), 'base64')},
+    {path:'examples/company-newsletter.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/examples/company-newsletter.md'), 'base64')},
+    {path:'examples/faq-answers.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/examples/faq-answers.md'), 'base64')},
+    {path:'examples/general-comms.md', data:readFileSync(join(process.cwd(), 'vendor/lesson-skills/internal-comms/examples/general-comms.md'), 'base64')},
+  ];
   if (name === 'grilling') return [
     {path:'SKILL.md', data:readFileSync(join(process.cwd(), '.agents/skills/grilling/SKILL.md'), 'base64')},
     {path:'agents/openai.yaml', data:readFileSync(join(process.cwd(), '.agents/skills/grilling/agents/openai.yaml'), 'base64')},

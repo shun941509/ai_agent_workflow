@@ -2,6 +2,12 @@
 
 개발 환경과 실행 흐름은 [개발자 가이드](DEVELOPER_GUIDE.ko.md)에 있습니다. 아래에서 바꾸려는 동작을 찾아 담당 함수와 그 동작을 재현하는 시험을 함께 열어 보세요.
 
+## 경영 보고 예제의 Excel·PowerPoint·미리보기 갱신
+
+입력 열과 KPI 기준은 [실적 데이터 정의](../src/domain/management-report-input.ts), 26장 각각의 집계와 해석은 [보고 모델](../src/domain/management-report-data.ts), 차트·표·노트의 배치는 [PowerPoint 생성기](../src/server/management-report-pptx.ts)에서 관리한다. [생성기 화면](../src/app/examples/management-report/ReportWorkbench.tsx)은 사용자의 브라우저에서 파일을 읽고 결과를 생성한다.
+
+샘플을 바꾼 뒤 `pnpm exec tsx scripts/generate-management-report.ts`로 제공 파일을 갱신한다. Windows PowerPoint가 설치된 PC에서 `.\scripts\preview-management-report.ps1`을 실행해 같은 PPTX의 PDF와 첫 장 이미지를 갱신한다. 원본 Excel을 다시 열어 입력값을 변경하는 경로는 [통합문서 시험](../tests/management-report-workbook.test.ts)에서 확인한다.
+
 ## 블록 그림 설명과 편집기 캡처 갱신하기
 
 블록 속성이나 단자 이름을 바꿨다면 [기본 블록 설명](../src/ui/guide/block-plates-basic.ts)과 [고급 블록 설명](../src/ui/guide/block-plates-advanced.ts)에서 해당 블록 ID의 설정 순서와 그림을 확인한다. 촬영 예제는 [편집기 캡처 스크립트](../tests/capture-block-photos.mjs)에 있다.
@@ -26,7 +32,17 @@
 
 ## 블록·포트·예제 템플릿
 
+**TNC·OCD·CD·OVL·INS 기록으로 어느 LOT부터 검토할까?**에서는 다음 입력으로 판단 양식과 다운로드 결과를 대조하세요.
+
+- 두 사례 모두 직접 경보 LOT `L202`를 첫 번째로, 같은 식각 이력이 있는 `L203`을 추가 확인 대상으로 표시해야 합니다. 계측·이력 CSV에서 `L202`를 `L999`로 바꿔도 1순위는 `L999`입니다.
+- 사례 A에서 OVL 측정과 기준판의 레이어 쌍만 함께 `M3-M4`로 바꿔 보세요. 노광·현상 이력은 `M0-M1`이므로 OVL은 보완 대상입니다. 사례 B에서는 OCD 모델판 불일치와 INS 누락을 표시하면서 직접 CD 경보와 추가 확인 LOT를 유지해야 합니다.
+- 같은 지점·장비에서 얻은 CD 재측정인지 확인하세요. 이전 CSV에 `site_id`나 `measurement_tool`이 빠졌으면 직접 경보를 확정하기 전에 보완할 자료를 안내해야 합니다. 작성 담당의 답을 짧은 메모로 고정해도 이슈 카드와 판단 기록에서 사람이 입력한 판단·이유·담당자·기한을 읽을 수 있어야 합니다. [실습 정의](../src/domain/process-metrology-issue-template.ts) · [계산 시험](../tests/process-metrology-issue-evidence.test.ts) · [실행 시험](../tests/process-metrology-issue.test.ts) · [브라우저 시험](../tests/process-metrology-issue-browser.ts)
+
+**같은 웨이퍼인데 계측기마다 값이 다르면 무엇부터 확인할까?**에서는 두 사례의 웨이퍼 차이가 같아도 점검용 시편에 따라 재측정의 첫 확인 항목이 달라져야 합니다. 레시피를 바꾸거나 반복 행을 빼서 비교 수와 제외 사유를 확인하세요. 원본 대조 담당은 두 CSV를 읽으며, 수정한 계획이 교대 인계와 다운로드 파일에 전달돼야 합니다. [실습 정의](../src/domain/wafer-metrology-comparison-template.ts) · [계산 시험](../tests/wafer-metrology-evidence.test.ts) · [문답·파일 시험](../tests/wafer-metrology-comparison.test.ts)
+
 **이번 주 운영 보고서에서 무엇부터 검토할까?**를 바꿀 때는 같은 시험 대화에서 1~3주차의 첫 검토자가 근거 → 합계 → 근거 순으로 바뀌는지 확인하세요. 사본의 원자료를 바꿔 두 오류가 함께 생기면 두 수정 담당자가 모두 실행되어야 합니다. 재실행한 주차는 한 번만 집계하고 새 대화는 이전 대화의 기록을 읽지 않아야 합니다. [원자료와 판정 규칙](../src/domain/weekly-report-review.ts) · [담당자와 블록 연결](../src/domain/weekly-report-template.ts) · [브라우저 시험](../tests/weekly-operations-review-browser.ts)
+
+**사내 교육 장소가 바뀌면 어떻게 다시 알릴까?**의 회신을 바꿔 시작 시각이 확인 중인 경우와 확정된 경우의 공지 본문을 대조하세요. 요약에 **예**라고 답할 때 초안 작성 단계가 시작되는지 확인하세요. 사본의 **일반 공지 작성 지침**은 원본 Skill의 `examples/general-comms.md`를 참고한 실습용 한국어 안내입니다. [실습 정의](../src/domain/internal-training-change-notice-template.ts) · [문답·파일 시험](../tests/internal-training-change-notice.test.ts) · [브라우저 시험](../tests/internal-training-change-notice-browser.ts)
 
 **웹 개발 입문·초급·중급**은 독립 화면과 작업실에 같은 반납 목록 및 단건 수신 기록을 입력한다. 목록을 고쳐 새로 만든 뒤 이전 결과가 섞이지 않는지 확인하고, 대상 이외 장비의 승인 값이나 이력의 알림 ID만 바꾼 기록으로 중급 검증이 실패하는지 확인한다. ZIP의 README에서 여는 실습 단계와 담당자의 원본 Skill도 사본과 일치해야 한다. [실습 정의](../src/domain/equipment-inspection-starter-templates.ts) · [단건 수신과 검증](../src/domain/inspection-starters.mjs) · [Windows 브라우저 시험](../tests/equipment-inspection-starters-browser.ts)
 
@@ -51,6 +67,8 @@
 **지난 검토로 다음 변경 계획을 어떻게 세울까?**를 수정하면 같은 시험 대화에서 후보 C의 공백 입력 실패가 후보 D의 첫 시험에 반영되는지 확인하세요. 새 대화에서 D부터 요청하면 기본 순서로 시작해야 합니다. 실습 화면의 저장 요청 횟수와 ZIP에 동봉하는 로컬 테스트의 수신 횟수를 비교하세요. [블록·Skill 배치](../src/domain/release-cycle-template.ts) · [기억과 판정 규칙](../src/domain/release-cycle-evidence.ts) · [브라우저 시험](../tests/release-review-cycle-browser.ts)
 
 예제 템플릿을 추가할 때는 실습의 `level`과 `topic`을 함께 지정하세요. 목록에서 **실습 수준**과 **실습 주제**를 차례로 선택해 새 실습이 표시되는지 확인하세요. 주제 선택지는 `lessonTopics`에서 관리합니다. [실습 타입과 선택지](../src/domain/types.ts) · [템플릿 목록 브라우저 시험](../tests/home-lesson-browser.ts)
+
+**구매 결재가 끝나면 예산도 확보된 걸까?**를 수정하면 같은 사례에서 두 시스템을 각각 선택하세요. 회신하기 전에 문서 작성 단계가 실행되는지, 선택을 바꿨을 때 두 문서의 확정 권한이 함께 바뀌는지 대조하세요. 미정 회신에서는 다시 입력하는 안내를 확인하세요. [실습 정의](../src/domain/purchase-budget-reservation-template.ts) · [회신·문서 시험](../tests/purchase-budget-reservation.test.ts) · [브라우저 시험](../tests/purchase-budget-reservation-browser.ts)
 
 웹 디자인 개선 예제의 필터나 데이터를 바꾸면 내려받는 HTML과 코드 발췌의 공통 원본을 고치고, 고급 **한 화면을 여러 Agent로 개선하기**의 **주문 목록 동작 설명**도 실제 화면과 대조하세요. 이 실습은 설명 하나를 네 담당자의 참고 자료에 연결합니다. 설명을 편집한 뒤 네 역할이 새 본문을 받는지, 개발자가 두 검토 의견을 받아 다음 단계로 넘기는지 확인하세요. [주문 관리 예제 원본](../src/domain/web-design-example.ts) · [입문~중급](../src/domain/web-design-starter-templates.ts) · [고급 한 화면 협업](../src/domain/web-design-single-screen-template.ts) · [한 화면 실행 시험](../tests/web-design-single-screen.test.ts) · [공통 UI·단계별 개편](../src/domain/web-design-team-templates.ts)
 

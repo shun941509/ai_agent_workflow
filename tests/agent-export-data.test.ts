@@ -180,6 +180,47 @@ test('초급 사본에서 수정한 Skill 원문을 선택해 내보내고 같�
 });
 
 const originalSkillLessons = [
+  {id:'management-report', packages:[
+    {name:'domain-modeling', paths:['SKILL.md','ADR-FORMAT.md','GLOSSARY-FORMAT.md','agents/openai.yaml'], agents:[['metrics','지표 정의 담당']]},
+    {name:'verification-before-completion', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/superpowers-LICENSE', agents:[['verify','수치 검산 담당']]},
+    {name:'frontend-design', paths:['SKILL.md','LICENSE.txt'], agents:[['charts','차트 구성 담당']]},
+    {name:'idea-refine', paths:['SKILL.md','examples.md','frameworks.md','refinement-criteria.md','scripts/idea-refine.sh','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['options','개선안 비교 담당']]},
+    {name:'to-questionnaire', paths:['SKILL.md','agents/openai.yaml'], agents:[['questions','경영회의 질문 담당']]},
+    {name:'internal-comms', source:'vendor/lesson-skills/internal-comms', paths:[
+      'SKILL.md','LICENSE.txt','examples/3p-updates.md','examples/company-newsletter.md','examples/faq-answers.md','examples/general-comms.md',
+    ], agents:[['script','발표 대본 작성 담당']]},
+  ]},
+  {id:'process-metrology-issue', packages:[
+    {name:'domain-modeling', paths:['SKILL.md','ADR-FORMAT.md','GLOSSARY-FORMAT.md','agents/openai.yaml'], agents:[['modeler','계측 기준 정리 담당']]},
+    {name:'observability-and-instrumentation', paths:['SKILL.md','references/shared/observability-checklist.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['records','공정 이력 추적 담당']]},
+    {name:'debugging-and-error-recovery', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['triage','공정 검토 담당']]},
+    {name:'verification-before-completion', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/superpowers-LICENSE', agents:[['verify','근거 대조 담당']]},
+    {name:'internal-comms', source:'vendor/lesson-skills/internal-comms', paths:[
+      'SKILL.md','LICENSE.txt','examples/3p-updates.md','examples/company-newsletter.md','examples/faq-answers.md','examples/general-comms.md',
+    ], agents:[['writer','이슈 카드 작성 담당']]},
+  ]},
+  {id:'wafer-metrology-comparison', packages:[
+    {name:'domain-modeling', paths:['SKILL.md','ADR-FORMAT.md','GLOSSARY-FORMAT.md','agents/openai.yaml'], agents:[['modeler','측정 조건 정리 담당']]},
+    {name:'debugging-and-error-recovery', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['diagnose','계측 차이 분석 담당']]},
+    {name:'observability-and-instrumentation', paths:['SKILL.md','references/shared/observability-checklist.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['records','측정 기록 설계 담당']]},
+    {name:'planning-and-task-breakdown', paths:['SKILL.md','references/shared/definition-of-done.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['planner','재측정 계획 담당']]},
+    {name:'verification-before-completion', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/superpowers-LICENSE', agents:[['verify','원본 대조 검증 담당']]},
+    {name:'internal-comms', source:'vendor/lesson-skills/internal-comms', paths:[
+      'SKILL.md','LICENSE.txt','examples/3p-updates.md','examples/company-newsletter.md','examples/faq-answers.md','examples/general-comms.md',
+    ], agents:[['handoff','교대 인계 작성 담당']]},
+  ]},
+  {id:'internal-training-change-notice', packages:[
+    {name:'interview-me', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[
+      ['audience-question','공지 대상 질문'], ['schedule-question','시작 시각 확인 질문'], ['action-question','참석자가 할 일 질문'], ['confirm-brief','공지 의도 확인'],
+    ]},
+    {name:'internal-comms', source:'vendor/lesson-skills/internal-comms', paths:[
+      'SKILL.md','LICENSE.txt','examples/3p-updates.md','examples/company-newsletter.md','examples/faq-answers.md','examples/general-comms.md',
+    ], agents:[['writer','사내 공지 작성 담당']]},
+  ]},
+  {id:'purchase-budget-reservation', packages:[
+    {name:'api-and-interface-design', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['contract','API 계약 설계 담당']]},
+    {name:'documentation-and-adrs', paths:['SKILL.md','LICENSE'], license:'vendor/lesson-skills/licenses/agent-skills-LICENSE', agents:[['decision','설계 결정 기록 담당']]},
+  ]},
   {id:'weekly-operations-review', packages:[
     {name:'writing-fragments', paths:['SKILL.md','agents/openai.yaml'], agents:[['first-numbers','합계 검토자'],['first-evidence','근거 검토자'],['fix-numbers','수치 정정 담당'],['fix-evidence','근거 보완 담당']]},
     {name:'writing-shape', paths:['SKILL.md','agents/openai.yaml'], agents:[['writer','보고서 작성 담당'],['correction','보고서 편집 담당'],['learn','다음 주 검토 계획 담당']]},
@@ -251,6 +292,19 @@ for (const lesson of originalSkillLessons) test(lesson.id + ' 사본과 ZIP에�
   }
   const stages = Object.entries(files).filter(([path]) => path === 'AGENTS.md' || /^workflow\/step-.*\.md$/.test(path))
     .flatMap(([,bytes]) => strFromU8(bytes).split(/^### /m));
+  if (lesson.id === 'wafer-metrology-comparison') {
+    assert.ok(stages.some(stage => stage.includes('비교 근거 추가 확보') && stage.includes('comparisonRows')));
+  }
+  if (lesson.id === 'process-metrology-issue') {
+    const analysis = stages.find(stage => stage.includes('TNC 두께·조성') && stage.includes('candidateLots'));
+    assert.ok(analysis);
+    for (const field of ['site_id', 'measurement_tool', 'overlay_reference_layer', 'directAlarmLot', 'additionalReviewLots', 'reviewSummary']) {
+      assert.ok(analysis.includes(field), field);
+    }
+    assert.ok(analysis.includes('식각 레이어'));
+    const decision = stages.find(stage => stage.includes('보류 검토 또는 추가 확인') && stage.includes('다음 담당자'));
+    assert.ok(decision?.includes('직접 경보 LOT') && decision.includes('추가 확인 LOT'));
+  }
   assert.equal(roles.length, singleTasks ? 0 : lesson.packages.reduce((total, pkg) => total + pkg.agents.length, 0));
   assert.deepEqual(preview.resources.filter(r => r.kind === 'skill').map(r => r.name).sort(), lesson.packages.map(p => p.name).sort());
   for (const sourcePackage of lesson.packages) {
@@ -274,7 +328,9 @@ for (const lesson of originalSkillLessons) test(lesson.id + ' 사본과 ZIP에�
     }
     for (const file of bundle) {
       const path = '.agents/skills/' + skill + '/' + file.path;
-      const expected = readFileSync('source' in sourcePackage ? sourcePackage.source + '/' + file.path : path);
+      const source = 'source' in sourcePackage ? sourcePackage.source + '/' + file.path : path;
+      const sourceBytes = readFileSync(file.path === 'LICENSE' && 'license' in sourcePackage ? sourcePackage.license : source);
+      const expected = file.path.endsWith('.sh') ? Buffer.from(sourceBytes.toString('utf8').replace(/\r\n/g,'\n')) : sourceBytes;
       assert.deepEqual(Buffer.from(file.data, 'base64'), expected, path);
       assert.deepEqual(Buffer.from(files[path]), expected, path);
     }

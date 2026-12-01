@@ -21,10 +21,12 @@
     "@astryxdesign/theme-neutral": "^0.7.17",
     "@stylexjs/stylex": "^0.19.2",
     "baseline-browser-mapping": "2.11.37",
+    "exceljs": "^4.4.0",
     "fflate": "0.8.3",
     "htmlparser2": "12.0.0",
     "lucide-react": "1.63.0",
     "next": "16.4.6",
+    "pptxgenjs": "^4.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "yaml": "2.9.1"

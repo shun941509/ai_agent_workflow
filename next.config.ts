@@ -12,6 +12,14 @@ const distDir = process.env.STUDIO_NEXT_DIR || ".next";
 const guideSnapshot = `./${distDir}/${skillGuideSnapshotPath}`;
 const config: NextConfig = {
   reactStrictMode: true, poweredByHeader: false, devIndicators: false, distDir,
+  webpack(config, {isServer, webpack}) {
+    // PptxGenJS also ships a Node writer. Browser downloads use its Uint8Array writer.
+    if (!isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^node:(fs|https)$/,
+      contextRegExp: /[\\/]pptxgenjs[\\/]dist$/,
+    }));
+    return config;
+  },
   compiler: {
     async runAfterProductionCompile({ projectDir, distDir }) {
       const source = join(projectDir, "docs", "skill-books");

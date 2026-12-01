@@ -1,5 +1,51 @@
 # Windows 인수 검증 기록
 
+## Excel에서 경영 보고와 발표 대본 만들기 · 2026-12-02
+
+가상 제조사의 24개월·3개 사업부 원본으로 완성형과 빈 양식 각 26장을 만들었다. 두 파일을 Windows PowerPoint에서 열었으며, 완성본의 26장을 실제로 렌더링해 PDF로 저장했다. 각 PPTX에는 기본 차트 52개와 내장 Excel 통합문서 52개, 비교표 26개, 발표자 노트 26개가 들어 있다. 누적 막대의 레이블 위치, 파레토의 항목 순서와 소수점 표시를 확인했다. [완성본 미리보기](../public/report-examples/management/preview.pdf) · [PowerPoint 회귀 시험](../tests/management-report-pptx.test.ts)
+
+Windows Chrome의 1,280·1,440px 창과 640·720px 분할 창에서 예제 선택, 파일 다운로드, 손상된 XLSX의 오류 복구, 수정한 Excel로 보고 자료 만들기를 시험했다. 마지막 달에 매출 50억원을 더하자 매출 차트의 값이 173.56억원에서 223.56억원으로, 첫 장과 대본의 표시값이 173.6억원에서 223.6억원으로 바뀌었다. 재생성 중 서버로 보낸 POST 요청은 0건이었다. [브라우저 시험](../tests/management-report-browser.ts) · [입력·계산 기준 시험](../tests/management-report-data.test.ts)
+
+전체 자동 시험 589개, 타입 검사와 프로덕션 빌드가 통과했다. 여섯 원본 Skill의 역할 배정, 사본·ZIP, 교체한 근거의 전달은 모델 대역을 사용하는 실행 시험으로 확인했다. [실습 실행 시험](../tests/management-report-lesson.test.ts)
+
+## 직접 CD 경보와 이력상 추가 확인 LOT의 우선순위 · 2026-12-01
+
+사례 A와 B 모두 L202의 21.4 nm·21.5 nm 재측정 신호를 직접 경보로 표시했다. L203은 같은 장비·챔버·레시피·레이어로 정비 후 검토 구간에 들어간 이력을 근거로 추가 확인 대상이 됐다. B에서는 OCD 모델판 불일치와 INS 기록 누락을 함께 표시하고, 최종 영향 범위는 자료 보완 후 품질 담당자가 판단하도록 남겼다. [실행 시험](../tests/process-metrology-issue.test.ts)
+
+계측 및 이력 CSV에서 직접 경보 LOT 이름을 L999로 바꿔도 첫 번째는 L999였다. OVL 측정과 기준판의 레이어 쌍을 함께 M3–M4로 바꾸자 노광 이력 M0–M1과의 불일치가 표시됐고, 같은 사례의 유효한 CD 경보와 이력상 추가 확인 LOT는 유지됐다. 정비 검토 구간을 삭제한 경우에는 직접 경보만 남았다. 예전 실행 기록을 재개할 때는 당시 저장한 후보 목록을 보존하는지도 확인했다. [계산 시험](../tests/process-metrology-issue-evidence.test.ts)
+
+Windows Chrome에서 A는 1,280px·640px, B는 1,440px·720px로 새 사본을 실행했다. 실제 로컬 웹 서버와 워커를 사용하고 모델 응답은 고정했다. 판단 전에는 결과 파일이 없었다. 회신 뒤에는 두 Markdown에서 LOT별 역할과 사람의 회신을, CSV에서 OVL X·Y의 노광 이력 원본과 기준층·현재층을 확인했다. 전체 자동 시험 574개, 타입 검사와 프로덕션 빌드가 통과했다. Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [브라우저 시험](../tests/process-metrology-issue-browser.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
+## 공정 계측 실습 재검증 · 2026-12-01
+
+사례 A의 계측은 M1에 두고 공정 이력만 M2로 바꾸자 이전 구현은 L202와 L203을 후보로 제시했다. 수정 후에는 후보가 미확정이며 서로 다른 레이어와 원본 ID가 표시된다. CD 재측정 지점이나 계측 장비만 바꾼 경우, 구버전 CSV에 두 항목이 없는 경우, 측정·공정 날짜가 11월 31일인 경우도 시험했다. 기본 A에서는 두 번의 CD 측정값(21.4 nm, 21.5 nm)이 관리선을 벗어나고 제품 규격 안에 있음을 확인했다. B에서는 유효한 CD 관찰을 유지하고 OCD 모델판 불일치와 INS 기록 누락을 표시했다. [계산 시험](../tests/process-metrology-issue-evidence.test.ts)
+
+검토자와 작성자의 고정 응답에서 LOT와 판단 정보를 생략해 누락을 재현했다. 수정 후 새 사본에서 판단 양식에 계산된 후보 또는 보완 사유가 표시됐고, 내려받은 이슈 카드에 계측 근거와 사람의 판단·이유·담당자·기한이 남았다. Windows Chrome에서 A는 1,280px·640px, B는 1,440px·720px로 검증했다. 실제 웹 서버·워커에서 판단 전 결과 파일 0개, 판단 후 다운로드 3개를 확인했다. 전체 자동 시험 568개, 타입 검사와 프로덕션 빌드가 통과했다. Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [브라우저 시험](../tests/process-metrology-issue-browser.ts) · [실행 시험](../tests/process-metrology-issue.test.ts) · [ZIP 시험](../tests/agent-export-data.test.ts)
+
+## AX 방식의 다섯 계측·검사 기록 대조 · 2026-12-01
+
+Windows Chrome의 1,280px·1,440px 및 640px·720px 분할 창에서 **반도체 계측 → 전문가**의 사본을 키보드로 만들었다. **공정·계측 참고 자료**의 링크 26개와 담당자별 원본 Skill 다섯 개, 교대 메모를 확인했다. 실제 웹 서버와 실행 워커에서 두 사례를 이어갔고 모델 응답은 시험 데이터로 고정했다. 사람의 판단 전에는 결과 파일이 없었으며, 회신 후 이슈 카드·LOT 대조표·품질 판단 기록을 내려받았다. [브라우저 시험](../tests/process-metrology-issue-browser.ts)
+
+사례 A는 L202·L203을 영향 검토 후보로 제시했고, B는 OCD 모델판과 INS를 보완하도록 표시했다. TNC 두께와 질소 조성, INS 결함 위치와 검사 범위가 CSV에서 확인됐다. 사본과 Agent ZIP의 원본 바이트, 판단·이유·다음 담당자·기한의 기록을 대조했다. 자동 시험 564개, 타입 검사와 프로덕션 빌드가 통과했으며 Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [계산 시험](../tests/process-metrology-issue-evidence.test.ts) · [실행 시험](../tests/process-metrology-issue.test.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
+## 웨이퍼 계측기 측정값 비교 실습 · 2026-12-01
+
+Windows Chrome 1,280px·1,440px 창과 640px·720px 분할 창에서 **반도체 계측 → 전문가**의 예제를 키보드로 열고 사본을 만들었다. 여섯 담당자의 원본 Skill을 확인하고 사례 A와 B를 실행했다. 두 사례 모두 P1·P2의 B−A는 각각 +3.0 nm였고 P3은 비교에서 제외됐다. A에서는 장비 B의 측정 조건을, B에서는 웨이퍼의 측정 위치와 레시피를 우선 확인했다. 대조표와 두 Markdown 파일을 내려받아 계산과 화면 본문을 대조했다. 웹 서버, 실행 워커와 다운로드는 실제 경로를 사용했고 모델 응답은 시험 데이터로 고정했다. [브라우저 시험](../tests/wafer-metrology-comparison-browser.ts)
+
+계산과 실행 시험에서 반복 기록 중복, 레시피 불일치와 점검용 시편 누락을 확인했다. 사본 및 Agent ZIP의 원본·부속 파일과 프로덕션 API의 배포 목록을 대조했다. 자동 시험 557개, 타입 검사와 프로덕션 빌드가 통과했다. Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [계산 시험](../tests/wafer-metrology-evidence.test.ts) · [실행 시험](../tests/wafer-metrology-comparison.test.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
+## 사내 교육 장소 변경 공지 실습 · 2026-12-01
+
+Windows Chrome 1,280px·1,440px 창과 640px·720px 분할 창에서 **업무 글쓰기 → 고급**의 예제를 키보드로 열고 사본을 만들었다. 두 원본 Skill과 담당자별 연결을 확인했다. 대상, 시작 시각, 참석자가 할 일, 공지 의도를 차례로 회신했고, 확인 전에는 파일이 생성되지 않았다. 시작 시각 미정과 15시 확정의 두 경우에서 내려받은 문서와 화면 본문이 일치했다. 웹 서버, 실행 워커와 다운로드는 실제 경로를 사용했고 모델 응답은 시험 데이터로 고정했다. [브라우저 시험](../tests/internal-training-change-notice-browser.ts)
+
+실행 시험에서 공지 의도에 동의하지 않았을 때 작성 담당이 호출되지 않는 것을 확인했다. Agent ZIP의 두 Skill과 부속 파일은 설치본과 같은 바이트였고, 두 원본 패키지는 프로덕션 API의 배포 추적 목록에 포함됐다. 자동 시험 548개, 타입 검사와 프로덕션 빌드가 통과했다. Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [실행 시험](../tests/internal-training-change-notice.test.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
+## 구매 결재와 예산 확보 실습 · 2026-12-01
+
+Windows Chrome 1,280px·1,440px 창과 640px·720px 분할 창에서 **소프트웨어 개발 → 고급**의 실습을 열고 키보드로 사본을 만들었다. 사본에서 역할별 원본 `SKILL.md`를 확인했다. 예산 시스템과 구매 시스템을 각각 선택해 같은 실행을 이어갔고, 각 경우의 화면 결과와 API 계약서·설계 결정 기록의 다운로드 본문을 대조했다. 웹 서버, 실행 워커, 다운로드는 실제 경로를 사용했고 모델 응답은 시험 데이터로 고정했다. [브라우저 시험](../tests/purchase-budget-reservation-browser.ts)
+
+선택이 미정이면 두 문서가 생성되기 전에 안내가 표시됐다. 사본과 Agent ZIP에 역할별 Skill 원문과 라이선스가 동일한 바이트로 담겼고, 배포 파일 추적에 두 원본이 포함됐다. 전체 자동 시험 544개, 타입 검사, 프로덕션 빌드가 통과했다. Astryx 빌드 검사는 통과 14개, 경고·실패 0개였다. [실행 시험](../tests/purchase-budget-reservation.test.ts) · [사본·ZIP 시험](../tests/agent-export-data.test.ts)
+
 ## 블록 속성의 팔레트 이름 표시 · 2026-12-01
 
 Windows Chrome 1,280px와 1,440px 창에서 32종 블록의 **블록 이름**이 팔레트와 일치하고 편집 가능한 **이름** 바로 위에 표시되는지 확인했다. 원문을 직접 입력하는 **자료 가져오기**는 **이름·자료판 설정**을 펼친 뒤 두 항목이 표시됐다. [편집기 브라우저 시험](../tests/editor-contracts-browser.ts)

@@ -201,6 +201,14 @@ export const byType = new Map(catalog.map(item => [item.type,item]));
 export function portsFor(node: Block): {inputs: Port[]; outputs: Port[]} {
   const item = byType.get(node.type);
   if (!item) return {inputs:[],outputs:[]};
+  if (node.type === 'data.validate' && node.config.metrologyRule === 'compare')
+    return {inputs:[...item.inputs,port('measurements','웨이퍼 반복 측정 CSV','data','text',true),
+      port('checks','점검용 시편 CSV','data','text',true)],outputs:item.outputs};
+  if (node.type === 'data.validate' && node.config.processIssueRule === 'analyze')
+    return {inputs:[...item.inputs,port('measurements','계측·검사 기록 CSV','data','text',true),
+      port('history','LOT 공정 이력 CSV','data','text',true),port('criteria','판별 기준 CSV','data','text',true)],outputs:item.outputs};
+  if (node.type === 'data.validate' && node.config.processIssueRule === 'decision')
+    return {inputs:[...item.inputs,port('issue','공정 이슈 분석 근거','data','any',true)],outputs:item.outputs};
   if (node.type === 'data.validate' && node.config.weeklyReportRule) {
     const previous = port('previous','지난 주차의 검토 이력','data','any',true);
     const rule = node.config.weeklyReportRule;

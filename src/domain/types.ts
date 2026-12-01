@@ -1,6 +1,6 @@
 export const levels = ['입문', '초급', '중급', '고급', '전문가'] as const;
 export type Level = typeof levels[number];
-export const lessonTopics = ['도서관', '소프트웨어 개발', '웹 디자인 개선', '업무 용어와 판단 기준 정리', '웹 개발', '업무 글쓰기'] as const;
+export const lessonTopics = ['도서관', '소프트웨어 개발', '웹 디자인 개선', '업무 용어와 판단 기준 정리', '웹 개발', '업무 글쓰기', '반도체 계측'] as const;
 export type LessonTopic = typeof lessonTopics[number];
 export const groups = {
   input: '시작·입력·종료', agent: 'AI·Agent·협업', resource: '도구·자료·기억',
@@ -40,6 +40,7 @@ export type Lesson = {
   sampleCase?: {title: string; expected: string};
   skills?: LessonSkill[];
   skillGuide?: {bookId: string; title: string};
+  readingLinks?: readonly {title: string; href: string}[];
   skillSteps?: string[];
   optionalPractice?: string;
   optionalSteps?: string[];

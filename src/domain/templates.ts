@@ -7,8 +7,13 @@ import { equipmentReturnStarterTemplates } from './equipment-return-starter-temp
 import { equipmentReturnCasesTemplate } from './equipment-return-cases-template';
 import { equipmentReturnTemplate } from './equipment-return-template';
 import { eventRegistrationTemplate } from './event-registration-template';
+import { internalTrainingChangeNoticeTemplate } from './internal-training-change-notice-template';
 import { interviewWritingTemplate } from './interview-writing-template';
+import { purchaseBudgetReservationTemplate } from './purchase-budget-reservation-template';
+import { processMetrologyIssueTemplate } from './process-metrology-issue-template';
 import { weeklyOperationsReviewTemplate } from './weekly-report-template';
+import { managementReportTemplate } from './management-report-template';
+import { waferMetrologyComparisonTemplate } from './wafer-metrology-comparison-template';
 import { releaseChangeReviewTemplate } from './release-review-template';
 import { releaseReviewCycleTemplate } from './release-cycle-template';
 import { swStarterTemplates } from './sw-starter-templates';
@@ -313,6 +318,7 @@ export const libraryTemplates: Lesson[] = [
 export const templates: Lesson[] = [
   ...libraryTemplates, lessonWithSkills(eventRegistrationTemplate),
   ...swStarterTemplates, ...swTeamTemplates, lessonWithSkills(releaseChangeReviewTemplate), lessonWithSkills(releaseReviewCycleTemplate), swImpactTemplate,
+  lessonWithSkills(purchaseBudgetReservationTemplate),
   ...webDesignStarterTemplates.map(lessonWithSkills),
   lessonWithSkills(webDesignQuestionsTemplate),
   lessonWithSkills(webDesignSingleScreenTemplate),
@@ -327,5 +333,9 @@ export const templates: Lesson[] = [
   lessonWithSkills(equipmentInspectionWebTemplate),
   lessonWithSkills(equipmentInspectionRecoveryTemplate),
   lessonWithSkills(interviewWritingTemplate),
+  lessonWithSkills(internalTrainingChangeNoticeTemplate),
+  lessonWithSkills(managementReportTemplate),
   lessonWithSkills(weeklyOperationsReviewTemplate),
+  lessonWithSkills(waferMetrologyComparisonTemplate),
+  lessonWithSkills(processMetrologyIssueTemplate),
 ];

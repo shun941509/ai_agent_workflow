@@ -99,7 +99,7 @@ test('오류 처리의 새 선택지만 표시하고 기존 전략도 값을 바
 test('each level offers a web design lesson and all templates use level-appropriate blocks, including nested teams',()=>{
   const webLessons=templates.filter(t=>t.topic==='웹 디자인 개선');
   assert.deepEqual(levels.map(level=>webLessons.filter(t=>t.level===level).length), [1,1,2,3,2]);
-  assert.deepEqual(levels.map(l=>templates.filter(t=>t.level===l).length),[5,5,9,9,9]);
+  assert.deepEqual(levels.map(l=>templates.filter(t=>t.level===l).length),[5,5,9,12,11]);
   assert.deepEqual(templates.filter(t=>t.topic==='웹 개발').map(t=>t.level),levels);
   const equipmentLessons=templates.filter(t=>t.topic==='업무 용어와 판단 기준 정리');
   assert.deepEqual(levels.map(level=>equipmentLessons.filter(t=>t.level===level).length),[1,1,1,1,1]);

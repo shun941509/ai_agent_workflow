@@ -2,4 +2,5 @@
 find-docs/** -text
 webhook-handler-patterns/** -text
 skill-creator/** -text
+internal-comms/** -text
 licenses/** -text

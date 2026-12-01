@@ -41,6 +41,16 @@
 
 ## 작업실 Agent에 지침 연결하기
 
+**반도체 계측 → 전문가**의 웨이퍼 실습은 `domain-modeling`으로 비교 조건을 정의하고 `debugging-and-error-recovery`로 확인 순서를 좁힙니다. `observability-and-instrumentation`은 재측정 때 남길 기록을, `planning-and-task-breakdown`은 담당자와 확인 기준을 정합니다. `verification-before-completion`이 계획을 원자료와 대조하고 `internal-comms`가 다음 교대에 인계합니다. [실습 사용법](../README.md#웨이퍼-계측기-두-대의-측정값-비교하기) · [원본 출처](../vendor/lesson-skills/README.md)
+
+같은 주제의 **TNC·OCD·CD·OVL·INS 기록으로 어느 LOT부터 검토할까?**는 `domain-modeling`으로 다섯 항목의 의미와 비교 조건을 맞춥니다. `observability-and-instrumentation`은 공정·계측 이력의 연결 근거를 살피고, `debugging-and-error-recovery`는 먼저 할 확인을 좁힙니다. `verification-before-completion`은 제안의 근거를 대조합니다. 품질 담당자 회신을 받은 뒤 `internal-comms`가 교대 인계에 쓸 이슈 카드를 작성합니다. [실습 사용법](../README.md#다섯-계측검사-기록으로-공정-이슈-검토하기) · [AXBook 표준 대응과 이슈 카드](https://computing.euiyun.com/ax/chapters/process.html)
+
+고급 **사내 교육 장소가 바뀌면 어떻게 다시 알릴까?**에서는 `interview-me`가 대상, 시작 시각과 참석자가 할 일을 차례로 확인합니다. 실습자가 공지 의도를 확인하면 `internal-comms`를 연결한 담당이 새 장소와 참석자 행동을 앞에 둔 공지를 작성합니다. 사본과 Agent ZIP에서 두 원본을 읽고, ZIP에서는 `internal-comms`의 작성 예시도 열 수 있습니다. [실습 사용법](../README.md#사내-교육-장소-변경-공지-쓰기) · [원본 출처](../vendor/lesson-skills/README.md)
+
+고급 **구매 결재가 끝나면 예산도 확보된 걸까?**에서는 API 계약 설계 담당이 원본 `api-and-interface-design`으로 동시 요청과 재시도 응답을 정합니다. 설계 결정 기록 담당은 그 계약서를 넘겨받고 원본 `documentation-and-adrs`로 실습자가 고른 시스템, 고려한 대안과 선택의 영향을 기록합니다. 사본과 Agent ZIP에서 두 원본 Skill을 읽을 수 있습니다. [실습 사용법](../README.md#구매-결재와-예산-확보의-경계-정하기) · [원본 출처](../vendor/lesson-skills/README.md)
+
+고급 **경영 실적을 어떤 차트와 결론으로 보고할까?**에서는 `domain-modeling`이 기간과 지표의 뜻을 정하고 `verification-before-completion`이 계산 근거를 확인합니다. `frontend-design`, `idea-refine`, `to-questionnaire`가 각각 차트 구성, 개선안 비교, 예상 질문을 맡습니다. `internal-comms`는 세 결과를 받아 경영진이 결정할 사항과 발표 대본을 씁니다. 생성기의 Excel과 발표자 수첩을 같은 보고 주제에 사용할 수 있습니다. [실습 사용법](../README.md#excel-실적으로-경영-보고발표-만들기)
+
 고급 **이 변경을 배포해도 될까?**에서는 `ruflo-review-coordinator`를 첫 분담과 최종 판단에 연결한다. 실제 병렬 실행은 Studio가 맡는다. `code-review`를 읽는 두 담당자는 각각 코드 품질과 요구사항을 검토하고, `to-questionnaire`는 근거가 부족할 때만 추가 질문을 작성한다. 대표의 자료판에서 Studio용 지침과 비교용 Ruflo 원문을 함께 읽을 수 있다. [실습 사용법](../README.md#검토팀에-변경안-배포-판단-맡기기) · [동봉한 Skill의 출처](../vendor/lesson-skills/README.md)
 
 중급 **행사 신청이 정원을 넘으면 어떻게 할까?**는 `grilling`으로 접수 담당자에게 먼저 묻고, `to-questionnaire`로 운영팀이 답할 문항을 만든다. 중급 **현장 인터뷰로 신입 안내문 쓰기**는 `writing-fragments`로 인터뷰에서 글감을 고르고, 도입 후보 작성과 최종 집필에 같은 `writing-shape` 원본을 연결한다. 두 실습의 상세 화면에서 Matt Pocock의 Skill Atlas를 읽을 수 있다. [실습 사용법](../README.md#여러-skill로-질문지와-안내문-만들기)

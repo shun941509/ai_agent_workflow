@@ -217,6 +217,18 @@ function agentInstructions({title, lesson, graph, resources, modelBindings = []}
           Object.hasOwn(weeklyReportRuleInstructions, config.weeklyReportRule)) {
         const rule = config.weeklyReportRule as keyof typeof weeklyReportRuleInstructions;
         lines.push('', weeklyReportRuleInstructions[rule]);
+      } else if (node.type === 'data.validate' && config.metrologyRule === 'compare') {
+        lines.push('', '실습 사례 A 또는 B와 학습자가 먼저 확인할 항목을 받으세요. measurements와 checks에 연결된 원본 CSV를 각각 읽으세요. LOT·웨이퍼·지점·축·레시피가 같은 묶음에서 장비별로 서로 다른 유효 반복이 두 건 이상 있을 때 비교하세요. 중복이나 누락이 있는 묶음은 이유와 함께 제외하세요. 장비별 반복 평균과 반복 범위, B 평균에서 A 평균을 뺀 부호 있는 차이를 nm로 계산하세요.',
+          '선택한 사례의 점검용 시편은 각 장비의 과거 기준값과 이번 값의 차이를 실습 점검 범위에 대조하세요. 비교나 점검 근거가 부족하면 ‘비교 근거 추가 확보’, 장비 B만 점검 범위를 벗어나면 ‘장비 B 측정 조건 확인’, 두 장비가 평소 범위에 있으면 ‘웨이퍼 측정 위치·레시피 확인’을 우선하세요. 다른 결과 조합은 필요한 점검 근거를 명시하세요.',
+          'caseId, learnerPriority, pairs, pairCount, meanDeltaNm, exclusions, checks, priority, priorityLabel, priorityReason, comparisonRows를 전달하세요. comparisonRows는 웨이퍼 비교, 점검용 시편의 과거 대비 차이, 제외 근거를 한 줄씩 적은 CSV용 행 목록입니다. 원인과 생산 웨이퍼 판정은 원자료가 보여 주는 관찰 범위를 넘겨 확정하지 마세요.');
+      } else if (node.type === 'data.validate' && config.processIssueRule === 'analyze') {
+        lines.push('', '실습 사례 A 또는 B의 measurements, history, criteria CSV를 읽으세요. TNC 두께·조성, OCD 형상, CD 최초·재측정, OVL X·Y, INS를 각각 기준 ID@버전과 대조하세요. 항목, 단계, 레이어, 타깃, 방법, 레시피, 모델판, 단위, 시편 점검 상태를 확인하세요. INS는 검사 범위와 결함 위치·건수가 일치해야 합니다.',
+          '경보 LOT의 공정·정비 이력 CSV에서 식각 레이어와 공정 통과 시각을 확인하세요. 같은 LOT의 선행 공정 행(record_type=upstream)에서 TNC는 증착(DEP) 레이어, OVL은 노광·현상(LITHO)의 기준 레이어(overlay_reference_layer)와 현재 레이어(layer)를 순서대로 대조하세요. 현재 레이어가 이번 식각 대상인지 확인하세요. 선행 계측 시각은 해당 공정 종료 시각부터 식각 시작 직전까지입니다. 노광 시작 시각을 알면 TNC는 그 직전까지만 증착 직후 측정으로 인정하세요. 연결할 이력이 없거나 순서·조건이 다르면 해당 관찰의 보완 사유를 기록하세요.',
+          '최초 CD와 재측정의 LOT·웨이퍼·기준판·측정 지점(site_id)·계측 장비(measurement_tool)를 맞추세요. 식각 통과 후 두 번 모두 같은 방향의 관리선 이탈이 확인되면 directAlarmLot에 그 LOT를 넣고 1순위로 표시하세요. 두 측정값을 공정 관리선과 제품 규격에 각각 대조하세요. 직접 경보 LOT의 공정 이력이 정비 후 검토 구간에 속하면 동일 공정 장비·챔버·레시피·레이어로 그 구간에 들어간 다른 LOT를 additionalReviewLots에 담으세요. 구간은 시작 시각을 포함하고 끝 시각을 제외합니다. 이력만으로 추가 LOT의 CD 이탈을 단정하지 마세요.',
+          'candidateLots는 직접 경보 LOT 다음에 이력상 추가 확인 LOT를 나열한 검토 순서입니다. OCD 모델판 불일치나 INS 기록 누락 등 보완할 자료는 missingEvidence에 따로 기록하고, 독립적으로 확인된 CD 경보와 공정 이력은 함께 표시하세요. 최종 영향 범위와 LOT 처분은 품질 담당자가 판단합니다.',
+          'caseId, issueId, evidence, reviewWindow, missingEvidence, priority, priorityLabel, directAlarmLot, additionalReviewLots, candidateLots, impactStatus, lotReviewSummary, reviewSummary, comparisonRows를 전달하세요. 직접 경보를 확인했으면 priority는 lot-review, priorityLabel은 직접 경보 LOT 우선 확인입니다. 추가 근거가 필요한 미확인 경보에는 evidence-gap과 계측 근거 보완을 사용하세요. impactStatus에는 최종 영향 범위의 판단 상태를, lotReviewSummary에는 검토 순서와 공정 이력 원본을 담으세요. reviewSummary에는 이 내용과 계측값·단위·기준판·원본, 보완할 자료를 적으세요. comparisonRows에는 각 LOT의 역할과 원본을 표시하세요.');
+      } else if (node.type === 'data.validate' && config.processIssueRule === 'decision') {
+        lines.push('', '품질 판단 기록에 이슈 ID, 직접 경보 LOT, 동일 공정 이력 추가 확인 LOT, 보완할 근거와 최종 영향 범위의 판단 상태를 표시하세요. 학습자가 회신한 품질 판단(보류 검토 또는 추가 확인), 판단 이유, 다음 담당자와 기한을 그대로 기록하세요. 이 기록은 실습 회신입니다.');
       } else if (blockInstructions[node.type]) lines.push('', blockInstructions[node.type]);
       if (lesson === 'release-review-cycle' && node.type === 'memory.access') {
         if (config.key === '예약 메모 검증 원문') lines.push('이 기억은 작업 폴더의 review-observations.json입니다. 검증된 후보와 원본 관찰 배열을 담으세요.');
