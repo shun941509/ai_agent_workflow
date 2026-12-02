@@ -1,7 +1,6 @@
 .lp-shell {
   --lp-paper: var(--paper);
   --lp-ink: var(--ink);
-  --lp-blue: var(--accent);
   display: grid;
   grid-template-columns: 176px minmax(0, 1fr);
   min-height: 100dvh;
@@ -25,8 +24,9 @@
   top: 0;
   align-self: start;
   height: 100dvh;
-  background: #1c2430;
-  color: #e9eced;
+  background: var(--workspace-bg);
+  color: var(--ink);
+  border-inline-end: 1px solid var(--border);
   padding: 29px 12px 22px;
 }
 .lp-brand, .lp-nav button, .lp-resources button, .lp-resources a, .lp-back {
@@ -36,42 +36,43 @@
 .lp-brand {
   padding: 1px 8px 29px;
   gap: 10px;
-  color: #fff;
-  font: 650 20px/.98 Inter, "Segoe UI", sans-serif;
+  font: 650 20px/.98 var(--font-interface);
   letter-spacing: -.065em;
 }
 .lp-nav { display: grid; gap: 4px; }
 .lp-nav button, .lp-resources button, .lp-resources a, .lp-back {
-  width: 100%; padding: 9px 10px; border-radius: 4px; color: #c7cdd7;
-  font-size: 13px; font-weight: 500; letter-spacing: -.025em; min-height: 38px;
+  width: 100%; padding: 9px 10px; border-radius: var(--control-radius);
+  font-size: 13px; font-weight: 500; letter-spacing: -.025em; min-height: var(--control-height);
 }
-.lp-rail :is(a,button):hover { color: white; }
-.lp-nav button:hover, .lp-resources :is(button,a):hover, .lp-back:hover { background: #2c3543; }
-.lp-nav button[aria-current="page"] { color: #fff; background: #384253; box-shadow: inset 2px 0 #b4c6ff; }
+.lp-nav button:not([aria-current]):hover, .lp-resources :is(button,a):hover, .lp-back:hover { color: var(--accent); background: var(--tint); }
+.lp-nav button[aria-current="page"] { color: var(--nav-current-ink); background: var(--nav-current); box-shadow: inset .2rem 0 var(--nav-current-edge); font-weight: 700; }
 .lp-rail :is(button,a) svg { width: 15px; height: 15px; stroke-width: 1.6; flex-shrink: 0; }
-.lp-resources { padding-top: 15px; margin-top: 14px; border-top: 1px solid #39404c; }
-.lp-rail .lp-external { width: 12px; height: 12px; margin-left: auto; color: #9ea7b6; }
+.lp-rail .lp-brand svg { width: 2.25rem; height: 2.25rem; }
+.lp-resources { padding-top: 15px; margin-top: 14px; border-top: 1px solid var(--border); }
+.lp-rail .lp-external { width: 12px; height: 12px; margin-left: auto; color: var(--muted); }
 .lp-back { margin-top: auto; gap: 7px; font-size: 12px; white-space: nowrap; }
 .lp-panel { min-width: 0; }
 .lp-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px;
-  padding: 0 clamp(16px, 3vw, 46px); border-bottom: 1px solid light-dark(#d8dcd9, var(--night-subtle)); background: light-dark(#fafbf9, var(--surface));
+  padding: 0 var(--content-gutter); border-bottom: 1px solid var(--deep-rule); background: var(--deep-surface);
   font-size: 12px; letter-spacing: -.015em;
 }
 .lp-editing .lp-bar { padding-inline: 22px; }
 .lp-crumb, .lp-tools, .lp-proto { display: flex; align-items: center; gap: 8px; }
-.lp-crumb { color: light-dark(#606871, var(--muted)); }
-.lp-crumb strong { color: light-dark(#333c47, var(--muted)); font-weight: 600; }
+.lp-crumb { color: var(--deep-muted); }
+.lp-crumb strong { color: var(--deep-ink); font-weight: 650; }
 .lp-tools { gap: 15px; }
 .lp-view-option select {
-  background: transparent; color: light-dark(#494f57, var(--muted)); font-size: 12px; border: 0; padding: 6px 0; cursor: pointer;
+  color-scheme: dark; background: var(--deep-surface); color: var(--deep-ink);
+  min-height: var(--control-height); font-size: 12px; border: 0; padding: 6px 4px; cursor: pointer;
 }
-.lp-proto { font-size: 11px; color: light-dark(#525971, var(--night-blue)); white-space: nowrap; }
-.lp-proto > span { width: 7px; height: 7px; border-radius: 2px; background: light-dark(#6979b9, var(--night-blue)); }
+.lp-shell .lp-view-option select:focus-visible { outline-color: var(--deep-accent); }
+.lp-proto { font-size: 11px; color: var(--deep-muted); white-space: nowrap; }
+.lp-proto > span { width: 7px; height: 7px; border-radius: 2px; background: var(--deep-accent); }
 #lp-work { min-width: 0; outline: none; }
-.lp-dialog { width: min(var(--dialog-standard-width), calc(100vw - 24px)); max-width: none; max-height: var(--dialog-max-height); overflow: hidden; padding: 0; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); }
+.lp-dialog { width: min(var(--dialog-standard-width), calc(100vw - 24px)); max-width: none; max-height: var(--dialog-max-height); overflow: hidden; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-panel); color: var(--ink); background: var(--surface); }
 .lp-dialog[open] { display: flex; flex-direction: column; }
-.lp-dialog::backdrop { background: #14192275; }
+.lp-dialog::backdrop { background: color-mix(in srgb, var(--deep-surface) 46%, transparent); }
 .lp-dialog header { display: flex; flex: none; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 18px; border-bottom: 1px solid var(--border); }
 .lp-dialog h2 { margin: 0; font-size: 22px; }
 .lp-dialog header button { display: grid; place-items: center; flex: none; width: var(--control-height); height: var(--control-height); border: 0; background: var(--surface); border-radius: var(--control-radius); }
@@ -91,14 +92,3 @@
   .lp-back { margin-top: 0; }
   .lp-bar, .lp-editing .lp-bar { flex-wrap: wrap; padding: 6px 12px; }
 }
-
-.lp-shell .lp-rail { background: var(--workspace-bg); border-inline-end: 1px solid var(--border); }
-.lp-rail .lp-brand { color: var(--ink); }
-.lp-rail .lp-brand svg { width: 2.25rem; height: 2.25rem; }
-.lp-rail .lp-nav button, .lp-rail .lp-resources :is(a,button), .lp-rail .lp-back { color: var(--ink); min-height: var(--control-height); }
-.lp-rail .lp-nav button[aria-current="page"] { color: var(--deep-ink); background: var(--deep-surface); box-shadow: inset .2rem 0 var(--signal); }
-.lp-rail .lp-resources { border-color: var(--border); }
-.lp-rail .lp-nav button:not([aria-current]):hover, .lp-rail .lp-resources :is(a,button):hover, .lp-rail .lp-back:hover { color: var(--accent); background: var(--tint); }
-.lp-shell .lp-bar { background: var(--workspace-bg); border-color: var(--border); }
-.lp-bar .lp-proto > span { background: var(--signal); }
-.lp-shell .lp-dialog { border-radius: var(--radius-panel); }

@@ -1,0 +1,192 @@
+"""같은 로컬 주소에서 정적 화면과 JSON API를 제공한다."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import logging
+import re
+import socketserver
+import sqlite3
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from . import database
+from .model import RequestError, record_values, text_value
+
+LOG = logging.getLogger("records")
+MAX_BODY = 32 * 1024
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
+    ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2",
+}
+
+
+class LocalServer(ThreadingHTTPServer):
+    def __init__(self, port, database_path, web_root, definition):
+        self.database_path = database_path
+        self.definition = definition
+        self.web_root = web_root.resolve()
+        super().__init__(("127.0.0.1", port), Handler)
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Records"
+    sys_version = ""
+    timeout = 10
+
+    def log_request(self, code="-", size="-"):
+        # 검색어·제목·설명은 로그에 남기지 않는다.
+        area = "API" if getattr(self, "path", "").startswith("/api/") else "WEB"
+        LOG.info("%s %s %s", ascii(getattr(self, "command", None)), area, code)
+
+    def log_message(self, fmt, *args):
+        LOG.warning("HTTP 요청을 처리할 수 없습니다.")
+
+    def reply(self, status, body=b"", content_type=None, headers=None):
+        self.send_response(status)
+        if content_type:
+            self.send_header("Content-Type", content_type)
+        if status != 204:
+            self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; "
+                         "base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD" and body:
+            self.wfile.write(body)
+
+    def json_reply(self, status, value, headers=None):
+        data = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        self.reply(status, data, "application/json; charset=utf-8", headers)
+
+    def guard_origin(self):
+        port = self.server.server_port
+        allowed = {f"{name}:{port}" for name in ("127.0.0.1", "localhost")}
+        if port == 80:
+            allowed.update(("127.0.0.1", "localhost"))
+        host = self.headers.get("Host", "").lower()
+        if len(self.headers.get_all("Host", [])) != 1 or host not in allowed:
+            raise RequestError(403, "로컬 서버 주소로 요청하세요.")
+        origins = self.headers.get_all("Origin", [])
+        if origins and origins != ["http://" + host]:
+            raise RequestError(403, "현재 로컬 주소에서만 요청할 수 있습니다.")
+
+    def read_json(self):
+        if self.headers.get_content_type() != "application/json":
+            raise RequestError(415, "Content-Type을 application/json으로 지정하세요.")
+        if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1:
+            raise RequestError(400, "본문 길이를 하나의 Content-Length로 지정하세요.")
+        raw_length = self.headers["Content-Length"]
+        if not re.fullmatch(r"[0-9]{1,12}", raw_length):
+            raise RequestError(400, "본문 길이가 올바르지 않습니다.")
+        length = int(raw_length)
+        if length > MAX_BODY:
+            raise RequestError(413, "요청 본문은 32 KiB 이내로 보내세요.")
+        try:
+            data = self.rfile.read(length)
+            if len(data) != length:
+                raise RequestError(400, "요청 본문이 완전하지 않습니다.")
+            return json.loads(data.decode("utf-8"))
+        except (ValueError, UnicodeError, RecursionError):
+            raise RequestError(400, "UTF-8 JSON 본문을 확인하세요.") from None
+
+    def static_file(self, path):
+        name = "index.html" if path == "/" else path.removeprefix("/")
+        # 정적 자산에는 ASCII 파일명과 일반 디렉터리만 허용한다.
+        if not re.fullmatch(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+", name):
+            raise RequestError(404, "파일을 찾을 수 없습니다.")
+        root = self.server.web_root
+        file = (root / name).resolve()
+        content_type = STATIC_TYPES.get(file.suffix.lower())
+        if not file.is_relative_to(root) or not content_type or not file.is_file():
+            raise RequestError(404, "파일을 찾을 수 없습니다.")
+        self.reply(200, file.read_bytes(), content_type)
+
+    def allowed_method(self, methods):
+        if self.command in methods:
+            return True
+        self.json_reply(405, {"error": "지원하지 않는 요청 방식입니다."}, {"Allow": ", ".join(methods)})
+        return False
+
+    def route(self):
+        self.guard_origin()
+        url = urlsplit(self.path)
+        if url.scheme or url.netloc or not url.path.startswith("/"):
+            raise RequestError(400, "로컬 경로를 지정하세요.")
+        path = unquote(url.path, errors="strict")
+        db = self.server.database_path
+        definition = self.server.definition
+        if path == "/api/schema":
+            if self.allowed_method(("GET",)):
+                self.json_reply(200, definition)
+            return
+        if path == "/api/records":
+            if not self.allowed_method(("GET", "POST")):
+                return
+            if self.command == "GET":
+                params = parse_qs(url.query, keep_blank_values=True, errors="strict", max_num_fields=2)
+                if params.keys() - {"q", "field"} or any(len(values) != 1 for values in params.values()):
+                    raise RequestError(400, "검색 조건을 확인하세요.")
+                query = text_value(params.get("q", [""])[0], 200)
+                field = params.get("field", [""])[0]
+                if field and field not in {item["key"] for item in definition["fields"]}:
+                    raise RequestError(400, "검색 범위가 올바르지 않습니다.")
+                self.json_reply(200, {"records": database.listed(db, query, field)})
+            else:
+                self.record_reply(201, database.create(db, record_values(definition, self.read_json())))
+            return
+        if path.startswith("/api/"):
+            match = re.fullmatch(r"/api/records/([1-9][0-9]{0,18})", path)
+            if not match or int(match[1]) > 2**63 - 1:
+                raise RequestError(404, "요청한 경로를 찾을 수 없습니다.")
+            if not self.allowed_method(("GET", "PUT", "DELETE")):
+                return
+            record_id = int(match[1])
+            version = self.headers.get("If-Match")
+            if self.command == "DELETE":
+                database.change(db, record_id, version)
+                self.reply(204)
+                return
+            if self.command == "PUT":
+                values = record_values(definition, self.read_json())
+                record = database.change(db, record_id, version, values)
+            else:
+                record = database.get(db, record_id)
+            self.record_reply(200, record)
+            return
+        if self.allowed_method(("GET", "HEAD")):
+            self.static_file(path)
+
+    def record_reply(self, code, record):
+        headers = {"ETag": f'"{record["revision"]}"'}
+        if code == 201:
+            headers["Location"] = f'/api/records/{record["id"]}'
+        self.json_reply(code, {"record": record}, headers)
+
+    def dispatch(self):
+        try:
+            self.route()
+        except RequestError as error:
+            self.json_reply(error.status, {"error": str(error)})
+        except (ValueError, UnicodeError):
+            self.json_reply(400, {"error": "요청 주소나 검색 조건을 확인하세요."})
+        except sqlite3.OperationalError as error:
+            if getattr(error, "sqlite_errorcode", None) in (sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_BUSY):
+                self.json_reply(503, {"error": "저장소를 사용 중입니다. 잠시 후 다시 시도하세요."})
+            else:
+                LOG.exception("저장소 접근 실패")
+                self.json_reply(500, {"error": "저장소를 확인하세요."})
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True
+        except (OSError, sqlite3.Error):
+            LOG.exception("로컬 파일 처리 실패")
+            self.json_reply(500, {"error": "로컬 파일을 처리할 수 없습니다."})
+
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = dispatch

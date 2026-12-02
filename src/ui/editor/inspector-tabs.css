@@ -13,7 +13,7 @@
   padding-inline: .875rem;
   border-bottom: 1px solid var(--ws-line);
 }
-.ws-inspector-header [role='tablist'] { display: flex; gap: .875rem; }
+.ws-inspector-header [role='tablist'] { display: flex; gap: var(--space-1); }
 .ws-editor .ws-inspector-header > .ws-icon-button {
   position: relative;
   z-index: 1;
@@ -22,7 +22,7 @@
   min-height: 44px;
 }
 .ws-inspector-header [role='tab'] {
-  padding: .75rem .25rem .625rem;
+  padding: var(--space-3) var(--space-2) .625rem;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -33,6 +33,7 @@
 .ws-inspector-header [role='tab'][aria-selected='true'] {
   color: var(--ws-accent);
   border-bottom-color: currentColor;
+  background: var(--tint);
 }
 .ws-inspector-header [role='tab']:hover { color: var(--ws-accent); }
 .ws-inspector [role='tabpanel'] {

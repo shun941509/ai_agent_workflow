@@ -12,6 +12,7 @@ import {Divider} from '@astryxdesign/core/Divider';
 import {Grid} from '@astryxdesign/core/Grid';
 import {VStack, HStack} from '@astryxdesign/core/Stack';
 import {Link} from '@astryxdesign/core/Link';
+import StudioMark from '../../../ui/StudioMark';
 
 const base = '/report-examples/management/';
 const resources = [
@@ -76,7 +77,7 @@ function WorkbookForm() {
 
 export function ReportWorkbench() {
   return <AppShell height="auto" variant="surface" topNav={
-    <TopNav label="작업실 탐색" heading={<TopNavHeading heading="Workflow Studio" headingHref="/"/>}
+    <TopNav label="작업실 탐색" heading={<TopNavHeading logo={<StudioMark/>} heading="Workflow Studio" headingHref="/"/>}
       endContent={<Link href="/?view=templates">예제 템플릿으로</Link>}/>
   }>
     <VStack gap={6} maxWidth="76rem" padding={6} style={{marginInline:'auto'}}>

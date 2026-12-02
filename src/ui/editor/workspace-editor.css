@@ -4,12 +4,12 @@
   overflow-y: auto;
 }
 .ws-editor:focus { outline: none; }
-.ws-editor .ws-top { padding-inline: var(--ws-inset); background: var(--paper, var(--surface)); }
+.ws-editor .ws-top { padding-inline: var(--ws-inset); background: var(--workspace-bg); }
 .ws-editor .ws-project-commands .ws-btn { min-height: var(--control-height); }
 .ws-editor .ws-toolbar {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--ws-inset);
-  background: var(--surface); border-block-end: 1px solid var(--rule-strong);
+  background: var(--surface); border-block-end: 1px solid var(--border);
 }
 .ws-drawing-title { min-width: 0; flex: 1; }
 .ws-editor .ws-drawing-spec {
@@ -54,7 +54,7 @@
 .ws-task-fields > .ws-field { min-width: 0; }
 .ws-properties-content { --prompt-max-height: min(34rem, 55dvh); }
 .ws-properties-content .prompt-input > textarea { font-size: 15px; }
-.ws-editor .ws-inspector-header { background: var(--surface); }
+.ws-editor .ws-inspector-header { background: var(--paper); }
 .ws-editor .ws-inspector-header [role='tab'] { min-height: 2.75rem; }
 .ws-editor .ws-canvas-tools {
   --ws-ink: var(--deep-ink); --ws-muted: var(--deep-muted); --ws-accent: var(--deep-accent);
@@ -104,7 +104,7 @@
 }
 .ws-position-readout i { color: var(--ws-field); font-style: normal; }
 .ws-editor .ws-palette-fold { display: none; }
-.ws-editor .ws-modal > header { border-block-start: .25rem solid var(--accent); background: var(--paper); }
+.ws-editor .ws-modal > header { background: var(--paper); }
 .ws-editor .ws-modal > header h2 { font-family: var(--font-display); }
 .ws-editor .ws-canvas-empty {
   align-items: flex-start; margin: auto; max-inline-size: 19rem; text-align: start;

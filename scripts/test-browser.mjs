@@ -99,6 +99,7 @@ try {
         'release-review-cycle-browser',
         'weekly-operations-review-browser',
         'management-report-browser',
+        'data-presentation-browser',
         'wafer-metrology-comparison-browser',
         'process-metrology-issue-browser',
         'equipment-return-starters-browser',

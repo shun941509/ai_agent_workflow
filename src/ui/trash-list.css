@@ -6,9 +6,9 @@
   padding: 15px 18px;
   margin: 0 0 18px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-panel);
   color: var(--muted);
-  background: var(--surface);
+  background: var(--paper);
 }
 .trash-policy > svg { flex: none; margin-top: 3px; color: var(--accent); }
 .trash-policy strong { color: var(--ink); }

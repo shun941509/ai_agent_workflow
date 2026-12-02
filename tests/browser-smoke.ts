@@ -486,7 +486,7 @@ async function verifyEvidenceRepair(page: Page) {
 async function chooseDynamicPolicy(page: Page) {
   await page.getByRole('button', {name: '전체 보기'}).click();
   await page.getByRole('combobox', {name:'실습 수준', exact:true}).selectOption({label:'전문가'});
-  await page.locator('.lesson-tile').filter({hasText: /지점/}).click();
+  await page.locator('[data-lesson-trigger="dynamic"]').click();
   const dialog = page.getByRole('dialog');
   const start = dialog.getByRole('button', {name: '내 사본으로 시작'});
   const total = dialog.getByLabel('총 생성 한도');

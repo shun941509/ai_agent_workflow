@@ -1,11 +1,11 @@
 .lh-home { background: var(--paper); color: var(--ink); font-family: var(--font-interface); word-break: keep-all; overflow-wrap: anywhere; }
 .lh-content { max-width: 96rem; margin-inline: auto; padding: var(--space-10) var(--content-gutter); }
-.lh-feature { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-4); padding-block-end: var(--space-6); border-bottom: .125rem solid var(--ink); }
+.lh-feature { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-4); padding-block-end: var(--space-4); border-bottom: 1px solid var(--border); }
 .lh-meta, .lh-facts, .lh-facts span { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .lh-context, .lh-facts { margin: 0; font-size: .85rem; }
 .lh-context { padding-inline-end: var(--space-3); border-inline-end: .0625rem solid var(--rule-strong); color: var(--accent); font-weight: 700; }
 .lh-facts { color: var(--muted); gap: var(--space-3); }
-.lh-copy h1 { margin: var(--space-3) 0; font: 750 clamp(2.4rem, 4.3vw, 5rem)/1.12 var(--font-display); letter-spacing: -.07em; }
+.lh-copy h1 { margin: var(--space-3) 0; font: 750 var(--page-title-size)/1.2 var(--font-display); letter-spacing: -.035em; }
 .lh-summary { margin: 0; color: var(--muted); line-height: 1.6; }
 .lh-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .lh-open { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-5); min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--control-radius); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 650; }
@@ -122,9 +122,9 @@
 .lh-mini-copy small { display: block; color: var(--muted); font-size: 11px; line-height: 1.36; white-space: nowrap; text-overflow: ellipsis; }
 
 .lh-practice { min-width: 0; }
-.lh-practice h2 { margin: 0; font: 700 clamp(1.4rem, 2vw, 2.25rem)/1.2 var(--font-display); letter-spacing: -.065em; }
+.lh-practice h2 { margin: 0; font: 700 var(--section-title-size)/1.2 var(--font-display); letter-spacing: -.035em; }
 .lh-practice-intro p { margin: var(--space-3) 0 var(--space-5); color: var(--muted); line-height: 1.6; }
-.lh-steps { margin: 0; padding: 0; list-style: none; border-top: .08rem solid var(--ink); }
+.lh-steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .lh-step { border-bottom: .0625rem solid var(--border); }
 .lh-step summary, .lh-static-step { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-4) 0; cursor: pointer; list-style: none; font-weight: 650; }
 .lh-step summary::-webkit-details-marker { display: none; }

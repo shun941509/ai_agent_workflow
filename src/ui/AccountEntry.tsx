@@ -92,7 +92,7 @@ export default function AccountEntry({ returnTo, guestWork }: { returnTo: string
                 <section className="account-access">
                   <h1 id="account-title">{heading}</h1>
                   <p className="account-intro">{signup ? '작업실에 사용할 아이디와 비밀번호를 정해주세요.' : '새 Agent를 만들거나 저장한 작업을 이어가세요.'}</p>
-                  <form className="account-form" data-astryx-theme="neutral" method="post" aria-labelledby="account-title" aria-busy={busy} onSubmit={submit}
+                  <form className="account-form" method="post" aria-labelledby="account-title" aria-busy={busy} onSubmit={submit}
                     onChange={event => {
                       if (invalid === 'login' && event.nativeEvent.target !== loginField.current) return;
                       if (error) { setError(''); setInvalid(undefined); }

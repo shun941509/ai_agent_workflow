@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>웹 프로젝트 제작기 · Web Development Starter Template</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#designer">설계 편집으로 건너뛰기</a>
+  <header class="mast">
+    <p><i class="mark" aria-hidden="true"></i><b lang="en">Web Development Starter Template</b></p>
+    <button type="button" id="theme">테마 전환</button>
+  </header>
+  <main>
+    <header class="heading">
+      <h1>웹 프로젝트 제작기</h1>
+      <p>입력 항목을 설계하고, 내 PC에서 실행할 웹앱을 내려받으세요.</p>
+    </header>
+    <section class="workspace" aria-label="프로젝트 작업 영역">
+      <aside aria-labelledby="library-heading">
+        <header class="section-head"><h2 id="library-heading">저장된 설계</h2><button type="button" id="new">새 설계</button></header>
+        <form role="search" id="search-form">
+          <label for="search">설계 검색</label>
+          <input type="search" id="search" placeholder="프로젝트 또는 항목 이름" autocomplete="off">
+          <label for="kind">항목 형식 필터</label>
+          <select id="kind"><option value="">모든 형식</option><option value="text">텍스트</option><option value="number">숫자</option><option value="date">날짜</option></select>
+        </form>
+        <ul id="projects" aria-label="설계 목록"></ul>
+        <p id="list-note" class="hint" role="status">설계를 불러오는 중입니다.</p>
+        <button type="button" id="list-retry" hidden>목록 다시 시도</button>
+      </aside>
+      <section class="design" id="designer" aria-labelledby="editor-heading" tabindex="-1">
+        <header class="section-head design-head">
+          <h2 id="editor-heading">설계 편집</h2>
+          <p id="state" role="status"></p>
+        </header>
+        <p class="error" id="error" role="alert"></p>
+        <button id="reload" type="button" hidden>저장된 설계 다시 열기</button>
+        <form id="editor" novalidate>
+          <fieldset id="controls">
+            <label for="project-name">프로젝트 이름</label>
+            <input type="text" id="project-name" required placeholder="예: 비품 대장" autocomplete="off">
+            <header class="fields-head"><h3>입력 항목</h3><output id="count"></output></header>
+            <ol id="fields"></ol>
+            <button id="add-field" type="button">항목 추가</button>
+          </fieldset>
+          <footer class="actions">
+            <button id="save" class="primary" type="submit">설계 저장</button>
+            <button id="download" type="button" disabled aria-describedby="download-note">웹앱 ZIP 내려받기</button>
+            <button id="delete" class="danger" type="button" hidden>설계 삭제</button>
+          </footer>
+          <p class="hint" id="download-note"></p>
+        </form>
+      </section>
+      <section class="preview" aria-labelledby="preview-heading">
+        <header class="section-head"><h2 id="preview-heading">입력 화면 미리보기</h2></header>
+        <article class="sheet" aria-labelledby="preview-name">
+          <header><i class="app-icon" aria-hidden="true"></i><h3 id="preview-name">새 프로젝트</h3></header>
+          <section id="preview-fields" aria-label="미리보기 입력 항목"></section>
+        </article>
+        <p class="hint">미리보기에서 입력한 값은 저장되지 않습니다.</p>
+      </section>
+    </section>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message"></p>
+      <footer class="actions"><button type="submit" value="cancel" autofocus>취소</button><button type="submit" value="accept" id="confirm-yes"></button></footer>
+    </form>
+  </dialog>
+  <noscript>설계를 편집하려면 브라우저 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개발 작업 대장 | Web Development Starter Template</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="masthead">
+    <nav aria-label="작업실">
+      <p class="brand" lang="en"><i class="brand-mark" aria-hidden="true"></i>Web Development Starter</p>
+      <button class="theme-button" type="button" id="theme">테마 전환</button>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <header class="page-heading">
+      <h1>개발 작업 대장</h1>
+      <button class="primary" type="button" id="add"><i class="plus" aria-hidden="true"></i>새 작업</button>
+    </header>
+
+    <section class="status-board" aria-label="상태별 작업 필터">
+      <button type="button" data-status="" aria-pressed="true">전체 작업<strong>—</strong></button>
+      <button type="button" data-status="todo" aria-pressed="false"><i class="state-mark todo" aria-hidden="true"></i>할 일<strong>—</strong></button>
+      <button type="button" data-status="doing" aria-pressed="false"><i class="state-mark doing" aria-hidden="true"></i>진행 중<strong>—</strong></button>
+      <button type="button" data-status="done" aria-pressed="false"><i class="state-mark done" aria-hidden="true"></i>완료<strong>—</strong></button>
+    </section>
+
+    <section class="tasks" aria-labelledby="list-title">
+      <header class="list-heading">
+        <h2 id="list-title">작업 목록</h2>
+        <output id="result-count" aria-live="polite" aria-atomic="true"></output>
+      </header>
+      <form class="toolbar" role="search" id="filters">
+        <label class="search">
+          <i class="magnifier" aria-hidden="true"></i>
+          <input id="search" type="search" aria-label="작업 검색" placeholder="제목 또는 설명 검색" autocomplete="off">
+        </label>
+        <label class="priority-filter">우선순위
+          <select id="priority-filter"><option value="">전체</option><option value="high">높음</option><option value="normal">보통</option><option value="low">낮음</option></select>
+        </label>
+        <button id="refresh" class="quiet" type="button">새로고침</button>
+      </form>
+      <p id="notice" role="status" class="notice"></p>
+      <section class="table-scroll" aria-label="작업 표" tabindex="0">
+        <table>
+          <caption class="visually-hidden">개발 작업 목록. 작업명을 누르면 편집합니다.</caption>
+          <thead><tr><th scope="col">번호</th><th scope="col">작업명</th><th scope="col">상태</th><th scope="col">우선순위</th><th scope="col">수정일</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+      <section class="list-message" id="list-message" aria-live="polite">
+        <p id="list-message-text">작업을 불러오는 중입니다.</p>
+        <button id="list-action" class="secondary" type="button" hidden></button>
+      </section>
+    </section>
+    <noscript><p>작업을 조회하고 편집하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="task-form">
+      <header class="dialog-heading"><h2 id="editor-title">새 작업</h2></header>
+      <fieldset id="fields">
+        <label>작업명 <small>(필수)</small><input required id="title" name="title" type="text" autocomplete="off"></label>
+        <label>설명<textarea id="description" name="description" rows="5"></textarea></label>
+        <fieldset class="pair">
+          <label>상태<select id="status" name="status"><option value="todo">할 일</option><option value="doing">진행 중</option><option value="done">완료</option></select></label>
+          <label>우선순위<select id="priority" name="priority"><option value="high">높음</option><option value="normal" selected>보통</option><option value="low">낮음</option></select></label>
+        </fieldset>
+      </fieldset>
+      <p class="delete-prompt" id="delete-prompt" hidden></p>
+      <p class="alert" id="form-error" role="alert"></p>
+      <button id="reload-item" class="secondary" type="button" hidden>서버에 저장된 내용 열기</button>
+      <footer class="actions">
+        <button class="danger-link" id="remove" type="button" hidden>삭제</button>
+        <button class="secondary" id="cancel" type="button">취소</button>
+        <button class="primary" id="save" type="submit">저장</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="task-row">
+    <tr>
+      <td class="task-id"></td>
+      <td class="subject"><button class="task-title" type="button"></button><p class="excerpt"></p></td>
+      <td><small class="status"><i class="state-mark" aria-hidden="true"></i><b></b></small></td>
+      <td class="priority"><i class="level" aria-hidden="true"></i><b></b></td>
+      <td class="date"><time></time></td>
+    </tr>
+  </template>
+</body>
+</html>

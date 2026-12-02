@@ -1,5 +1,5 @@
 /** Parse the record format used by document blocks. Strict mode rejects malformed quoted fields. */
-export function parseCsv(text:string,strict=false):string[][] {
+export function parseCsv(text:string,strict=false,separator:','|'\t'=','):string[][] {
   const rows:string[][]=[],row:string[]=[];
   let field='',quoted=false,closed=false;
   for(let i=0;i<text.length;i++){
@@ -10,10 +10,10 @@ export function parseCsv(text:string,strict=false):string[][] {
       closed=quoted;
       quoted=!quoted;
     }
-    else if(!quoted && ch===','){row.push(field);field='';closed=false;}
+    else if(!quoted && ch===separator){row.push(field);field='';closed=false;}
     else if(!quoted && (ch==='\n'||ch==='\r')){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row.splice(0));field='';closed=false;}
     else{
-      if(strict&&closed)throw new Error('CSV의 닫는 따옴표 뒤에는 쉼표나 줄바꿈이 필요합니다.');
+      if(strict&&closed)throw new Error(separator===',' ? 'CSV의 닫는 따옴표 뒤에는 쉼표나 줄바꿈이 필요합니다.' : 'TSV의 닫는 따옴표 뒤에는 탭이나 줄바꿈이 필요합니다.');
       field+=ch;
     }
   }

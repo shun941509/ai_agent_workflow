@@ -38,7 +38,7 @@ const examples:Record<HelpVisualIssue,Recovery> = {
     title:'모델 연결 전후의 상태',
     description:'홈 상단의 모델 상태로 지금 할 수 있는 실습을 구분합니다.',
     before:{label:'연결을 기다리는 동안', detail:'예제를 열어 질문과 이용규정 원문을 읽을 수 있습니다.',
-      shot:{file:'help-model-status',width:458,height:118,alt:'실제 작업실 홈의 모델 설정 필요 표시'}},
+      shot:{file:'help-model-status',width:245,height:63,alt:'실제 작업실 홈의 모델 설정 필요 표시'}},
     after:{label:'운영자가 모델을 연결한 뒤', detail:'홈을 새로고침해 ‘모델 설정됨’을 확인하고 예제에서 질문을 실행하세요.'},
   },
 };

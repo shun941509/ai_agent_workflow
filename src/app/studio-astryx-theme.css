@@ -1,0 +1,58 @@
+/* Neutral's component styles use the same color and type roles as Studio. */
+@layer astryx-theme {
+  body[data-astryx-theme='neutral'] {
+    --color-accent: var(--accent);
+    --color-accent-muted: var(--tint);
+    --color-on-accent: var(--on-accent);
+    --color-text-accent: var(--accent);
+    --color-text-primary: var(--ink);
+    --color-text-secondary: var(--muted);
+    --color-icon-accent: var(--accent);
+    --color-icon-primary: var(--ink);
+    --color-icon-secondary: var(--muted);
+    --color-background-body: var(--paper);
+    --color-background-surface: var(--surface);
+    --color-background-card: var(--surface);
+    --color-background-popover: var(--surface);
+    --color-background-muted: var(--workspace-bg);
+    --color-border: var(--border);
+    --color-border-emphasized: var(--field-border);
+    --color-overlay-hover: color-mix(in srgb, var(--accent) 9%, transparent);
+    --color-overlay-pressed: color-mix(in srgb, var(--accent) 16%, transparent);
+    --color-tint-hover: var(--accent);
+    --focus-outline-color: var(--focus);
+    --font-family-body: var(--font-interface);
+    --font-family-heading: var(--font-display);
+    --font-family-code: var(--font-mono);
+    --size-element-md: var(--control-height);
+    --size-element-lg: calc(var(--control-height) + var(--space-1));
+    --radius-inner: var(--control-radius);
+    --radius-element: var(--control-radius);
+    --radius-container: var(--radius-panel);
+    --shadow-inset-hover: inset 0 0 0 .125rem color-mix(in srgb, var(--accent) 25%, transparent);
+    --shadow-inset-selected: inset 0 0 0 .125rem var(--accent);
+  }
+
+  body[data-astryx-theme='neutral'] .astryx-top-nav {
+    --accent: var(--deep-ink);
+    --color-background-surface: var(--deep-surface);
+    --color-text-primary: var(--deep-ink);
+    --color-text-secondary: var(--deep-muted);
+    --color-text-accent: var(--deep-ink);
+    --color-icon-primary: var(--deep-ink);
+    --color-icon-secondary: var(--deep-muted);
+    --color-icon-accent: var(--deep-ink);
+    --color-border: var(--deep-rule);
+    --color-overlay-hover: var(--deep-active);
+    --color-overlay-pressed: var(--deep-active);
+    --focus: var(--deep-accent);
+    --focus-outline-color: var(--deep-accent);
+    background-color: var(--deep-surface);
+    color: var(--deep-ink);
+  }
+}
+
+/* Keep the label on the action fill above Studio's unlayered native defaults. */
+body[data-astryx-theme='neutral'] .astryx-button[data-variant='primary'] {
+  color: var(--color-on-accent);
+}

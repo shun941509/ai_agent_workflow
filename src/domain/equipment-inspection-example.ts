@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {lessonPageStyles} from './lesson-page-styles';
 
 // The web example embeds exactly the module used by the exported local HTTP receiver.
 export const inspectionReceiverModule = readFileSync(join(process.cwd(),'src/domain/inspection-receiver.mjs'),'utf8');
@@ -10,50 +11,38 @@ export const inspectionExampleHtml = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>장비 반납 목록 · 검수 알림 실습</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#f3f4ed;color:#1c2b25;font:16px/1.55 "Malgun Gothic","맑은 고딕",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
-  main{width:min(1320px,100%);margin:auto;padding:clamp(20px,4vw,64px)}
-  header{border-top:7px solid #234c3a;padding:28px 0 26px;border-bottom:1px solid #9fa99f}
-  h1,h2,p{margin:0}
-  h1{font-size:clamp(30px,3.3vw,48px);line-height:1.2;letter-spacing:-.055em}
-  header p{margin-top:10px;color:#45564e}
-  h2{font-size:22px;line-height:1.35;letter-spacing:-.035em}
+  ${lessonPageStyles}
+  main{width:min(82.5rem,100%);margin:auto;padding:clamp(1.25rem,4vw,4rem)}
+  h2,p{margin:0}
   .workbench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:clamp(20px,4vw,56px);margin-top:30px}
   .pane{min-width:0}
   .heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .inventory-count,.note{color:#4f5f54;font-size:14px}
-  .scroll{overflow-x:auto;background:#fff;border:1px solid #bfc8bc}
+  .inventory-count,.note{color:var(--lesson-muted);font-size:.875rem}
+  .scroll{overflow-x:auto;background:var(--lesson-surface);border:1px solid var(--lesson-border);border-radius:var(--lesson-radius)}
   table{border-collapse:collapse;width:100%;min-width:380px;text-align:left;font-size:15px}
-  th{color:#46554b;background:#ebeee6}
-  td,th{padding:12px 14px;border-bottom:1px solid #d8ded4;white-space:nowrap}
+  td,th{padding:.65rem .875rem;border-bottom:1px solid var(--lesson-border);white-space:nowrap}
   tbody tr:last-child td{border-bottom:0}
-  tr.selected{background:#eef7df}
-  button,textarea{font:inherit}
-  button{cursor:pointer}
-  .equipment-id{font:700 15px/1.4 Consolas,monospace;letter-spacing:.01em;color:#194d32;text-decoration:underline;text-underline-offset:4px;border:0;background:transparent;padding:3px 0}
-  .inspection{display:inline-block;padding:2px 8px;border:1px solid #bcc7b7;border-radius:4px;font-weight:700;font-size:13px;background:#f6f7f1;color:#435044}
-  .inspection.done{background:#e1f0d8;color:#254c2f;border-color:#a8c79a}
+  tr.selected{background:var(--lesson-mint)}
+  .equipment-id{font:700 .9375rem/1.4 Consolas,monospace;letter-spacing:.01em;color:var(--lesson-accent);text-decoration:underline;text-underline-offset:.25rem;border:0;background:transparent;padding:.2rem .35rem}
+  .inspection{display:inline-block;padding:.125rem .5rem;border:1px solid var(--lesson-border);border-radius:var(--lesson-radius);font-weight:700;font-size:.8125rem;background:var(--lesson-paper);color:var(--lesson-muted)}
+  .inspection.done{background:var(--lesson-mint);color:var(--lesson-accent);border-color:var(--lesson-field)}
   .history{margin-top:32px}
   .history table{min-width:320px}
-  .empty{padding:9px 0;color:#516055;font-size:14px}
-  .editor{padding:20px;border:1px solid #bfc8bc;border-top:4px solid #234c3a;background:#fff}
+  .empty{padding:.6rem 0;color:var(--lesson-muted);font-size:.875rem}
+  .editor{min-width:0;align-self:start;padding:1.25rem;border:1px solid var(--lesson-border);border-inline-start:.1875rem solid var(--lesson-accent);border-radius:var(--lesson-radius);background:var(--lesson-surface)}
   label{font-weight:700;display:block}
-  textarea{width:100%;border:1px solid #a6b2a6;border-radius:2px;display:block;padding:10px;color:#1a3325;background:#fafcf8;resize:vertical;font:14px/1.55 Consolas,"Malgun Gothic",monospace}
+  textarea{width:100%;display:block;padding:.625rem;resize:vertical;font:.875rem/1.55 Consolas,"Malgun Gothic",monospace}
   .editor textarea{margin:6px 0 12px;min-height:132px}
   .actions{display:flex;flex-wrap:wrap;gap:8px}
-  .primary,.secondary{border:1px solid #234c3a;color:white;background:#234c3a;padding:8px 15px;min-height:38px;border-radius:3px;font-weight:700}
-  .secondary{background:#fff;color:#294335;border-color:#a6b2a6}
-  .primary:hover{background:#153827}.secondary:hover{background:#f1f6eb}
-  :focus-visible{outline:3px solid #00649b;outline-offset:3px}
-  #feedback{margin-top:15px;color:#2c4735;font-weight:700}
-  #feedback[data-error=true]{color:#962f20}
-  .results{margin:28px 0 0;padding:22px 0;border-top:1px solid #9fa99f}
+  #feedback{margin-top:.9rem;color:var(--lesson-accent);font-weight:700}
+  #feedback[data-error=true]{color:var(--lesson-danger)}
+  .results{margin:1.75rem 0 0;padding:1.4rem 0;border-top:1px solid var(--lesson-border)}
   .results h2{margin-bottom:6px}
   #summary{font-weight:700;margin-bottom:10px}
   .results details{margin-top:12px}
-  .results summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:list-item;width:fit-content;color:#294d3b;font-weight:700}
-  .results textarea{min-height:90px;background:white;margin:7px 0 10px}
-  .detail-meta{margin:-3px 0 10px;color:#45564e;font-size:14px}
+  .results summary{cursor:pointer;text-decoration:underline;text-underline-offset:.1875rem;display:list-item;width:fit-content;color:var(--lesson-accent);font-weight:700}
+  .results textarea{min-height:5.625rem;margin:.45rem 0 .65rem}
+  .detail-meta{margin:-.1875rem 0 .625rem;color:var(--lesson-muted);font-size:.875rem}
   @media(max-width:900px){.workbench{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:530px){main{padding:14px}.editor{padding:14px}td,th{padding:10px}}
 </style>

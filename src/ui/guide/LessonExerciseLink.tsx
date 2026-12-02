@@ -16,6 +16,9 @@ export function LessonExerciseLink({lessonId}: {lessonId:string}) {
   } else if (lessonId === 'management-report') {
     page = 'management-report';
     label = '경영 보고·발표 생성기 열기';
+  } else if (lessonId === 'data-presentation') {
+    page = 'data-presentation';
+    label = '발표 자료 만들기 열기';
   }
   if (!page) return null;
   return <p><a className="btn" href={'/examples/' + page} target="_blank" rel="noopener">

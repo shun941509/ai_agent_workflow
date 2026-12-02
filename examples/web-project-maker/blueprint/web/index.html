@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>레코드 관리</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">본문으로 건너뛰기</a>
+  <header class="bar"><nav aria-label="화면 설정"><strong>나의 데이터 대장</strong><button id="theme" type="button">테마 전환</button></nav></header>
+  <main id="main" tabindex="-1">
+    <header class="heading"><h1 id="name">레코드 관리</h1><button class="primary" id="add" type="button" disabled>새 레코드</button></header>
+    <form role="search" id="filters">
+      <label>검색 범위<select id="field" aria-label="검색 범위"><option value="">전체 항목</option></select></label>
+      <label>레코드 검색<input id="search" type="search" placeholder="입력한 값으로 찾기"></label>
+      <button type="submit">검색</button><button type="button" id="reload">새로고침</button>
+    </form>
+    <section aria-label="레코드 목록">
+      <header class="list-title"><h2>레코드 목록</h2><output id="count"></output></header>
+      <p role="status" id="message"></p>
+      <section class="scroll" tabindex="0" aria-label="데이터 표"><table><thead><tr id="columns"></tr></thead><tbody id="rows"></tbody></table></section>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title"><form id="record-form">
+    <h2 id="editor-title">새 레코드</h2>
+    <fieldset id="inputs"></fieldset>
+    <p id="error" role="alert"></p>
+    <footer><button type="button" id="remove" class="danger" hidden>삭제</button><button type="button" id="cancel">취소</button><button class="primary" type="submit" id="save">저장</button></footer>
+  </form></dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title">레코드 삭제</h2><p id="confirm-text"></p>
+    <footer><button type="button" id="keep" autofocus>취소</button><button type="button" id="destroy" class="danger">삭제 확인</button></footer>
+  </dialog>
+</body>
+</html>

@@ -1,16 +1,17 @@
 .account-masthead,
 .account-main {
   --account-gutter: clamp(var(--space-4), calc(11vw - 4rem), 5rem);
-  --account-header-height: 5rem;
-  background: var(--paper);
-  color: var(--ink);
+  --account-header-height: var(--workspace-masthead-height);
   word-break: keep-all;
 }
+.account-main { background: var(--paper); color: var(--ink); }
 .account-skip { position: absolute; inset-inline-start: var(--account-gutter); inset-block-start: var(--space-2); z-index: 1; padding: var(--space-3); color: var(--on-accent); background: var(--accent); transform: translateY(-150%); }
 .account-skip:focus-visible { transform: translateY(0); }
 
 .account-masthead {
-  border-block-end: .12rem solid var(--ink);
+  border-block-end: 1px solid var(--deep-rule);
+  background: var(--deep-surface);
+  color: var(--deep-ink);
 }
 
 .account-header-content,
@@ -24,20 +25,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-block-size: calc(var(--account-header-height) - .12rem);
-  padding-block: var(--space-3);
+  min-block-size: calc(var(--account-header-height) - 1px);
+  padding-block: var(--space-2);
 }
 
 .account-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font: 700 clamp(1.15rem, 2.1vw, 1.75rem)/1.1 var(--font-interface);
-  letter-spacing: -.06em;
+  font: 750 clamp(1rem, 1.5vw, 1.25rem)/1.1 var(--font-interface);
+  letter-spacing: -.035em;
 }
 
-.account-brand svg { inline-size: 1.2em; block-size: 1.2em; flex: none; color: var(--accent); }
+.account-brand svg { inline-size: var(--space-8); block-size: var(--space-8); flex: none; }
 .account-masthead .theme-switch { flex: none; }
+.account-masthead .theme-switch[role='switch']:focus-visible { outline-color: var(--deep-accent); }
 
 .account-screen {
   display: grid;
@@ -48,9 +50,9 @@
 
 .account-columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  align-items: start;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(var(--space-6), 5vw, var(--space-12));
+  align-items: center;
 }
 
 .account-access {
@@ -58,16 +60,20 @@
   max-inline-size: 32rem;
 }
 
-.account-example { --plate-shade: var(--workspace-bg); }
+.account-example {
+  padding: clamp(var(--space-3), 2.6vw, var(--space-8));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
 
 .account-access h1 {
   margin: 0;
-  font: 750 clamp(1.8rem, 3.5vw, 3rem)/1.18 var(--font-display);
-  letter-spacing: -.045em;
+  font: 750 var(--page-title-size)/1.2 var(--font-display);
+  letter-spacing: -.035em;
 }
 
 .account-intro {
-  margin: var(--space-3) 0 var(--space-8);
+  margin: var(--space-3) 0 var(--space-6);
   color: var(--muted);
 }
 
@@ -104,11 +110,11 @@
 }
 .account-reveal:hover:enabled, .account-reveal[aria-pressed=true] { background: var(--tint); color: var(--accent); }
 
-.account-main :is(a, input, button):focus-visible,
-.account-skip:focus-visible {
+.account-main :is(a, input, button):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
+.account-skip:focus-visible { outline: 3px solid var(--deep-accent); outline-offset: 3px; }
 
 .account-field small, .account-migration small, .account-migration p {
   color: var(--muted);

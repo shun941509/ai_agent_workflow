@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {readFile} from 'node:fs/promises';
+import {mkdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium, expect, type BrowserContext, type Page} from '@playwright/test';
 import {applyInspectionDelivery, createInspectionSession, makeInspectionReceipt} from '../src/domain/inspection-receiver.mjs';
@@ -111,17 +111,67 @@ try {
       const publicPage = await context.request.get('/examples/equipment-inspection-recovery.html');
       assert.equal(publicPage.status(),200);
       assert.match(await publicPage.text(),/고급 점검 Skill/);
+      const sourceProjects = [
+        { title:'요구사항으로 웹사이트 만들기', file:'website-brief-studio.zip', link:'웹사이트 제작 예제 ZIP 내려받기' },
+        { title:'웹 프로젝트 제작기', file:'web-project-maker.zip', link:'제작기 소스 ZIP 내려받기' },
+        { title:'개발 작업 대장', file:'web-development-starter.zip', link:'전체 소스 ZIP 내려받기' },
+      ];
+      for (const project of sourceProjects) {
+        const archive = await context.request.get('/' + project.file);
+        assert.equal(archive.status(),200);
+        assert.deepEqual(await archive.body(),await readFile('public/' + project.file));
+      }
       await registerBrowserAccount(context);
       if (useWorker) await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
       const docs = useWorker ? await advancedFiles(context) : undefined;
       const page = await context.newPage();
       await page.goto('/?view=templates');
       await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'웹 개발'});
+      const projectList = page.getByRole('region',{name:'프로젝트 템플릿',exact:true});
+      const preview = page.getByRole('region',{name:'프로젝트 미리보기',exact:true});
+      await expect(projectList.getByRole('button')).toHaveCount(sourceProjects.length);
+      await expect(preview.getByRole('heading',{name:sourceProjects[0].title,exact:true})).toBeVisible();
+      const lastStep = preview.getByRole('listitem').last();
+      assert.equal(await lastStep.evaluate(step => getComputedStyle(step,'::before').flexShrink), '0');
+      const listBox = await projectList.boundingBox();
+      const previewBox = await preview.boundingBox();
+      assert.ok(listBox && previewBox && previewBox.x >= listBox.x + listBox.width, 'PC 창에는 목록 오른쪽에 미리보기가 있어야 합니다.');
+      if (process.env.STUDIO_SCREENSHOTS) {
+        await mkdir(process.env.STUDIO_SCREENSHOTS, {recursive:true});
+        await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        await page.screenshot({path:join(process.env.STUDIO_SCREENSHOTS,'template-b-' + width + '.png')});
+      }
+      await page.getByRole('combobox',{name:'실습 수준'}).selectOption({label:'고급'});
+      await expect(projectList).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
       await page.getByRole('combobox',{name:'실습 수준'}).selectOption({label:'전문가'});
+      for (const project of sourceProjects) {
+        const selection = projectList.getByRole('button',{name:project.title,exact:true});
+        await selection.press('Enter');
+        await expect(selection).toHaveAttribute('aria-pressed','true');
+        await expect(preview.getByRole('heading',{name:project.title,exact:true})).toBeVisible();
+        await expect(preview.getByRole('img')).toHaveAttribute('src','/project-previews/' + project.file.replace(/\.zip$/,'.png'));
+        await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        await expect(preview.getByRole('img')).toHaveCSS('object-fit','contain');
+        const downloadEvent = page.waitForEvent('download');
+        await preview.getByRole('link',{name:project.link}).press('Enter');
+        const download = await downloadEvent;
+        assert.equal(download.suggestedFilename(),project.file);
+        assert.deepEqual(await readFile(await download.path()),await readFile('public/' + project.file));
+      }
+      await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'도서관'});
+      await expect(projectList).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
+      await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'웹 개발'});
+      await page.setViewportSize({width:width/2,height:900});
+      await expect(preview.getByRole('link',{name:sourceProjects[2].link})).toBeVisible();
+      const splitList = await projectList.boundingBox();
+      const splitPreview = await preview.boundingBox();
+      assert.ok(splitList && splitPreview && splitPreview.y >= splitList.y + splitList.height, '분할 창에는 목록 아래에 미리보기가 있어야 합니다.');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '분할 창에서 템플릿 목록이 옆으로 넘치지 않아야 합니다.');
       await page.locator('[data-lesson-trigger="equipment-inspection-recovery"]').press('Enter');
       const guide = page.getByRole('dialog',{name:titles.lesson});
       await expect(guide.getByRole('region',{name:'연결된 Skill'}).locator('dt')).toHaveCount(6);
-      await page.setViewportSize({width:width/2,height:900});
       const opened = context.waitForEvent('page');
       await guide.getByRole('link',{name:'검수 알림 복구 실습 열기 (새 창)'}).press('Enter');
       const example = await opened;

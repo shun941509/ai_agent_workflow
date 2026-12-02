@@ -57,7 +57,10 @@ dialog.studio-run-panel::backdrop { background: color-mix(in srgb, var(--navy) 5
 }
 .run-title { min-width: 0; overflow-wrap: anywhere; }
 .run-title p { margin-block-end: var(--space-1); font-size: .8125rem; color: var(--deep-muted, var(--rp-muted)); }
-.run-title h2 { font: 700 clamp(1.125rem, 2.2vw, 1.75rem)/1.28 var(--font-display); }
+.run-title h2 {
+  color: inherit;
+  font: 700 clamp(1.125rem, 2.2vw, 1.75rem)/1.28 var(--font-display);
+}
 .run-head-actions { display: flex; gap: var(--space-2); align-items: center; }
 .studio-run-panel .run-head-actions button {
   display: inline-flex;
@@ -182,6 +185,7 @@ dialog.studio-run-panel::backdrop { background: color-mix(in srgb, var(--navy) 5
   gap: var(--space-2);
   padding: var(--space-3) var(--rp-gutter);
   border-bottom: 1px solid var(--rp-line);
+  background: var(--surface);
 }
 .studio-run-panel .run-context h3 { font-size: 1.125rem; }
 .run-context p { color: var(--rp-muted); font-size: .8125rem; white-space: normal; }

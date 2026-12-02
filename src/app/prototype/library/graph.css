@@ -15,16 +15,16 @@
 .le-color-skill { background: light-dark(#eee9f6, var(--night-soft-blue)); color: light-dark(#6d5095, var(--night-violet)); }
 
 .le-graph-holder {
-  --le-flow: light-dark(#485568, var(--night-blue));
-  --le-data: light-dark(#367e80, var(--night-green));
-  --le-ref: light-dark(#7064ae, var(--night-violet));
+  --le-flow: var(--wire-flow);
+  --le-data: var(--wire-data);
+  --le-ref: var(--wire-reference);
   --le-accent: var(--accent);
   display: flex;
   justify-content: center;
   width: 100%;
   min-width: 0;
-  color: light-dark(#19202b, var(--ink));
-  font-family: Inter, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--ink);
+  font-family: var(--font-interface);
 }
 .le-graph-frame {
   position: relative;
@@ -55,23 +55,22 @@
   gap: 9px;
   box-sizing: border-box;
   padding: 10px 11px;
-  border: 1.25px solid light-dark(#a6afb5, var(--night-line));
-  border-radius: 6px;
-  box-shadow: 0 2px 2px #1b283808;
+  border: 1.25px solid var(--rule-strong);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   text-align: left;
   color: inherit;
 }
-.le-graph-holder button.le-graph-node:hover { border-color: light-dark(#536378, var(--night-blue)); }
+.le-graph-holder button.le-graph-node:hover { border-color: var(--accent); }
 .le-graph-node[data-movable="true"] { cursor: grab; user-select: none; }
 .le-graph-node[data-moving="true"] { cursor: grabbing; z-index: 1; }
-.le-graph-holder .le-graph-node[data-selected="true"] { border-color: var(--le-accent); outline: 2px solid var(--le-accent); outline-offset: 1.5px; background: light-dark(#fbfbff, var(--surface)); }
-.le-graph-holder .le-graph-node:focus-visible { outline: 3px solid var(--le-accent); outline-offset: 4px; z-index: 1; }
+.le-graph-holder .le-graph-node[data-selected="true"] { border-color: var(--le-accent); outline: 2px solid var(--le-accent); outline-offset: 1.5px; background: var(--tint); }
+.le-graph-holder .le-graph-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; z-index: 1; }
 .le-graph-node .le-icon { width: 33px; height: 33px; border-radius: 8px; }
 .le-graph-node .le-icon svg { width: 19px; height: 19px; }
 .le-node-copy { display: grid; min-width: 0; gap: 3px; }
 .le-node-copy strong { font-size: 13px; font-weight: 720; letter-spacing: -.05em; line-height: 1.4; }
-.le-node-copy small { font-size: 11px; font-weight: 450; color: light-dark(#626974, var(--muted)); line-height: 1.3; }
+.le-node-copy small { font-size: 11px; font-weight: 450; color: var(--muted); line-height: 1.3; }
 .le-graph-help { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @container (max-width: 420px) {

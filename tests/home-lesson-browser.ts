@@ -3,7 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect, type Locator, type Page, type Route } from '@playwright/test';
-import { templates, validateGraph, type Graph } from '../src/domain';
+import { templates, validateGraph, type Graph, type Lesson } from '../src/domain';
 import { executeGraph } from '../src/engine';
 import { completedRunFiles } from '../src/engine/legacy-files';
 import { propose } from '../src/server/model';
@@ -159,6 +159,78 @@ async function verifySoftwareLessons(page: Page) {
   }
 }
 
+async function openLessonResult(page: Page, lesson: Lesson) {
+  const trigger = page.locator('[data-lesson-trigger="' + lesson.id + '"]');
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog', {name:lesson.title, exact:true});
+  const title = dialog.getByRole('heading', {name:lesson.title, exact:true});
+  const result = dialog.getByRole('region', {name:'완성 결과', exact:true});
+  const resultHeading = result.getByRole('heading', {name:'완성 결과', exact:true});
+  const steps = dialog.getByText(lesson.level === '전문가' ? '실습 순서 보기' : '실습 순서', {exact:true});
+  await expect(resultHeading).toBeInViewport();
+  await expect(result.getByRole('figure').locator('p')).toHaveText(/\S+/);
+  const [titleElement, stepsElement] = await Promise.all([title.elementHandle(), steps.elementHandle()]);
+  assert.ok(titleElement && stepsElement);
+  assert.ok(await result.evaluate((element, [title, steps]) =>
+    Boolean(title.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+    Boolean(element.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING),
+  [titleElement, stepsElement] as const), lesson.title + ': 완성 결과는 실습 제목 다음, 실습 순서 앞에 표시됩니다.');
+  return {dialog, result, trigger};
+}
+
+async function closeLessonResult(page: Page, dialog: Locator, trigger: Locator) {
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+}
+
+async function verifyLessonResults(page: Page) {
+  await page.goto('/?view=templates');
+  for (const lesson of templates) {
+    const {dialog, result, trigger} = await openLessonResult(page, lesson);
+    await expect(dialog.getByRole('button', {name:'내 사본으로 시작', exact:true})).toBeVisible();
+    if (lesson.id === 'intro') {
+      await expect(result).toContainText('회원증을 만들려면 신분증이 필요합니다.');
+    }
+    if (lesson.id === 'dynamic') {
+      await expect(result).toContainText('중앙도서관');
+      await expect(result).toContainText('강변도서관');
+      await capture(page, 'lesson-result-dynamic');
+    }
+    if (lesson.id === 'data-presentation') {
+      const workbench = result.getByRole('link', {name:'발표 자료 만들기 열기 (새 창)', exact:true});
+      await expect(workbench).toHaveAttribute('href', '/examples/data-presentation');
+      await expect(workbench).toHaveAttribute('target', '_blank');
+    }
+    if (lesson.id === 'management-report') {
+      const preview = result.getByRole('link').and(result.locator('a[href="/report-examples/management/preview.pdf"]'));
+      await expect(preview).toBeVisible();
+      const previewResponse = await page.request.head('/report-examples/management/preview.pdf');
+      assert.ok(previewResponse.ok(), '완성된 보고서 PDF를 상세 화면에서 열 수 있습니다.');
+      assert.match(previewResponse.headers()['content-type'], /application\/pdf/);
+      await capture(page, 'lesson-result-management-report');
+    }
+    await closeLessonResult(page, dialog, trigger);
+  }
+
+  const beginner = templates.find(lesson => lesson.id === 'beginner')!;
+  const original = page.viewportSize()!;
+  for (const width of [1440, 1280, 720, 640]) {
+    await page.setViewportSize({width, height:original.height});
+    const {dialog, result, trigger} = await openLessonResult(page, beginner);
+    await expect(result).toContainText('5권까지 빌릴 수 있습니다.');
+    await expect(result).toContainText('한 사람의 대출 한도는 5권입니다.');
+    await expect(result).toContainText('대출안내.txt');
+    await expect(result).toContainText(beginner.question);
+    await expect(dialog.getByRole('button', {name:'내 사본으로 시작', exact:true})).toBeInViewport();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      '실습 상세 화면을 열어도 문서 너비가 화면 너비를 넘지 않습니다.');
+    await capture(page, 'lesson-result-first');
+    await closeLessonResult(page, dialog, trigger);
+  }
+  await page.setViewportSize(original);
+}
+
 async function checkLessonSizeAndClose(page: Page, dialog: Locator) {
   const original = page.viewportSize()!;
   for (const section of ['실습 순서 보기', '제공된 예시', '선택 실습']) {
@@ -276,6 +348,7 @@ async function verify() {
     const saved = await context.request.post('/api/studio',{data:{action:'project.open',data:{id}}});
     assert.equal((await saved.json()).data.graph.nodes[0].title,latest);
 
+    await verifyLessonResults(page);
     await page.goto('/?view=templates');
     const level = page.getByRole('combobox', {name:'실습 수준', exact:true});
     const topic = page.getByRole('combobox', {name:'실습 주제', exact:true});
@@ -310,8 +383,9 @@ async function verify() {
     const parallel = dialog.getByLabel('동시 실행 한도');
     const failure = dialog.getByLabel('지점 조사 실패 시');
     const start = dialog.getByRole('button',{name:'내 사본으로 시작'});
-    await expect(failure).toBeInViewport();
     await expect(start).toBeInViewport();
+    await failure.scrollIntoViewIfNeeded();
+    await expect(failure).toBeInViewport();
     await expect(start).toBeDisabled();
     await total.selectOption('4');
     await parallel.selectOption('2');
@@ -321,10 +395,7 @@ async function verify() {
     await expect(criteria).toContainText('선택 제외는 0곳');
     await expect(criteria).toContainText('‘지점별 결과 정리’는 실행되지 않습니다.');
     const footerPosition = (await start.boundingBox())!.y;
-    await dialog.getByRole('region', {name:'실습 안내'}).evaluate(el => {
-      const body = el.parentElement!;
-      body.scrollTop = body.scrollHeight;
-    });
+    await dialog.getByText('실습 순서 보기', {exact:true}).scrollIntoViewIfNeeded();
     await expect(start).toBeInViewport();
     assert.equal((await start.boundingBox())!.y, footerPosition);
     await total.selectOption('1');
@@ -387,5 +458,5 @@ async function verify() {
 }
 try {
   await verify();
-  console.log('PASS desktop proposal retry and reload recovery, expert policy, catalog history and five ready-to-run SW lesson copies with saved cases.');
+  console.log('PASS first results for all lessons, desktop and split-width previews, proposal recovery, expert policy, catalog history and five SW lesson copies with saved cases.');
 } finally { await browser.close(); }

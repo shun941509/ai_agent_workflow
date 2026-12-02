@@ -13,6 +13,7 @@ import { purchaseBudgetReservationTemplate } from './purchase-budget-reservation
 import { processMetrologyIssueTemplate } from './process-metrology-issue-template';
 import { weeklyOperationsReviewTemplate } from './weekly-report-template';
 import { managementReportTemplate } from './management-report-template';
+import { dataPresentationTemplate } from './data-presentation-template';
 import { waferMetrologyComparisonTemplate } from './wafer-metrology-comparison-template';
 import { releaseChangeReviewTemplate } from './release-review-template';
 import { releaseReviewCycleTemplate } from './release-cycle-template';
@@ -335,6 +336,7 @@ export const templates: Lesson[] = [
   lessonWithSkills(interviewWritingTemplate),
   lessonWithSkills(internalTrainingChangeNoticeTemplate),
   lessonWithSkills(managementReportTemplate),
+  lessonWithSkills(dataPresentationTemplate),
   lessonWithSkills(weeklyOperationsReviewTemplate),
   lessonWithSkills(waferMetrologyComparisonTemplate),
   lessonWithSkills(processMetrologyIssueTemplate),

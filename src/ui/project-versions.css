@@ -4,7 +4,7 @@
 .vp-settings-grid { display: grid; gap: 12px; }
 .vp-section, .vp-decision {
   display: grid; align-content: start; gap: 12px; min-width: 0;
-  padding: 16px; border: 1px solid var(--border); border-radius: 8px;
+  padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--paper);
 }
 .vp-section > .field, .vp-decision > .field { min-width: 0; }
 .vp-section select, .vp-decision select { width: 100%; min-width: 0; }

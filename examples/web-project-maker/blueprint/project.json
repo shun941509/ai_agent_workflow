@@ -1,0 +1,20 @@
+{
+  "name": "비품 대장",
+  "fields": [
+    {
+      "label": "비품명",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "label": "수량",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "label": "점검일",
+      "kind": "date",
+      "required": false
+    }
+  ]
+}

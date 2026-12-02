@@ -120,7 +120,7 @@
   gap: 9px;
   font-size: 12px;
   color: var(--ws-muted);
-  background: light-dark(#f8fafb, var(--surface));
+  background: var(--paper);
 }
 .ws-top strong {
   color: var(--ws-ink);
@@ -350,7 +350,7 @@
   font-size: .75rem;
   white-space: nowrap;
 }
-.ws-palette-mode button[aria-pressed="true"] { border-bottom-color: var(--ws-accent); color: var(--ws-accent); font-weight: 700; }
+.ws-palette-mode button[aria-pressed="true"] { border-bottom-color: var(--ws-accent); background: var(--tint); color: var(--ws-accent); font-weight: 700; }
 .ws-palette-mode button:hover { background: var(--tint); color: var(--ws-accent); }
 .ws-current-nodes { overflow-y: auto; }
 .ws-current-nodes section { margin: .25rem 0 .875rem; }
@@ -868,7 +868,7 @@
 }
 .ws-required {
   margin-left: 6px;
-  color: light-dark(#698079, var(--muted));
+  color: var(--ws-muted);
   font-size: 10px;
   font-weight: 500;
 }

@@ -10,8 +10,8 @@
 .home { padding-block-start: clamp(var(--space-5), 2.4vw, var(--space-10)); }
 .home h1 {
   margin: 0;
-  font: 760 clamp(2.5rem, 4vw, 4.15rem)/1.13 var(--font-display);
-  letter-spacing: -.07em;
+  font: 750 var(--page-title-size)/1.22 var(--font-display);
+  letter-spacing: -.035em;
 }
 .home h2 { font-family: var(--font-display); letter-spacing: -.035em; }
 .firstLesson, .resume {
@@ -26,25 +26,28 @@
 .lessonLead {
   align-self: stretch;
   display: flex; flex-direction: column; justify-content: space-between;
-  padding: clamp(1rem, 2.2vw, 2rem);
-  color: var(--deep-ink); background: var(--deep-surface);
+  padding: clamp(var(--space-4), 2.2vw, var(--space-8));
+  border: 1px solid var(--border);
+  border-inline-start: .1875rem solid var(--accent);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  background: var(--tint);
 }
 .lessonLead h2 {
   margin: 0;
-  font: 740 clamp(2.4rem, 3.8vw, 4.6rem)/1.06 var(--font-display);
-  letter-spacing: -.075em;
+  font: 740 var(--page-title-size)/1.15 var(--font-display);
+  letter-spacing: -.04em;
 }
-.lessonLead h2::after { display: block; content: ''; width: 1.35em; height: .1em; margin-block-start: .36em; background: var(--signal, var(--deep-accent)); }
 .lessonLead p {
   margin: var(--space-5) 0 0; max-inline-size: 22em;
-  color: var(--deep-muted); font-size: .9rem; line-height: 1.65;
+  color: var(--muted); font-size: .9rem; line-height: 1.65;
 }
 .startCopy {
   min-width: 0;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: var(--space-4);
-  padding-block-end: var(--space-5);
-  border-block-end: .15rem solid var(--ink);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--border);
 }
 .startActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .startActions :global(.plain) { color: var(--accent); }
@@ -57,11 +60,13 @@
   min-width: 0;
   align-self: stretch;
   padding: var(--space-6);
-  border-inline-start: .25rem solid var(--accent);
-  background: var(--workspace-bg);
+  border: 1px solid var(--border);
+  border-inline-start: .1875rem solid var(--accent);
+  border-radius: var(--radius-panel);
+  background: var(--tint);
 }
 .context { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 650; color: var(--accent); font-size: .87rem; }
-.resumeCopy h2 { font-size: clamp(1.5rem, 2.5vw, 2.4rem); line-height: 1.25; margin: var(--space-3) 0; }
+.resumeCopy h2 { font-size: clamp(1.4rem, 2.5vw, 2rem); line-height: 1.25; margin: var(--space-3) 0; }
 .facts { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 0 0 16px; color: var(--muted); font-size: .83rem; }
 .resume :global(.lh-saved-canvas) {
   border: 1px solid var(--border);
@@ -91,7 +96,7 @@
 .workList :global(.home-proposal) { padding: var(--space-4); background: var(--workspace-bg); }
 .more > * { min-width: 0; margin: 0; }
 .more :global(.section-heading) { align-items: center; margin: 0 0 var(--space-2); }
-.more :global(.section-heading) h2 { font-size: clamp(1.15rem, 2vw, 1.55rem); margin: 0; }
+.more :global(.section-heading) h2 { font-size: var(--section-title-size); margin: 0; }
 .recent :global(.project-row) { flex-wrap: wrap; }
 .recent :global(.project-meta) { gap: var(--space-1) var(--space-3); }
 .quickPractice { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 5px; }

@@ -8,6 +8,16 @@
 
 샘플을 바꾼 뒤 `pnpm exec tsx scripts/generate-management-report.ts`로 제공 파일을 갱신한다. Windows PowerPoint가 설치된 PC에서 `.\scripts\preview-management-report.ps1`을 실행해 같은 PPTX의 PDF와 첫 장 이미지를 갱신한다. 원본 Excel을 다시 열어 입력값을 변경하는 경로는 [통합문서 시험](../tests/management-report-workbook.test.ts)에서 확인한다.
 
+## 발표 구성안과 파일 출력 검증
+
+[발표 자료 화면](../src/app/examples/data-presentation/PresentationWorkbench.tsx)은 편집한 순서대로 본문을 [PowerPoint 생성기](../src/server/data-presentation-export.ts)에 전달한다. 표지는 항상 1장이며 첫 본문은 2장이다. 각 장의 자료와 차트는 원래 주제를 따르고 쪽번호는 현재 순서를 따른다. 이 화면의 [빈 발표 양식](../src/app/examples/data-presentation/blank.pptx/route.ts)은 빌드할 때 발표자 노트를 비워 생성한다. [PPTX 출력 시험](../tests/data-presentation-export.test.ts) · [Windows PC 브라우저 시험](../tests/data-presentation-browser.ts)
+
+표지와 본문의 **내용 편집**은 같은 구성안의 제목과 핵심 메시지를 갱신한다. 결론형 표지가 참조하는 본문 장은 고유 ID로 구분한다. 선택한 본문의 제목을 고치면 표지도 바뀌며, 표지에 직접 쓴 제목은 본문을 고쳐도 유지된다.
+
+**정적 웹 만들기**는 같은 구성안과 표지 문구를 [HTML 생성기](../src/domain/data-presentation-web.ts)에 전달한다. 미리보기와 다운로드는 같은 HTML을 사용한다. [웹 차트](../src/domain/data-presentation-web-chart.ts)의 도형과 값 표도 파일에 들어간다. 구성안을 수정하면 두 형식의 이전 다운로드 링크를 모두 지운다. [HTML 출력 시험](../tests/data-presentation-web.test.ts) · [차트 시험](../tests/data-presentation-web-chart.test.ts)
+
+[원자료 읽기](../src/domain/data-presentation-sources.ts)에서 파일, 텍스트와 웹 응답을 출처가 있는 장으로 만든다. SQL은 내보낸 행과 조회 결과 표를 받아 처리한다. 웹은 브라우저에서 읽을 수 있는 주소를 사용하며 복사한 HTML·표·본문도 입력할 수 있다. 전용 Excel의 월별실적 형식을 읽으면 같은 파일의 수치로 26장을 재계산한다. [원자료 시험](../tests/data-presentation-sources.test.ts)
+
 ## 블록 그림 설명과 편집기 캡처 갱신하기
 
 블록 속성이나 단자 이름을 바꿨다면 [기본 블록 설명](../src/ui/guide/block-plates-basic.ts)과 [고급 블록 설명](../src/ui/guide/block-plates-advanced.ts)에서 해당 블록 ID의 설정 순서와 그림을 확인한다. 촬영 예제는 [편집기 캡처 스크립트](../tests/capture-block-photos.mjs)에 있다.
@@ -31,6 +41,12 @@
 필요한 항목만 지정하세요. `name`은 표시 이름, `description`은 추천 설명, `useCase`는 추천 작업, `source`는 원본 저장소의 HTTP(S) 주소입니다. 이름이나 소개만 고칠 때는 HTML 파일명을 유지하면 기존 링크로 계속 열 수 있습니다. 기존 네 가이드 뒤에 새 가이드가 파일명 순서로 표시됩니다. [목록 생성 규칙](../src/server/skill-guide-discovery.ts) · [가이드 제공 경로](../src/app/skill-books/%5Bid%5D/route.ts)
 
 ## 블록·포트·예제 템플릿
+
+**웹 개발 → 전문가 → 요구사항으로 웹사이트 만들기**는 한국어 요청에서 구성안을 만들고, 사용자가 확정한 페이지와 기능을 실행 가능한 사이트 ZIP으로 내보냅니다. [제작 예제 개발 가이드](../examples/website-brief-studio/DEVELOPMENT_GUIDE.md)에서 해석 규칙, 렌더러, 문의 저장소를 확인하세요. 루트에서 `python examples/website-brief-studio/package_project.py public/website-brief-studio.zip`으로 제작기 배포본을 갱신한 뒤, 그 사본으로 두 번째 ZIP을 받아 실제 사이트를 다시 실행하세요.
+
+**웹 개발 → 전문가 → 웹 프로젝트 제작기**에서 첫 번째 ZIP은 제작기, 두 번째 ZIP은 사용자가 설계한 독립 앱입니다. [제작기 개발 가이드](../examples/web-project-maker/DEVELOPMENT_GUIDE.md)에서 설계 API와 생성 앱 원본을 찾을 수 있습니다. 저장소 루트에서 `python examples/web-project-maker/package_project.py public/web-project-maker.zip`으로 배포본을 갱신한 뒤, 내려받은 제작기에서 만든 ZIP도 별도 폴더에 풀어 검증하세요. 두 다운로드 항목의 필터와 기사별 링크는 [카탈로그](../src/ui/guide/TemplateIndex.tsx)와 [브라우저 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)에서 함께 관리합니다.
+
+**웹 개발 → 전문가 → 개발 작업 대장**은 독립 실행용 프로젝트를 내려받는 항목입니다. [카탈로그](../src/ui/guide/TemplateIndex.tsx)에서 표시 조건과 다운로드 경로를, [프로젝트 소스](../examples/web-development-starter/README.md)에서 독립 실행 코드와 문서를 관리합니다. 수정한 뒤 저장소 루트에서 `python examples/web-development-starter/package_project.py public/web-development-starter.zip`을 실행하세요. ZIP을 새 폴더에 풀어 기본 시험을 실행하고, 카탈로그에서 받은 파일과 로컬 ZIP이 같은지 확인하세요. [브라우저 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
 
 **TNC·OCD·CD·OVL·INS 기록으로 어느 LOT부터 검토할까?**에서는 다음 입력으로 판단 양식과 다운로드 결과를 대조하세요.
 
@@ -66,7 +82,7 @@
 
 **지난 검토로 다음 변경 계획을 어떻게 세울까?**를 수정하면 같은 시험 대화에서 후보 C의 공백 입력 실패가 후보 D의 첫 시험에 반영되는지 확인하세요. 새 대화에서 D부터 요청하면 기본 순서로 시작해야 합니다. 실습 화면의 저장 요청 횟수와 ZIP에 동봉하는 로컬 테스트의 수신 횟수를 비교하세요. [블록·Skill 배치](../src/domain/release-cycle-template.ts) · [기억과 판정 규칙](../src/domain/release-cycle-evidence.ts) · [브라우저 시험](../tests/release-review-cycle-browser.ts)
 
-예제 템플릿을 추가할 때는 실습의 `level`과 `topic`을 함께 지정하세요. 목록에서 **실습 수준**과 **실습 주제**를 차례로 선택해 새 실습이 표시되는지 확인하세요. 주제 선택지는 `lessonTopics`에서 관리합니다. [실습 타입과 선택지](../src/domain/types.ts) · [템플릿 목록 브라우저 시험](../tests/home-lesson-browser.ts)
+예제 템플릿을 추가할 때는 실습의 `level`과 `topic`을 함께 지정하세요. 목록에서 **실습 수준**과 **실습 주제**를 차례로 선택해 새 실습이 표시되는지 확인하세요. 상세의 **완성 결과**에는 `example`이 기본으로 표시됩니다. 이 값이 중간 질문이나 실습 지시라면 상세용 결과에서 완성된 답변이나 산출물의 예시를 지정하세요. 표시할 파일명과 링크는 실습의 실제 생성 파일과 대조하세요. [실습 타입과 선택지](../src/domain/types.ts) · [상세용 결과](../src/ui/guide/lesson-result.ts) · [브라우저 시험](../tests/home-lesson-browser.ts)
 
 **구매 결재가 끝나면 예산도 확보된 걸까?**를 수정하면 같은 사례에서 두 시스템을 각각 선택하세요. 회신하기 전에 문서 작성 단계가 실행되는지, 선택을 바꿨을 때 두 문서의 확정 권한이 함께 바뀌는지 대조하세요. 미정 회신에서는 다시 입력하는 안내를 확인하세요. [실습 정의](../src/domain/purchase-budget-reservation-template.ts) · [회신·문서 시험](../tests/purchase-budget-reservation.test.ts) · [브라우저 시험](../tests/purchase-budget-reservation-browser.ts)
 

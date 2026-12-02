@@ -77,12 +77,12 @@ export const captures: Partial<Record<string, GuideCapture>> = {
   },
   '01-start': {
     src: '/guide/captures/01-start.png',
-    width: 1440, height: 900,
+    width: 1440, height: 612,
     alt: '첫 방문 작업실 홈. 왼쪽 도움말 아래에 가이드가 있고 오른쪽 위에 모델 설정 필요가 표시되어 있습니다.',
     caption: '작업실 홈의 도움말에서 가이드를 여세요. 오른쪽 위에서 모델 연결 상태를 확인하세요.',
     marks: [
-      { x: 0.63, y: 63.73, w: 12.68, h: 5.56, label: '가이드' },
-      { x: 81.06, y: 2.4, w: 7.66, h: 3.08, label: '모델 연결 상태' },
+      { x: 0.83, y: 91.73, w: 12.26, h: 7.19, label: '가이드' },
+      { x: 80.98, y: 3.32, w: 7.42, h: 3.66, label: '모델 연결 상태' },
     ],
   },
   '02-start-example': {
@@ -100,8 +100,8 @@ export const captures: Partial<Record<string, GuideCapture>> = {
     alt: '질문에서 답변까지 편집기. 질문 입력, 도서관 안내 Agent, 답변 전달 블록이 연결되어 있고 아래의 도서관 이용규정이 Agent로 이어집니다.',
     caption: '가운데 캔버스에서 질문이 흐르는 순서를 보고 오른쪽 위에서 시험 실행을 엽니다.',
     marks: [
-      { x: 36.49, y: 48.25, w: 14.07, h: 5.28, label: '도서관 안내 Agent' },
-      { x: 87.32, y: 8.09, w: 8.85, h: 4.89, label: '시험 실행' },
+      { x: 36.49, y: 48.2, w: 14.07, h: 5.28, label: '도서관 안내 Agent' },
+      { x: 87.32, y: 8.04, w: 8.85, h: 4.89, label: '시험 실행' },
     ],
   },
   '03-question': {
@@ -110,8 +110,8 @@ export const captures: Partial<Record<string, GuideCapture>> = {
     alt: 'Agent에게 보낼 질문 칸에 회원증을 만들려면 무엇을 준비해야 하나요?가 입력되어 있고 아래 오른쪽에 질문 실행 버튼이 있습니다.',
     caption: '실행 결과 패널에서 보낼 질문을 확인하고 질문 실행을 누릅니다.',
     marks: [
-      { x: 1.89, y: 21.26, w: 96.29, h: 53.88, label: 'Agent에게 보낼 질문' },
-      { x: 63.99, y: 79.22, w: 34.2, h: 17.96, label: '질문 실행' },
+      { x: 1.89, y: 21.58, w: 96.29, h: 53.88, label: 'Agent에게 보낼 질문' },
+      { x: 63.99, y: 79.53, w: 34.2, h: 17.96, label: '질문 실행' },
     ],
   },
   '04-answer': {
@@ -174,11 +174,11 @@ export const captures: Partial<Record<string, GuideCapture>> = {
   },
   'error-model-home': {
     src: '/guide/captures/error-model-home.png',
-    width: 458, height: 118,
-    alt: '작업실 홈 상단의 새 Agent 버튼 오른쪽에 모델 설정 필요가 표시되어 있습니다.',
+    width: 245, height: 63,
+    alt: '작업실 홈 상단의 새 Agent 버튼 왼쪽에 모델 설정 필요가 표시되어 있습니다.',
     caption: '모델이 연결되지 않은 작업실의 상단 상태 표시입니다.',
     marks: [
-      { x: 53.43, y: 31.57, w: 43, h: 33.47, label: '모델 설정 필요' },
+      { x: 3.7, y: 32.22, w: 43.62, h: 35.54, label: '모델 설정 필요' },
     ],
   },
 };

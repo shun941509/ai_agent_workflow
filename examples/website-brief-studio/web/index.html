@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>요구사항으로 웹사이트 만들기</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">작업 영역으로 건너뛰기</a>
+  <header class="mast">
+    <p class="brand"><i class="brand-mark" aria-hidden="true"></i>웹 개발 예제</p>
+    <button class="quiet mast-theme" type="button" id="color-mode">다크 모드</button>
+  </header>
+  <main>
+    <header class="intro">
+      <h1>요구사항으로 웹사이트 만들기</h1>
+      <p>필요한 페이지와 기능을 적고, 구성안을 확인한 뒤 실행할 웹사이트를 내려받으세요.</p>
+    </header>
+    <section class="studio" aria-label="웹사이트 제작 작업실">
+      <aside class="library" aria-labelledby="library-title">
+        <header class="section-top"><h2 id="library-title">저장한 프로젝트</h2><button type="button" id="new" class="quiet">새 프로젝트</button></header>
+        <form class="library-filters" id="filters" role="search" aria-label="저장한 프로젝트 검색">
+          <label for="search">프로젝트 검색</label>
+          <input id="search" type="search" placeholder="이름 또는 요구사항" autocomplete="off">
+          <label for="theme-filter">분위기로 필터</label>
+          <select id="theme-filter"><option value="">전체</option><option value="calm">차분한</option><option value="warm">따뜻한</option><option value="contrast">선명한</option></select>
+        </form>
+        <ul id="projects" aria-label="프로젝트 목록"></ul>
+        <p id="list-note" class="hint" role="status"></p>
+        <button type="button" id="retry-list" hidden>목록 다시 읽기</button>
+      </aside>
+      <section id="workspace" class="workspace" aria-label="사이트 제작 단계" tabindex="-1">
+        <nav aria-label="제작 단계">
+          <ol class="steps">
+            <li><button type="button" data-stage="brief" aria-current="step"><small>1</small>요구사항 입력</button></li>
+            <li><button type="button" data-stage="plan" disabled><small>2</small>구성안 확인</button></li>
+            <li><button type="button" data-stage="site" disabled><small>3</small>사이트 미리보기</button></li>
+          </ol>
+        </nav>
+        <header class="workspace-message">
+          <p id="status" role="status"></p>
+          <p class="error" id="error" role="alert" tabindex="-1"></p>
+          <button type="button" id="reload" hidden>저장된 프로젝트 다시 열기</button>
+        </header>
+        <section class="stage" id="stage-brief" aria-labelledby="brief-heading">
+          <header class="stage-heading"><h2 id="brief-heading" tabindex="-1">어떤 사이트가 필요하세요?</h2><button type="button" id="sample" class="quiet">샘플 불러오기</button></header>
+          <form id="brief-form">
+            <label for="brief">웹사이트 요구사항</label>
+            <p class="hint" id="brief-help">사이트 이름, 방문자가 볼 페이지, 실제로 사용할 기능과 원하는 분위기를 적으세요.</p>
+            <textarea id="brief" rows="11" required aria-describedby="brief-help brief-count" placeholder="예: 동네 공방을 소개하고 싶어요. 프로그램, 일정, 자주 묻는 질문을 보여주고 방문자가 문의를 남길 수 있게 해 주세요."></textarea>
+            <footer class="row-actions">
+              <output for="brief" id="brief-count" class="hint">0 / 4,000자</output>
+              <button id="analyze" class="primary" type="submit">구성안 제안</button>
+            </footer>
+          </form>
+        </section>
+        <section class="stage" id="stage-plan" aria-labelledby="plan-heading" hidden>
+          <header class="stage-heading"><h2 id="plan-heading" tabindex="-1">사이트 구성안</h2><button type="button" class="quiet" data-go="brief">요구사항 보기</button></header>
+          <section class="review" id="review" aria-labelledby="review-title" hidden>
+            <h3 id="review-title">확인할 요구사항</h3>
+            <ul id="review-items"></ul>
+          </section>
+          <form id="plan-form" novalidate>
+            <fieldset id="plan-fields">
+              <section class="identity" aria-labelledby="identity-heading">
+                <h3 id="identity-heading">사이트 정보</h3>
+                <label for="site-title">사이트 이름</label>
+                <input id="site-title" type="text" required>
+                <label for="site-summary">사이트 소개</label>
+                <textarea id="site-summary" rows="3"></textarea>
+                <label for="theme-style">분위기</label>
+                <select id="theme-style"><option value="calm">차분한</option><option value="warm">따뜻한</option><option value="contrast">선명한</option></select>
+              </section>
+              <fieldset class="features">
+                <legend>사이트 기능</legend>
+                <label><input id="site-search" type="checkbox">검색 추가</label>
+                <label><input id="site-inquiries" type="checkbox" aria-describedby="inquiry-note">문의 접수 추가</label>
+                <p class="hint" id="inquiry-note"></p>
+              </fieldset>
+              <section aria-labelledby="pages-heading">
+                <h3 id="pages-heading">페이지와 콘텐츠</h3>
+                <p class="hint">사용할 페이지를 고른 뒤 제목, 본문, 콘텐츠 항목을 확인하세요.</p>
+                <section id="page-selector" class="page-selector" aria-label="사이트 페이지 선택"></section>
+                <section id="page-editor" class="page-editor" aria-label="선택한 페이지 편집"></section>
+              </section>
+            </fieldset>
+            <footer class="row-actions">
+              <p class="hint">지금 확인한 구성으로 사이트를 생성합니다.</p>
+              <button id="save" class="primary" type="submit">구성안 확인 후 사이트 생성</button>
+            </footer>
+          </form>
+        </section>
+        <section class="stage" id="stage-site" aria-labelledby="site-heading" hidden>
+          <header class="stage-heading"><h2 id="site-heading" tabindex="-1">사이트 미리보기</h2><button type="button" id="download" class="primary">웹사이트 ZIP 내려받기</button></header>
+          <section class="preview-toolbar" aria-label="미리보기 너비">
+            <button type="button" id="wide" aria-pressed="true">넓은 창 너비</button>
+            <button type="button" id="narrow" aria-pressed="false">분할 창 너비</button>
+            <button type="button" id="refresh" class="quiet">미리보기 다시 읽기</button>
+          </section>
+          <p class="hint">미리보기에서는 페이지 탐색과 검색을 시험할 수 있습니다. 문의 접수는 내려받은 사이트에서 실행됩니다.</p>
+          <section id="preview-area" class="preview-area" aria-label="저장한 사이트">
+            <iframe id="preview" title="생성된 웹사이트 미리보기" sandbox="allow-scripts allow-forms"></iframe>
+          </section>
+          <footer class="row-actions">
+            <button type="button" class="quiet" data-go="plan">구성안 수정</button>
+            <button type="button" id="delete" class="quiet danger">프로젝트 삭제</button>
+          </footer>
+        </section>
+      </section>
+    </section>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message"></p>
+      <footer class="row-actions">
+        <button type="submit" value="cancel" autofocus>취소</button>
+        <button type="submit" value="accept" id="confirm-accept"></button>
+      </footer>
+    </form>
+  </dialog>
+  <noscript><p>사이트를 만들려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+</body>
+</html>

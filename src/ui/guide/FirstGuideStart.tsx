@@ -72,10 +72,10 @@ export function FirstGuideStart({headingRef, title, modelReady, workButton}: {
 }
 
 const quickSteps = [
-  {step:2, image:'quick-open', width:268, height:63, title:'시험 실행 열기', action:'시험 실행', text:'편집기 오른쪽 위에서 누르세요. 오른쪽 패널에 질문 입력란이 열립니다.',
-    alt:'편집기 위쪽의 시험 실행 버튼', mark:[54.44,15.57,40.91,69.86], fromRight:true},
+  {step:2, image:'quick-open', width:269, height:61, title:'시험 실행 열기', action:'시험 실행', text:'편집기 오른쪽 위에서 누르세요. 오른쪽 패널에 질문 입력란이 열립니다.',
+    alt:'편집기 위쪽의 시험 실행 버튼', mark:[56.09,13.73,40.74,72.13], fromRight:true},
   {step:3, image:'quick-question', width:330, height:245, title:'질문 보내기', action:'질문 실행', text:'회원증 예시 질문을 그대로 보내세요. ‘보낸 질문’에서 방금 보낸 문장을 확인할 수 있습니다.',
-    alt:'회원증 질문이 채워진 입력란과 오른쪽 아래 질문 실행 버튼', mark:[63.99,79.22,34.2,17.96], fromRight:true},
+    alt:'회원증 질문이 채워진 입력란과 오른쪽 아래 질문 실행 버튼', mark:[63.99,79.53,34.2,17.96], fromRight:true},
   {step:4, image:'quick-answer', width:500, height:230, title:'답변 확인하기', action:'완료된 답변', text:'‘완료’가 보이면 답에서 준비물을 찾으세요. 이용규정에 적힌 신분증을 안내하면 성공입니다.',
     alt:'완료된 실행에 표시된 신분증 준비 안내', mark:[5.1,49.8,85.5,33]},
 ] as const;

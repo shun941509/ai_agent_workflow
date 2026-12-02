@@ -4,27 +4,25 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>장비 반납 목록과 검수 알림</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#1b3027;font:16px/1.6 "Malgun Gothic","맑은 고딕",sans-serif;overflow-wrap:anywhere}
-main{max-width:1260px;margin:0 auto;padding:clamp(16px,3vw,48px)}header{border-top:6px solid #214c3c}
-h1{font-size:clamp(28px,3vw,43px);line-height:1.2;letter-spacing:-.05em;margin:22px 0}
-nav{display:flex;flex-wrap:wrap;gap:4px 8px;border-bottom:1px solid #a9b6ac;margin-bottom:22px}
-nav a{padding:8px 12px;text-decoration:none;color:#365848;border-bottom:3px solid transparent}
-nav a[aria-current=page]{border-color:#214c3c;font-weight:700;color:#153c2b}a{color:#1a563b;text-underline-offset:3px}
-h2,h3,p{margin:0 0 10px}h2{font-size:25px;letter-spacing:-.03em}h3{font-size:18px}
-.sheet{min-width:0;background:white;border:1px solid #bdc8be;padding:clamp(14px,2vw,26px);margin:16px 0}
-.scroll{max-width:100%;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
-th,td{padding:8px;border-bottom:1px solid #d4ddd4}th{background:#e7ece3;color:#384e40;font-size:14px}
+/* standalone lesson theme */
+main{max-width:78.75rem;margin:auto;padding:clamp(1rem,3vw,3rem)}
+nav{display:flex;flex-wrap:wrap;gap:.25rem .5rem;border-bottom:1px solid var(--lesson-border);margin:1rem 0 1.35rem}
+nav a{display:inline-flex;align-items:center;min-height:var(--lesson-control);padding:.5rem .75rem;text-decoration:none;border-bottom:.1875rem solid transparent}
+nav a:is(:hover,[aria-current=page]){background:var(--lesson-mint)}
+nav a[aria-current=page]{border-color:var(--lesson-accent);font-weight:700}
+h2,h3,p{margin:0 0 .625rem}h3{font-size:1.125rem}
+.sheet{min-width:0;background:var(--lesson-surface);border:1px solid var(--lesson-border);border-radius:var(--lesson-radius);padding:clamp(.9rem,2vw,1.65rem);margin:1rem 0}
+.scroll{max-width:100%;overflow:auto;border:1px solid var(--lesson-border);border-radius:var(--lesson-radius)}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td{padding:.5rem;border-bottom:1px solid var(--lesson-border)}th{font-size:.875rem}
+tbody tr:last-child td{border-block-end:0}
 table input,table select{min-width:88px;width:100%}table input{width:clamp(105px,14vw,240px)}
-button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{border:1px solid #a4b2a5;border-radius:3px;background:#fcfdf9;padding:6px 8px}
+input,select,textarea{padding:.4rem .5rem}
 textarea{min-height:80px;display:block;width:100%;resize:vertical;font:14px/1.45 Consolas,"Malgun Gothic",monospace}
 label{display:block;font-weight:700;margin:8px 0 3px}
-button{background:white;border:1px solid #718777;border-radius:3px;padding:6px 12px;cursor:pointer}
-button.main{background:#214c3c;color:white;border-color:#214c3c;font-weight:700}
-button:hover:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}button:disabled{opacity:.52;cursor:default}
 .actions,.inline{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap;margin:10px 0}
-.actions a{align-self:center}.hint{color:#4e6051;font-size:14px}.status{font-weight:700;margin:10px 0}
-:focus-visible{outline:3px solid #006799;outline-offset:2px}summary{cursor:pointer;font-weight:700}
-[hidden]{display:none!important}input[type=file]{max-width:100%;padding:4px}pre{white-space:pre-wrap;font:14px/1.6 Consolas,"Malgun Gothic",monospace}
+.actions a{align-self:center}.hint{color:var(--lesson-muted);font-size:.875rem}.status{font-weight:700;margin:10px 0}
+input[type=file]{max-width:100%;padding:.4rem}pre{white-space:pre-wrap;font:14px/1.6 Consolas,"Malgun Gothic",monospace}
 </style>
 </head>
 <body>

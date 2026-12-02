@@ -2,6 +2,7 @@ import PptxGenJS from 'pptxgenjs';
 import type {ReportSlide} from '../domain/management-report-data';
 
 type Slide = PptxGenJS.Slide;
+type ReportContent = Omit<ReportSlide,'notes'>;
 type Chart = ReportSlide['charts'][number];
 type Box = {x: number; y: number; w: number; h: number};
 
@@ -139,7 +140,7 @@ function addTable(slide: Slide, table: ReportSlide['table'], box: Box, blank: bo
   });
 }
 
-function addReading(slide: Slide, data: ReportSlide, box: Box, blank: boolean) {
+function addReading(slide: Slide, data: ReportContent, box: Box, blank: boolean) {
   panelTitle(slide, '분석과 후속 조치', box);
   const lines = blank ? [
     ['관측', '수치와 비교 기준에서 확인한 변화를 적으세요.'],
@@ -181,8 +182,10 @@ function bodyLayout(page: number) {
   return {charts: [tl, bl], table: tr, reading: br};
 }
 
-function drawPage(slide: Slide, data: ReportSlide, index: number, total: number, blank: boolean) {
-  const page = index + 1, family = sectionOf(index);
+type PageOptions = {layoutIndex:number; page:number; total:number; blank?:boolean};
+
+export function drawReportPage(slide: Slide, data: ReportContent, {layoutIndex, page, total, blank = false}:PageOptions) {
+  const layoutPage = layoutIndex + 1, family = sectionOf(layoutIndex);
   text(slide, `${family}   /   ${data.section}`, {x: left, y: 0.12, w: 9.5, h: 0.22},
     {fontSize: 10, bold: true, color: colors.blue, objectName: '보고 주제'});
   text(slide, blank ? '경영 보고  /  작성 양식' : '경영 보고  /  분석 자료', {x: 10.23, y: 0.12, w: 2.67, h: 0.22},
@@ -205,10 +208,10 @@ function drawPage(slide: Slide, data: ReportSlide, index: number, total: number,
       {fontSize: 9.1, color: first ? 'D4E6F4' : colors.gray});
   });
 
-  const layout = bodyLayout(page);
+  const layout = bodyLayout(layoutPage);
   data.charts.forEach((chart, i) => addChart(slide, chart, layout.charts[i], blank));
   addTable(slide, data.table, layout.table, blank,
-    page === 23 ? '월별 실행 일정' : page === 24 ? '분기별 추진 로드맵' : '상세 비교표');
+    layoutPage === 23 ? '월별 실행 일정' : layoutPage === 24 ? '분기별 추진 로드맵' : '상세 비교표');
   addReading(slide, data, layout.reading, blank);
 
   rect(slide, {x: left, y: 6.70, w: width, h: 0.41}, colors.navy, '결론 배경');
@@ -219,12 +222,10 @@ function drawPage(slide: Slide, data: ReportSlide, index: number, total: number,
     {x: left, y: 7.21, w: width - 1.05, h: 0.17}, {fontSize: 9.2, color: colors.gray, objectName: '출처와 기간'});
   text(slide, `${String(page).padStart(2, '0')}  /  ${total}`, {x: left + width - 0.90, y: 7.20, w: 0.90, h: 0.19},
     {fontSize: 9.5, bold: true, align: 'right', color: colors.blue});
-  slide.addNotes(blank ? '발표 목적\n[이번 장에서 필요한 판단]\n\n발표 대본\n[실적과 기준을 말하고, 확인한 사실과 가설을 구분한 뒤 필요한 조치를 요청하세요.]'
-    : `활용 목적\n${data.purpose}\n\n발표 대본\n${data.notes}\n\n확인한 사실\n${data.facts.join('\n')}\n\n검증할 가설\n${data.hypothesis}\n\n실행 및 판단\n${data.action}\n${data.conclusion}\n\n근거\n${data.source}`);
 }
 
 /** Generate the same native, editable PowerPoint in the Studio browser and in the sample builder. */
-export async function renderManagementPptx(slides: ReportSlide[], blank = false): Promise<Uint8Array<ArrayBuffer>> {
+export async function renderManagementPptx(slides:ReportSlide[],blank = false,{includeNotes = true} = {}): Promise<Uint8Array<ArrayBuffer>> {
   const deck = new PptxGenJS();
   deck.layout = 'LAYOUT_WIDE';
   deck.author = 'Workflow Studio';
@@ -239,7 +240,9 @@ export async function renderManagementPptx(slides: ReportSlide[], blank = false)
     const sectionTitle = sectionOf(index);
     if (index === 0 || sectionTitle !== sectionOf(index - 1)) deck.addSection({title: sectionTitle});
     const slide = deck.addSlide({masterName: master, sectionTitle});
-    drawPage(slide, data, index, slides.length, blank);
+    drawReportPage(slide, data, {layoutIndex:index, page:index + 1, total:slides.length, blank});
+    if (includeNotes) slide.addNotes(blank ? '발표 목적\n[이번 장에서 필요한 판단]\n\n발표 대본\n[실적과 기준을 말하고, 확인한 사실과 가설을 구분한 뒤 필요한 조치를 요청하세요.]'
+      : `활용 목적\n${data.purpose}\n\n발표 대본\n${data.notes}\n\n확인한 사실\n${data.facts.join('\n')}\n\n검증할 가설\n${data.hypothesis}\n\n실행 및 판단\n${data.action}\n${data.conclusion}\n\n근거\n${data.source}`);
   });
   const bytes = await deck.write({outputType: 'uint8array', compression: true});
   if (!(bytes instanceof Uint8Array)) throw Error('PowerPoint 파일을 만들지 못했습니다.');

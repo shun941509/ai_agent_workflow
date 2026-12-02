@@ -18,15 +18,14 @@
   column-gap: var(--space-4);
   margin: 0;
   padding-block: var(--space-2);
-  border-block-start: .12rem solid var(--ink);
-  border-block-end: .0625rem solid var(--border);
+  border-block: 1px solid var(--border);
 }
 .heading h2, .previewLabel { margin: 0; font: 700 1rem/1.4 var(--font-interface); letter-spacing: -.04em; }
 .coverTitle {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   color: var(--ink);
-  font: 800 clamp(2rem, 7.5cqi, 4.25rem)/1.16 var(--font-display);
-  letter-spacing: -.08em;
+  font: 750 clamp(1.6rem, 6.7cqi, 2.5rem)/1.2 var(--font-display);
+  letter-spacing: -.04em;
 }
 .heading button {
   display: inline-flex; align-items: center; gap: var(--space-2);
@@ -65,14 +64,18 @@
   background: var(--plate-paper); color: var(--ink); font-size: .88rem; font-weight: 700; line-height: 1.45;
 }
 .stationLabel > span { color: var(--muted); font: 500 .73em/1 ui-monospace, monospace; }
-.station[aria-pressed=true] .stationLabel { background: var(--ink); color: var(--paper); }
+.station[aria-pressed=true] .stationLabel { background: var(--accent); color: var(--on-accent); }
 .station[aria-pressed=true] .stationLabel > span { color: inherit; }
 .reading, .previewReading {
   display: grid; align-items: baseline;
-  border-block: .0625rem solid var(--rule-strong); padding: var(--space-4) var(--space-2);
+  border: 1px solid var(--border);
+  border-inline-start: .1875rem solid var(--accent);
+  border-radius: var(--radius-panel);
+  padding: var(--space-3) var(--space-4);
+  background: var(--tint);
 }
 .reading { grid-template-columns: minmax(5rem, .24fr) minmax(0, 1fr); gap: var(--space-3); }
-.previewReading { gap: var(--space-1); padding-inline: 0; }
+.previewReading { gap: var(--space-1); }
 :is(.reading, .previewReading) strong { display: flex; align-items: center; gap: var(--space-2); color: var(--accent); font-size: .82rem; }
 :is(.reading, .previewReading) strong svg { flex: none; }
 :is(.reading, .previewReading) p { margin: 0; font: 650 clamp(1rem, 2.2cqi, 1.45rem)/1.5 var(--font-display); letter-spacing: -.03em; }
@@ -82,7 +85,7 @@
   .route { gap: var(--space-1); padding-block-start: var(--space-3); }
   .stationLabel { display: grid; gap: .38em; font-size: .82rem; }
   .drawing { inline-size: 92%; }
-  .reading { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-inline: 0; }
+  .reading { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .drawing { transition: none; }

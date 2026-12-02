@@ -1,6 +1,10 @@
 import type {Metadata} from 'next';
 import { ThemeBootstrap } from '../ui/theme-preference';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
+import '@astryxdesign/theme-neutral/theme.css';
 import './studio-theme.css';
+import './studio-astryx-theme.css';
 import './studio.css';
 export const metadata: Metadata = {
   title: 'Workflow Studio · AI Agent 작업실',
@@ -12,7 +16,7 @@ export default function Layout({children}:{children:React.ReactNode}) {
   return (
     <html lang="ko" data-type="software" suppressHydrationWarning>
       <head><ThemeBootstrap /></head>
-      <body>{children}</body>
+      <body data-astryx-theme="neutral">{children}</body>
     </html>
   );
 }
