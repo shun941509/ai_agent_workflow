@@ -115,12 +115,9 @@ try {
         { title:'요구사항으로 웹사이트 만들기', file:'website-brief-studio.zip', link:'웹사이트 제작 예제 ZIP 내려받기' },
         { title:'웹 프로젝트 제작기', file:'web-project-maker.zip', link:'제작기 소스 ZIP 내려받기' },
         { title:'개발 작업 대장', file:'web-development-starter.zip', link:'전체 소스 ZIP 내려받기' },
+        { title:'업무 가이드 사이트 제작기', file:'work-guide-site-maker.zip', link:'가이드 제작기 ZIP 내려받기' },
+        { title:'웹 대시보드 사이트 제작기', file:'web-dashboard-site-maker.zip', link:'대시보드 제작기 ZIP 내려받기' },
       ];
-      for (const project of sourceProjects) {
-        const archive = await context.request.get('/' + project.file);
-        assert.equal(archive.status(),200);
-        assert.deepEqual(await archive.body(),await readFile('public/' + project.file));
-      }
       await registerBrowserAccount(context);
       if (useWorker) await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
       const docs = useWorker ? await advancedFiles(context) : undefined;
@@ -146,6 +143,9 @@ try {
       await expect(preview).toHaveCount(0);
       await page.getByRole('combobox',{name:'실습 수준'}).selectOption({label:'전문가'});
       for (const project of sourceProjects) {
+        const archive = await context.request.get('/' + project.file);
+        assert.equal(archive.status(),200);
+        assert.deepEqual(await archive.body(),await readFile('public/' + project.file));
         const selection = projectList.getByRole('button',{name:project.title,exact:true});
         await selection.press('Enter');
         await expect(selection).toHaveAttribute('aria-pressed','true');
@@ -159,12 +159,17 @@ try {
         assert.equal(download.suggestedFilename(),project.file);
         assert.deepEqual(await readFile(await download.path()),await readFile('public/' + project.file));
       }
+      const referenceDemo = preview.getByRole('link',{name:'Dashboard Builder 공개 참고 데모 (새 창)',exact:true});
+      await expect(referenceDemo).toHaveAttribute('href','https://nateriera.github.io/dashboard-builder/');
+      await expect(referenceDemo).toHaveAttribute('target','_blank');
       await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'도서관'});
       await expect(projectList).toHaveCount(0);
       await expect(preview).toHaveCount(0);
       await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'웹 개발'});
       await page.setViewportSize({width:width/2,height:900});
-      await expect(preview.getByRole('link',{name:sourceProjects[2].link})).toBeVisible();
+      await projectList.getByRole('button',{name:'웹 대시보드 사이트 제작기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'대시보드 제작기 ZIP 내려받기'})).toBeVisible();
+      await expect(referenceDemo).toBeVisible();
       const splitList = await projectList.boundingBox();
       const splitPreview = await preview.boundingBox();
       assert.ok(splitList && splitPreview && splitPreview.y >= splitList.y + splitList.height, '분할 창에는 목록 아래에 미리보기가 있어야 합니다.');

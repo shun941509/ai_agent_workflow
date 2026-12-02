@@ -130,6 +130,10 @@ AI Agent Workflow Studio는 **AI 개발 경험이 없는 실무자와 학습자*
 
 Python 3.11 이상이 설치된 Windows PC에서 압축을 모두 풀고 **start.cmd**를 실행하세요. 브라우저에서 `http://127.0.0.1:8765`를 열면 샘플 작업 여섯 건을 검색·수정하고 새 작업을 등록할 수 있습니다. [전체 소스 ZIP](public/web-development-starter.zip) · [실행 가이드](examples/web-development-starter/README.md) · [검증 기록](examples/web-development-starter/TEST_REPORT.md)
 
+**업무 가이드 사이트 제작기**에서 **가이드 제작기 ZIP 내려받기**를 선택하세요. 압축을 풀고 **start.cmd**를 실행한 뒤 `http://127.0.0.1:8786`에서 사내 장비 반납 샘플이나 내 업무 문서를 편집합니다. **가이드 저장 → 미리보기 → 완성 사이트 ZIP 내려받기**로 저장한 목차와 절차를 확인하세요. 완성 ZIP을 별도 폴더에 풀고 **start.cmd**로 열면 `http://127.0.0.1:8787`에서 검색과 체크리스트를 사용할 수 있습니다. [제작기 ZIP](public/work-guide-site-maker.zip) · [실행 가이드](examples/work-guide-site-maker/README.md)
+
+**웹 대시보드 사이트 제작기**에서 **대시보드 제작기 ZIP 내려받기**를 선택하세요. 압축을 풀고 **start.cmd**를 실행한 뒤 `http://127.0.0.1:8788`을 열면 **주간 주문 운영 현황** 샘플의 **6건·240,000원**이 표시됩니다. 2026년 11월 9~15일과 부산을 선택해 **필터 적용**을 누르면 **2건·40,000원**이 나옵니다. 이 조건으로 시작하는 사이트를 만들려면 **기본 필터로 저장 → 완성 사이트 ZIP 내려받기 → ZIP 내려받기**를 누르세요. 완성 ZIP을 별도 폴더에 풀고 **start.cmd**를 실행하면 `http://127.0.0.1:8789`에서 필터 변경과 CSV 교체를 쓸 수 있습니다. [제작기 ZIP](public/web-dashboard-site-maker.zip) · [실행 가이드](examples/web-dashboard-site-maker/README.md) · [Dashboard Builder 공개 참고 데모](https://nateriera.github.io/dashboard-builder/)
+
 ## 웹 개발 입문부터 중급까지 검수 알림 한 건 따라가기
 
 **예제 템플릿 → 웹 개발**에서 수준을 고르고 **장비 반납 기초 실습 열기 (새 창)**를 누르세요. 독립 실습은 외부 계정 없이 진행할 수 있습니다. 한 창에서 이어가면 앞 단계의 결과가 다음 단계로 전달됩니다. 새 창에서 시작하면 앞 단계의 JSON 파일을 불러오세요.

@@ -48,6 +48,8 @@
 
 **웹 개발 → 전문가 → 개발 작업 대장**은 독립 실행용 프로젝트를 내려받는 항목입니다. [카탈로그](../src/ui/guide/TemplateIndex.tsx)에서 표시 조건과 다운로드 경로를, [프로젝트 소스](../examples/web-development-starter/README.md)에서 독립 실행 코드와 문서를 관리합니다. 수정한 뒤 저장소 루트에서 `python examples/web-development-starter/package_project.py public/web-development-starter.zip`을 실행하세요. ZIP을 새 폴더에 풀어 기본 시험을 실행하고, 카탈로그에서 받은 파일과 로컬 ZIP이 같은지 확인하세요. [브라우저 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
 
+**업무 가이드 사이트 제작기**와 **웹 대시보드 사이트 제작기**는 저장한 편집 내용으로 미리보기와 완성 사이트 ZIP을 만듭니다. 제작기 배포본은 저장소 루트에서 `python examples/work-guide-site-maker/package_project.py public/work-guide-site-maker.zip` 또는 `python examples/web-dashboard-site-maker/package_project.py public/web-dashboard-site-maker.zip`으로 갱신하세요. Windows에서 `node tests/site-maker-zip-browser/browser.cjs`를 실행하면 제작기에서 완성 ZIP을 받고 별도 폴더에서 두 사이트를 시작합니다. 가이드는 `충전기` 검색과 체크 상태의 사본 분리를, 대시보드는 샘플 6건의 기간·지점별 집계와 CSV 교체를 확인합니다. 같은 명령에 `--write-previews`를 추가하면 카탈로그 이미지를 다시 촬영합니다. [가이드 제작기](../examples/work-guide-site-maker/README.md) · [대시보드 제작기](../examples/web-dashboard-site-maker/README.md) · [카탈로그 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
 **TNC·OCD·CD·OVL·INS 기록으로 어느 LOT부터 검토할까?**에서는 다음 입력으로 판단 양식과 다운로드 결과를 대조하세요.
 
 - 두 사례 모두 직접 경보 LOT `L202`를 첫 번째로, 같은 식각 이력이 있는 `L203`을 추가 확인 대상으로 표시해야 합니다. 계측·이력 CSV에서 `L202`를 `L999`로 바꿔도 1순위는 `L999`입니다.

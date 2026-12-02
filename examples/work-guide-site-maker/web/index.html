@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko" data-astryx-theme="neutral">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>업무 가이드 사이트 제작기</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/vendor/astryx-neutral.css">
+  <link rel="stylesheet" href="/guide.css">
+  <script src="/maker.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#editor">가이드 편집으로 건너뛰기</a>
+  <header class="mast maker-mast">
+    <p>프로젝트 템플릿</p>
+    <nav aria-label="사이트 확인과 내려받기" class="actions">
+      <a class="button" id="preview-link" href="/preview" target="_blank" rel="noopener" aria-disabled="true">미리보기</a>
+      <a class="button primary" id="download-link" href="/site.zip" download aria-disabled="true">완성 사이트 ZIP 내려받기</a>
+    </nav>
+  </header>
+  <main class="maker" aria-labelledby="maker-title">
+    <header class="maker-intro">
+      <h1 id="maker-title">업무 가이드 사이트 제작기</h1>
+      <p>업무 문서를 절차와 체크리스트로 정리하고 검색할 수 있는 사이트로 만드세요.</p>
+      <p id="status" role="status">저장한 가이드를 불러오는 중입니다.</p>
+      <p id="error" role="alert" tabindex="-1" hidden></p>
+    </header>
+    <section class="editor-layout" aria-label="가이드 작성 작업 영역">
+      <aside class="panel source" aria-labelledby="source-heading">
+        <header class="section-head"><h2 id="source-heading">자료 입력</h2><button type="button" id="sample">샘플 불러오기</button></header>
+        <form id="source-form">
+          <fieldset id="source-fields">
+            <label for="source-file">Markdown 파일 가져오기</label>
+            <input id="source-file" type="file" accept=".md,.markdown,.txt,text/plain,text/markdown">
+            <label for="source-body">원문 붙여넣기</label>
+            <textarea id="source-body" rows="10" maxlength="40000" placeholder="# 업무 가이드 제목&#10;&#10;## 첫 절차"></textarea>
+            <button type="submit" id="outline">목차 초안 만들기</button>
+          </fieldset>
+        </form>
+        <section id="review" class="review" aria-labelledby="review-heading" hidden>
+          <h3 id="review-heading">확인할 정보</h3>
+          <ul id="review-list"></ul>
+        </section>
+      </aside>
+      <section class="panel editor" id="editor" aria-labelledby="editor-heading" tabindex="-1">
+        <header class="section-head"><h2 id="editor-heading">가이드 편집</h2><button form="guide-form" id="save" type="submit" class="primary" disabled>가이드 저장</button></header>
+        <form id="guide-form" novalidate>
+          <fieldset id="guide-fields" disabled>
+            <section class="editor-section" aria-label="가이드 기본 정보">
+              <label for="guide-title">가이드 제목</label><input id="guide-title" data-field="title" maxlength="100" required>
+              <label for="guide-summary">소개</label><textarea id="guide-summary" data-field="summary" rows="3" maxlength="2000"></textarea>
+              <section class="identity" aria-label="담당과 갱신 정보">
+                <label>담당 부서 <input data-field="department" maxlength="100"></label>
+                <label>최종 갱신일 <input type="date" data-field="updated"></label>
+              </section>
+            </section>
+            <section class="editor-section" aria-labelledby="chapters-heading">
+              <header class="section-head"><h3 id="chapters-heading">단원과 절차</h3><button type="button" data-add="chapters">단원 추가</button></header>
+              <ol class="entries" id="chapters"></ol>
+            </section>
+            <section class="editor-section" aria-label="예외 처리">
+              <label for="exceptions">상황별 처리 기준</label>
+              <textarea id="exceptions" data-field="exceptions" rows="4" maxlength="6000"></textarea>
+            </section>
+            <section class="editor-section" aria-labelledby="checks-heading">
+              <header class="section-head"><h3 id="checks-heading">체크리스트</h3><button type="button" data-add="checks">체크 항목 추가</button></header>
+              <ol class="entries" id="checks"></ol>
+            </section>
+            <section class="editor-section" aria-labelledby="faq-heading">
+              <header class="section-head"><h3 id="faq-heading">FAQ</h3><button type="button" data-add="faq">FAQ 추가</button></header>
+              <ol class="entries" id="faq"></ol>
+            </section>
+          </fieldset>
+        </form>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

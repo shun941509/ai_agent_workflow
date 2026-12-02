@@ -1,5 +1,17 @@
 # Windows 인수 검증 기록
 
+## 업무 가이드 및 웹 대시보드 사이트 제작기 · 2026-12-03
+
+격리 프로덕션 카탈로그에서 제작기 ZIP 두 개를 받아 배포 파일과 바이트를 대조했다. 키보드로 프로젝트 다섯 개를 선택해 각각의 설명, 완성 화면, 다운로드를 확인했다. 대시보드의 **Dashboard Builder 공개 참고 데모 (새 창)** 링크와 640px·720px 분할 창의 미리보기 위치도 확인했다. [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+업무 가이드는 순서를 바꿔 저장한 뒤 미리보기와 완성 사이트에서 동일한 목차를 읽었다. `충전기` 검색 결과에서 반납 준비와 FAQ로 이동하고, 결과가 없는 검색도 확인했다. 체크 상태는 사이트를 재시작해도 유지됐고, 같은 ZIP을 다른 폴더에 풀어 실행하면 체크 상태는 0/3이었다. [가이드 제작기 ZIP](../public/work-guide-site-maker.zip) · [완성 화면](../public/project-previews/work-guide-site-maker.png)
+
+대시보드는 **주간 주문 운영 현황**의 기본 6건·240,000원, 11월 9~15일 3건·95,000원, 같은 기간의 부산 2건·40,000원을 제작기와 완성 사이트에서 대조했다. 저장한 기본 필터와 차트 순서, 차트 데이터 표와 주문 ID를 확인했다. 다른 열 이름의 CSV 연결, 마우스 크기 조절과 키보드 순서 변경, 빈 조회 결과, 기본 필터 복원, 잘못된 CSV의 기존 데이터 유지, 열 순서가 바뀐 정상 CSV의 교체와 재시작을 시험했다. [대시보드 제작기 ZIP](../public/web-dashboard-site-maker.zip) · [완성 화면](../public/project-previews/web-dashboard-site-maker.png)
+
+두 제작기에서 받은 완성 ZIP을 한글과 공백이 들어간 새 Windows 폴더에 풀었다. 제작기 프로세스를 종료한 뒤 완성 사이트의 `start.cmd`로 시작·재시작했다. Windows Chrome 157에서 1,280px·1,440px, 분할 창, 200% CSS 확대를 확인했다. 브라우저의 외부 요청 시도는 0건이었다. 두 제작기의 Python 시험 11개, 저장소 자동 시험 612개, 타입 검사, 프로덕션 빌드, Studio와 두 제작기의 Astryx 빌드 검사를 통과했다. [Windows ZIP 브라우저 시험](../tests/site-maker-zip-browser/browser.cjs)
+
+전체 브라우저 회귀 시험은 발표 자료 화면의 **결론형** 옵션 클릭 시간 초과로 중단됐다. 같은 시간 초과가 변경 전 프로덕션 빌드의 단독 시험에서도 재현됐다. 변경 후 빌드에서 발표 자료 시험을 단독 실행했을 때는 1,280px·1,440px 및 분할 창 시나리오가 통과했다. [발표 자료 브라우저 시험](../tests/data-presentation-browser.ts)
+
 ## 실습 템플릿의 완성 결과 · 2026-12-03
 
 Windows Chrome 1,440px에서 등록된 실습 43개를 열어 각 완성 결과가 제목 다음, 실습 순서 앞에 표시되는지 확인했다. 초급 도서관 예제의 5권 답변, 규정 인용, `대출안내.txt`와 하단 사본 버튼은 1,280px·1,440px 및 640px·720px 분할 창에서 확인했다. Escape로 닫으면 목록의 원래 행에 초점이 돌아왔다. 경영 보고의 PDF와 발표 자료 제작기 주소, 전문가 조사 정책과 사본 생성, 연결된 Skill과 선택 실습도 확인했다. 프로덕션 빌드와 타입 검사, Astryx 빌드 검사 및 자동 시험 612개를 통과했다. [실습 상세 브라우저 시험](../tests/home-lesson-browser.ts) · [정책 선택 시험](../tests/dynamic-policy-browser.ts) · [연결된 Skill 시험](../tests/multi-skill-lessons-browser.ts) · [선택 실습 시험](../tests/optional-practice-browser.ts)

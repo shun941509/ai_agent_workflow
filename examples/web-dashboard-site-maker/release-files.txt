@@ -1,0 +1,17 @@
+README.md
+SITE_README.md
+dashboard.py
+package_project.py
+release-files.txt
+run.py
+sample-orders.csv
+start.cmd
+tests/test_dashboard.py
+tests/test_export.py
+web/dashboard.js
+web/editor.js
+web/favicon.png
+web/index.html
+web/styles.css
+web/vendor/LICENSE-Astryx.txt
+web/vendor/astryx-base.css

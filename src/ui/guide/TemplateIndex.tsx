@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, ClipboardList, CodeXml, Download, Monitor } from 'lucide-react';
+import { Link } from '@astryxdesign/core/Link';
+import { BookOpen, ChevronRight, ClipboardList, CodeXml, Download, LayoutDashboard, Monitor } from 'lucide-react';
 import { lessonTopics, levels, type Lesson } from '../../domain/types';
 import styles from './TemplateIndex.module.css';
 
@@ -32,6 +33,28 @@ const webProjects = [
     preview: '샘플 작업과 검색 조건이 보이는 개발 작업 대장',
     previewHeight: 900,
     steps: ['작업 등록', '상태와 우선순위 선택', '작업 검색'],
+  },
+  {
+    id: 'work-guide-site-maker', title: '업무 가이드 사이트 제작기',
+    description: '업무 문서에서 목차와 절차를 편집하세요. 검색과 체크리스트가 있는 가이드 사이트를 미리 보고 독립 실행용 ZIP으로 받을 수 있습니다.',
+    downloadLabel: '가이드 제작기 ZIP 내려받기',
+    icon: BookOpen,
+    preview: '목차, 업무 절차, 체크리스트가 있는 사내 장비 반납 가이드',
+    previewHeight: 900,
+    steps: ['샘플 또는 원문 열기', '목차와 절차 편집', '완성 가이드 ZIP 받기'],
+  },
+  {
+    id: 'web-dashboard-site-maker', title: '웹 대시보드 사이트 제작기',
+    description: '주문 샘플이나 CSV를 열어 지표·차트·표를 구성하세요. 기간과 지점으로 조회할 수 있는 대시보드를 독립 실행용 ZIP으로 받습니다.',
+    downloadLabel: '대시보드 제작기 ZIP 내려받기',
+    icon: LayoutDashboard,
+    preview: '기간·지점 필터, 주문 지표 카드, 차트와 상세 표가 있는 주문 현황 대시보드',
+    previewHeight: 900,
+    reference: {
+      label: 'Dashboard Builder 공개 참고 데모 (새 창)',
+      href: 'https://nateriera.github.io/dashboard-builder/',
+    },
+    steps: ['주문 샘플 또는 CSV 열기', '차트 배치와 필터 확인', '완성 사이트 ZIP 받기'],
   },
 ] as const;
 
@@ -94,6 +117,9 @@ export function TemplateIndex({lessons, level, topic, onLevel, onTopic, renderLe
             {selected.steps.map(step => <li key={step}>{step}</li>)}
           </ol>
           <footer>
+            {'reference' in selected && <Link href={selected.reference.href} label={selected.reference.label} isExternalLink newTabLabel="(새 창)" hasUnderline>
+              {selected.reference.label}
+            </Link>}
             <a className="btn primary" href={'/' + selected.id + '.zip'} download>
               <Download aria-hidden="true" size="1em" />{selected.downloadLabel}
             </a>

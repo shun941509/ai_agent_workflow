@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>웹 대시보드 사이트 제작기</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/vendor/astryx-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body data-mode="maker">
+  <a class="skip-link" href="#report-title">대시보드로 건너뛰기</a>
+  <header class="masthead" data-maker hidden>
+    <h1>웹 대시보드 사이트 제작기</h1>
+    <nav aria-label="대시보드 작업">
+      <button type="button" id="save-project">설계 저장</button>
+      <a class="action" id="preview-link" href="/preview" target="_blank" rel="noopener">미리보기</a>
+      <button type="button" class="primary" id="open-export">완성 사이트 ZIP 내려받기</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <aside class="editor" aria-label="대시보드 편집" data-maker hidden>
+      <label class="field" for="project-title">대시보드 제목
+        <input id="project-title" maxlength="90" required>
+      </label>
+      <details class="editor-section" open>
+        <summary>데이터 관리</summary>
+        <section class="panel-content">
+          <p id="dataset-info"></p>
+          <button type="button" id="load-sample">샘플 데이터 열기</button>
+          <label class="field" for="import-file">가져올 CSV
+            <input id="import-file" type="file" accept=".csv,text/csv">
+          </label>
+          <form id="map-fields" hidden>
+            <section class="mapping-fields" id="column-fields" aria-label="CSV 열 연결"></section>
+            <button type="submit">이 데이터 적용</button>
+          </form>
+          <details id="data-sample" hidden>
+            <summary>원본 데이터 미리보기</summary>
+            <section class="table-scroll" id="source-preview" tabindex="0" aria-label="원본 CSV 표"></section>
+          </details>
+        </section>
+      </details>
+      <details class="editor-section" open>
+        <summary>차트 편집</summary>
+        <section class="panel-content">
+          <label class="field" for="widget-type">추가할 화면 요소
+            <select id="widget-type" aria-label="추가할 화면 요소">
+              <option value="kpi">지표 카드</option>
+              <option value="line">선 차트</option>
+              <option value="bar">막대 차트</option>
+              <option value="table">표</option>
+            </select>
+          </label>
+          <button type="button" id="add-widget">화면 요소 추가</button>
+          <p class="secondary">카드의 배치 손잡이를 끌거나 이동 버튼을 사용하세요.</p>
+          <form id="edit-widget" hidden>
+            <p id="widget-being-edited"></p>
+            <label class="field" for="widget-title">화면 요소 제목
+              <input id="widget-title" maxlength="80" required>
+            </label>
+            <section id="widget-mapping" class="mapping-fields" aria-label="집계 설정">
+              <label class="field" for="widget-aggregate">집계
+                <select id="widget-aggregate" aria-label="집계">
+                  <option value="count">건수</option>
+                  <option value="sum">금액 합계</option>
+                  <option value="average">평균 금액</option>
+                </select>
+              </label>
+              <label class="field" id="widget-group-field" for="widget-group">묶음 열
+                <select id="widget-group" aria-label="묶음 열"></select>
+              </label>
+              <label class="field" for="widget-exclude">제외할 상태
+                <select id="widget-exclude" aria-label="제외할 상태"></select>
+              </label>
+            </section>
+            <section class="control-row" aria-label="요소 편집 작업">
+              <button type="submit">요소 설정 적용</button>
+              <button type="button" id="delete-widget">요소 삭제</button>
+            </section>
+          </form>
+        </section>
+      </details>
+      <p class="feedback" id="editor-status" role="status"></p>
+    </aside>
+
+    <section class="report" aria-labelledby="report-title">
+      <header class="report-heading">
+        <h1 id="report-title" tabindex="-1">주간 주문 운영 현황</h1>
+        <p id="report-source" class="secondary"></p>
+      </header>
+      <form id="filter-form" class="filters" aria-label="대시보드 필터">
+        <label class="field" for="start-date">시작일
+          <input id="start-date" type="date">
+        </label>
+        <label class="field" for="end-date">종료일
+          <input id="end-date" type="date">
+        </label>
+        <label class="field" for="branch">지점
+          <select id="branch" aria-label="지점"><option value="">전체 지점</option></select>
+        </label>
+        <section class="control-row" aria-label="필터 작업">
+          <button class="primary" type="submit">필터 적용</button>
+          <button type="button" id="reset-filters">기본 필터로 복원</button>
+          <button type="button" id="set-defaults" data-maker hidden>기본 필터로 저장</button>
+        </section>
+      </form>
+      <p class="feedback visually-hidden" role="status" id="filter-status"></p>
+      <section id="widget-grid" class="widget-grid" aria-label="대시보드 화면 요소"></section>
+      <p id="report-status" role="status" class="feedback"></p>
+      <details class="replace-source" data-viewer hidden>
+        <summary>사용 중인 CSV 교체</summary>
+        <form id="replace-form" class="panel-content">
+          <label class="field" for="replace-file">교체할 CSV
+            <input id="replace-file" type="file" accept=".csv,text/csv" required>
+          </label>
+          <button type="submit">데이터 교체</button>
+        </form>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <header><h2 id="export-title">완성 사이트 ZIP 내려받기</h2></header>
+    <p id="export-data"></p>
+    <p class="secondary">현재 저장한 배치와 기본 필터를 사용하고 이 파일의 전체 행을 ZIP에 담습니다.</p>
+    <form method="dialog" class="control-row">
+      <button type="submit">닫기</button>
+      <button type="button" id="download-zip" class="primary">ZIP 내려받기</button>
+    </form>
+    <p id="export-status" role="status" class="feedback"></p>
+  </dialog>
+</body>
+</html>
