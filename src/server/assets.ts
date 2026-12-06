@@ -8,6 +8,7 @@ import {firstSourceSentence} from '../domain/source-preview';
 import {optionalLessonMaterials,type MaterialLesson} from '../domain/optional-lesson-materials';
 import {publicMcpEndpoint} from './mcp-public-endpoint';
 import {discoverExternalMcp} from './mcp';
+import {isStudioOperator} from './operators';
 export type Visibility='private'|'link'|'public';
 export type AssetKind='skill'|'mcp'|'document'|'knowledge';
 export interface Asset {id:string;owner:string;name:string;kind:AssetKind;visibility:Visibility;token:string;version:number;revision:number}
@@ -64,7 +65,7 @@ export function skillFiles(files:BundleFile[]=[],archive?:string):BundleFile[]{
 function endpoint(value:unknown){const addr=stringArg(value,'HTTP MCP 주소',1000);requireThat(URL.canParse(addr),400,'올바른 HTTP MCP 주소를 입력하세요.');const u=new URL(addr);
   requireThat(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash,400,'인증 정보가 없는 HTTP 주소를 입력하세요.');return u.href;}
 export function canManageMcpCredentials(user:User){
-  return Boolean(user.login&&process.env.STUDIO_ADMIN_IDS?.split(',').includes(user.id));
+  return isStudioOperator(user);
 }
 function cleanMcpEndpoint(user:User,p:{url?:unknown;credentialEnv?:unknown}):Payload {
   requireThat(user.login,401,'작업실을 이용하려면 로그인하세요.');

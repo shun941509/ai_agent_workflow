@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>고객 문의 분류 결과 검토하기</title>
+  <link rel="stylesheet" href="/review.css">
+  <script src="/review.js" defer></script>
+</head>
+<body>
+  <header class="banner">
+    <section class="frame" aria-labelledby="page-title">
+      <h1 id="page-title">고객 문의 분류 결과 검토하기</h1>
+      <p>문의 원문과 제안 근거를 읽고 최종 분류를 결정하세요.</p>
+    </section>
+  </header>
+
+  <main class="frame">
+    <section class="toolbar" aria-label="검토 현황과 내려받기">
+      <dl class="counts" aria-label="상태별 문의 수">
+        <dt>검토 대기</dt><dd id="pending-count">0</dd>
+        <dt>확정</dt><dd id="confirmed-count">0</dd>
+        <dt>보류</dt><dd id="deferred-count">0</dd>
+      </dl>
+      <nav class="downloads" aria-label="결과 CSV">
+        <a class="control" href="/exports/history.csv">변경 이력 CSV 내려받기</a>
+        <a class="control download-primary" href="/exports/confirmed.csv">확정 분류 CSV 내려받기</a>
+      </nav>
+    </section>
+
+    <p id="load-error" class="load-error" role="alert" hidden></p>
+    <section id="workspace" class="workspace" aria-label="문의 검토" hidden>
+      <section class="queue" aria-labelledby="queue-title">
+        <header><h2 id="queue-title">문의 목록</h2></header>
+        <ul id="inquiries"></ul>
+      </section>
+
+      <article class="inspector" aria-labelledby="inquiry-title">
+        <header class="inspector-header">
+          <h2 id="inquiry-title"></h2>
+          <p id="current-state" class="state"></p>
+        </header>
+
+        <section class="detail-section" aria-labelledby="source-title">
+          <h3 id="source-title">문의 원문</h3>
+          <p id="source-text" class="source-text"></p>
+        </section>
+
+        <section class="detail-section" aria-labelledby="proposal-title">
+          <h3 id="proposal-title">분류 제안과 근거</h3>
+          <p id="proposal-note" class="proposal-note"></p>
+          <ul id="proposals" class="proposals" aria-label="분류별 원문 근거"></ul>
+        </section>
+
+        <section class="detail-section decision" aria-labelledby="decision-title">
+          <h3 id="decision-title">검토 결정</h3>
+          <label for="category">확정할 분류</label>
+          <section class="actions" aria-label="분류 결정 작업">
+            <select id="category" name="category"></select>
+            <button type="button" id="correct" class="control">수정 확정</button>
+            <button type="button" id="approve" class="control primary">제안 승인</button>
+            <button type="button" id="defer" class="control">보류</button>
+          </section>
+          <p id="feedback" class="feedback" role="status"></p>
+        </section>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -114,6 +114,8 @@ test('each level offers a web design lesson and all templates use level-appropri
     'interview-onboarding-guide':{fragments:['인터뷰 소재 정리 담당','writing-fragments'],openings:['도입 후보 작성 담당','writing-shape'],writer:['신입 안내문 작성 담당','writing-shape']},
   };
   const introSkillTargets:Record<string,Record<string,string>> = {
+    intro:{'skill-library-rule-answer':'agent'},
+    'sw-requirements':{'skill-sw-request-conditions':'agent'},
     'web-design-diagnose':{'skill-diagnose':'diagnose','skill-frontend-design':'diagnose'},
     'equipment-return-memo':{'skill-domain-modeling':'memo'},
     'equipment-return-inventory':{'skill-frontend-design':'design'},

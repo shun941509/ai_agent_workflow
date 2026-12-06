@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from io import BytesIO
 import json
 from pathlib import Path
+from shutil import copytree, ignore_patterns
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -43,6 +44,39 @@ def submit(address, route, data):
 
 
 class WorkGuideTests(unittest.TestCase):
+    def test_agent_exports_sample_and_local_markdown(self):
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            template = folder / "제작기 사본"
+            copytree(ROOT, template, ignore=ignore_patterns("data", "output", "__pycache__"))
+            command = [sys.executable, "-X", "utf8", "generate_for_agent.py"]
+            result = subprocess.run(command, cwd=template, capture_output=True, encoding="utf-8", check=True)
+            output = template / "output" / "work-guide-site.zip"
+            declaration = "generated-work-guide/guide.json"
+            receipt = result.stdout.splitlines()[-1]
+            self.assertTrue(receipt.startswith("output="))
+            self.assertEqual(Path(receipt.removeprefix("output=")).resolve(), output.resolve())
+            with ZipFile(output) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(json.loads(archive.read(declaration))["title"], "사내 장비 반납 업무 가이드")
+                self.assertIn("generated-work-guide/start.cmd", archive.namelist())
+
+            source = folder / "시설 점검.md"
+            source.write_text("# 시설 점검\n\n담당 부서: 안전팀\n\n## 접수\n신청 양식을 확인하세요.", encoding="utf-8-sig")
+            result = subprocess.run([*command, str(source)], cwd=template, capture_output=True, encoding="utf-8", check=True)
+            self.assertIn("review=기한, 연락처", result.stdout)
+            with ZipFile(output) as archive:
+                guide = json.loads(archive.read(declaration))
+                self.assertEqual(guide["department"], "안전팀")
+                self.assertEqual(guide["chapters"][0]["title"], "접수")
+
+            last_success = output.read_bytes()
+            source.write_bytes(b"not utf-8: \xff")
+            result = subprocess.run([*command, str(source)], cwd=template, capture_output=True, encoding="utf-8")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("output=", result.stdout)
+            self.assertEqual(output.read_bytes(), last_success)
+
     def test_saved_guide_searches_in_independent_zip(self):
         with TemporaryDirectory(prefix="업무 가이드 ") as folder:
             folder = Path(folder)
@@ -101,6 +135,10 @@ class WorkGuideTests(unittest.TestCase):
             expected = (ROOT / "release-files.txt").read_text(encoding="utf-8").splitlines()
             with ZipFile(first) as output:
                 self.assertIsNone(output.testzip())
+                expected.extend([
+                    ".opencode/agents/project-builder.md", ".opencode/commands/work-guide-site.md", "opencode.json",
+                    "project-skill.json", "project-skill-runner.mjs", "project_skill_package.py", "skill-action.mjs",
+                ])
                 self.assertEqual(output.namelist(), [f"work-guide-site-maker/{name}" for name in sorted(expected)])
                 self.assertTrue(all(not name.endswith((".sqlite3", ".pyc")) for name in output.namelist()))
 

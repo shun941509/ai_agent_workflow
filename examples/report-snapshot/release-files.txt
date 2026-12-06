@@ -1,0 +1,8 @@
+.opencode/skills/report-snapshot/SKILL.md
+README.md
+generate_for_agent.py
+package_project.py
+release-files.txt
+sample-week.csv
+sample-rules.json
+zip_files.py

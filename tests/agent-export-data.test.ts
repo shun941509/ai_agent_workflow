@@ -25,6 +25,37 @@ after(()=>{db().close();rmSync(scratch,{recursive:true,force:true});});
 const account=(name:string)=>authenticate('signup',name,'export-test-passphrase','').user;
 const b64=(text:string)=>Buffer.from(text).toString('base64');
 
+test('새 실습 사본을 내보내면 기본 연결된 Agent 지침을 Skill 파일에 담는다', () => {
+  const user = account('default-lesson-skills');
+  const defaults = {
+    intro:['도서관 규정 답변 Skill'],
+    intermediate:['규정 답변 근거 확인 Skill'],
+    parallel:['분담 조사 근거 확인 Skill','부분 조사 결과 정리 Skill'],
+    'peer-review':['동료 초안 원문 대조 Skill'],
+    dynamic:['지점 안내 근거 확인 Skill'],
+    release:['시험 대상 규정판 답변 Skill'],
+    'sw-requirements':['사용자 요청 해석 Skill'],
+    'sw-bug-triage':['오류 제보 관찰 구분 Skill'],
+    'sw-code-review':['조건식 변경 검토 Skill','표시 동작 시험 설계 Skill'],
+    'sw-release-impact':['모듈 QA 기록 검증 Skill'],
+  };
+  for (const [lesson, titles] of Object.entries(defaults)) {
+    const project = createProject(user,{lesson});
+    assert.ok(project.graph,lesson);
+    const request = {id:project.id,title:project.title,graph:project.graph};
+    const preview = previewAgentExport(user,request);
+    const selected = preview.resources.filter(resource=>resource.kind==='skill'&&resource.available);
+    assert.deepEqual(selected.map(resource=>resource.name).sort(),titles.sort(),lesson);
+    const zip = unzipSync(buildAgentZip(prepareAgentExport(user,{...request, previewId:preview.previewId,
+      selected:selected.map(resource=>resource.key)})));
+    const files = Object.entries(zip).filter(([path])=>/^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(path));
+    assert.equal(files.length,titles.length,lesson);
+    for (const title of titles) {
+      assert.ok(files.some(([,file])=>strFromU8(file).includes('# '+title.slice(0,-6))),title);
+    }
+  }
+});
+
 test('웹 개발 기초 세 사본의 ZIP에서 해당 실습 단계와 담당자의 원본 Skill을 연다', () => {
   const user = account('portable-inspection-starters');
   const page = 'equipment-inspection-starters.html';

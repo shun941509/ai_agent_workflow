@@ -2,6 +2,13 @@
 
 주문 샘플이나 CSV로 지표·차트·표를 배치하고 필터를 연결합니다. 저장한 대시보드는 전체 소스와 데이터를 담은 완성 사이트 ZIP으로 받을 수 있습니다.
 
+## OpenCode Agent로 주문 대시보드 만들기
+
+1. ZIP을 모두 풀고 이 README가 있는 폴더에서 OpenCode를 여세요. Python 3.11 이상과 도구 호출을 지원하는 이 PC의 모델이 필요합니다. 템플릿은 기본으로 `127.0.0.1:11434/v1`의 `qwen3:8b`를 사용합니다. 다른 로컬 모델을 쓰면 `opencode.json`의 모델 ID와 `options.baseURL`을 해당 모델과 루프백 주소에 맞추세요.
+2. OpenCode 입력창에 `/web-dashboard-site`를 입력하면 주문 샘플 6건을 사용합니다. 내 자료를 쓰려면 `/web-dashboard-site "C:\업무 자료\주문.csv"`처럼 UTF-8 CSV 한 개를 지정하세요. 기본 열 이름은 **주문일**, **지점**, **상태**, **금액**입니다. `date`, `branch`, `status`, `amount`도 사용할 수 있습니다.
+3. Agent가 `web-dashboard-site` Skill을 불러오면 `output/dashboard-site.zip`이 생성됩니다. Skill 결과에서 저장 경로와 행 수를 확인하세요.
+4. 생성된 ZIP을 다른 폴더에 풀고 `generated-dashboard-site\start.cmd`를 실행하세요. 브라우저에서 기본 주소 `http://127.0.0.1:8789`를 엽니다.
+
 ## 제작기 시작하기
 
 1. 제작기 ZIP을 쓰기 가능한 폴더에 모두 풉니다.

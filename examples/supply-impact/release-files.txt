@@ -1,0 +1,7 @@
+.opencode/skills/supply-impact/SKILL.md
+README.md
+generate_for_agent.py
+package_project.py
+release-files.txt
+sample-parts.csv
+zip_files.py

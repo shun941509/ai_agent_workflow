@@ -7,6 +7,67 @@ AI Agent Workflow Studio는 **AI 개발 경험이 없는 실무자와 학습자*
 - **회의록 만들기** — **가이드 → 다른 업무로 체험하기 → 전체 예제에서 고르기 → 업무 문서 만들기**에서 **회의록·업무 보고 → 이 업무로 설계하기**를 누르세요. 예시 메모를 그대로 두고 **기본 설계로 시작**을 누르면 회의록 Agent를 편집할 수 있습니다. 모델을 연결했다면 예시 메모로 시험해 확정된 업무가 표에 들어가는지, 메모에 없는 담당자나 기한은 ‘미정’으로 표시되는지 확인하세요. [회의 메모와 결과 예시](docs/WORKFLOW_USE_CASES.ko.md#meeting-notes)
 - **내 자료로 답변 만들기** — **예제 템플릿**을 열고 **실습 수준**에서 **초급**, **실습 주제**에서 **도서관**을 고르세요. **내 자료로 안내하기 → 내 사본으로 시작**을 누르세요. “책을 몇 권까지 빌릴 수 있나요?”라고 물어 첫 답변이 3권인지 확인하세요. **도서관 이용규정**에서 3권을 5권으로 고치고 **변경 적용**을 누르세요. **시험 실행 → 현재 원문 · 새 대화**에서 같은 질문을 보내고, 화면의 답변과 내려받은 `대출안내.txt`에 모두 5권 규정이 인용됐는지 확인하세요.
 
+## 외부 프로젝트의 AI 흐름 보기
+
+왼쪽 **작업 화면** 메뉴에서 **Workflow 편집기** 바로 아래의 **외부 프로젝트 흐름도**를 누르세요. **프로젝트 폴더 선택**에서 Agent를 구현한 Python·TypeScript·JavaScript 프로젝트의 루트 폴더를 열면 시작점부터 Agent 호출, 분기, 결과 반환까지 볼 수 있습니다. Agent를 누르면 호출 파일과 줄 번호가 보이고, **정의 위치**를 펼치면 구현 원문을 볼 수 있습니다. **다음 단계 → 연결 근거 보기**에서 분기 조건을 확인할 수 있습니다.
+
+같은 탭에서 **내 Agent**나 **Workflow 편집기**에 다녀온 뒤 **외부 프로젝트 흐름도**를 다시 누르면 선택한 폴더와 분석 결과, 마지막으로 본 Agent가 유지됩니다. 새로고침하거나 탭을 닫으면 이 분석 내용은 지워집니다.
+
+처음 열리는 **Agent 프로젝트 예제**에서는 고객 문의를 받아 답변 작성 Agent를 호출합니다. 문의에 ‘환불’이 있으면 검토 Agent에게 보내고, 그 밖의 문의에는 초안을 바로 출력합니다. 점선으로 표시된 규정 조회는 작성 Agent가 선택할 수 있는 도구입니다. **TypeScript/JavaScript 예제**도 같은 분기를 코드로 구현합니다. [Python Agent 프로젝트](examples/local-flows/project) · [TypeScript와 JavaScript 프로젝트](examples/local-flows/typescript)
+
+Studio의 **Agent 내보내기** ZIP을 푼 폴더와 LangGraph 설계의 명시적 연결도 열 수 있습니다. **역할과 개별 기능 보기**에서는 Agent 설정의 전달 후보나 함수별 모델 호출을 확인합니다. 선택한 폴더는 읽기 전용이며, 프로젝트 코드는 실행하지 않습니다. [역할 전달 예제](examples/local-flows/agents) · [Python 모델 호출 예제](examples/local-flows/python)
+
+### 사내 PC에서 OpenCode로 HTML 만들기
+
+**외부 프로젝트 흐름도 → 사용 가이드 → OpenCode 템플릿 받기**를 누르세요. 분석 대상 밖에 압축을 풀고 템플릿 폴더를 OpenCode로 여세요. 이 PC의 모델에 연결한 뒤 `/workflow-map "samples/typescript"`를 입력하면 `workflow-reporter` Agent가 `workflow-map` Skill을 불러와 `output/workflow.html`을 생성합니다. 내 프로젝트는 큰따옴표 안에 폴더 경로를 넣으세요.
+
+HTML을 열고 **답변 작성 Agent** 다음의 분기를 선택하면 `support.ts:6`에서 문의에 ‘환불’이 포함되는지 확인하는 코드를 볼 수 있습니다. 참이면 `support.ts:7`에서 초안을 **환불 검토 Agent**에게 넘기고, 거짓이면 `support.ts:10`에서 초안을 반환합니다. ZIP에는 Python과 TypeScript의 소스·예제 HTML이 함께 들어 있습니다. [템플릿 사용 가이드](examples/opencode-workflow-map/README.md) · [템플릿 ZIP](public/opencode-workflow-map.zip) · [TypeScript 예제 결과](public/examples/opencode-typescript-workflow.html)
+
+### 프로젝트 템플릿을 OpenCode Agent로 실행하기
+
+**예제 템플릿 → 프로젝트 템플릿**에서 ZIP을 받고, 압축을 푼 폴더를 OpenCode로 여세요. 아래 템플릿은 Python 3.11 이상과 도구 호출을 지원하는 이 PC의 모델을 사용합니다. 선택한 템플릿의 명령을 입력하면 Agent가 동봉 Skill을 불러 `output/`에 완성 ZIP을 만듭니다. 파일을 지정하려면 명령 뒤에 입력 경로를 큰따옴표로 감싸 붙이세요. 경로를 생략하면 내장 샘플을 사용합니다.
+
+| 프로젝트 템플릿 | OpenCode 명령 | 사용자 입력 |
+| --- | --- | --- |
+| 요구사항으로 웹사이트 만들기 | `/website-brief` | 요구사항 TXT 또는 Markdown |
+| 웹 프로젝트 제작기 | `/web-project` | 프로젝트 설계 JSON |
+| 개발 작업 대장 | `/development-ledger` | 작업 목록 JSON |
+| 업무 가이드 사이트 제작기 | `/work-guide-site` | 업무 문서 TXT 또는 Markdown |
+| 웹 대시보드 사이트 제작기 | `/web-dashboard-site` | 주문 데이터 CSV |
+| Agent 답변 변경 검증기 | `/agent-answer-check` | 질문·판정 규칙·두 버전의 답변을 담은 JSON |
+| 고객 문의 분류 결과 검토하기 | `/customer-inquiry-review` | 문의 ID와 문의 내용을 담은 CSV |
+| 대시보드에 넣기 전 주문 CSV 검수하기 | `/order-csv-check` | 주문번호·주문일·지점·상태·금액을 담은 CSV |
+| 이미지 무손실 최적화 | `/image-lossless-optimize` | PNG·JPEG 파일 또는 이미지 폴더 |
+| 업무 지침을 Anki 복습 카드로 만들기 | `/guideline-flashcards` | 로컬 UTF-8 Markdown 지침 한 파일 |
+| NetworkX 방식으로 부품 공급 중단 영향 찾기 | `/supply-impact CELL-01` | 구성품·상위 항목·유형이 있는 CSV 한 파일 |
+| DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기 | `/receipt-reconcile` | 로컬 발주 CSV와 입고 CSV |
+| DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기 | `/report-snapshot` | 로컬 주간 CSV와 집계 규칙 JSON 또는 보관한 판본 ZIP |
+| scikit-learn 방식으로 부품 불량 예측 모델 검증하기 | `/part-defect-eval` | 서로 다른 제조 로트의 학습·평가 CSV |
+
+각 ZIP의 README에서 로컬 모델 설정과 입력 형식을 확인하세요. **수준별 실습**은 새 사본을 만들면 담당 Agent에 연결된 Skill을 실행 단계에서 사용합니다.
+
+**Agent 답변 변경 검증기**의 결과 ZIP을 풀어 `report.html`을 열면 샘플의 새 실패와 개선을 확인할 수 있습니다. 대출 한도를 두 답변 모두 5권으로 안내해도 후보 답변에서 규정 인용이 빠지면 **새로 실패**로 표시됩니다. 내 답변을 검사하려면 같은 형식의 JSON에 두 버전의 답변과 기대값을 담으세요. 결과 ZIP에는 `failures.csv`도 들어 있습니다. 동봉 Skill과 Python 스크립트가 파일을 로컬에서 처리합니다. [템플릿 ZIP](public/agent-answer-check.zip) · [실행 및 입력 안내](examples/agent-answer-check/README.md)
+
+**고객 문의 분류 결과 검토하기**의 결과 ZIP을 풀고 `start.cmd`를 실행하세요. 문의 원문과 동봉 규칙이 찾은 분류 후보·근거 문구를 대조한 뒤 **제안 승인**, **수정 확정**, **보류**를 선택합니다. 배송과 환불 근거가 함께 나온 샘플에서는 검토자가 최종 분류를 고릅니다. **확정 분류 CSV 내려받기**와 **변경 이력 CSV 내려받기**에서 검토 결과를 받으세요. OpenCode Skill과 검토 도구는 ZIP에 동봉됩니다. [템플릿 ZIP](public/customer-inquiry-review.zip) · [실행 및 CSV 안내](examples/customer-inquiry-review/README.md)
+
+**대시보드에 넣기 전 주문 CSV 검수하기**의 결과 ZIP을 풀고 `report.html`을 여세요. 오류표에서 중복 주문번호, 필수값 누락, 잘못된 금액의 원본 시작 행과 이유를 확인합니다. 원본을 고쳐 다시 실행하고 모든 행이 통과하면 `checked-orders.csv`를 **웹 대시보드 사이트 제작기 → 데이터 관리 → 가져올 CSV**에서 열 수 있습니다. [템플릿 ZIP](public/order-csv-check.zip) · [실행 및 주문 CSV 안내](examples/order-csv-check/README.md)
+
+**이미지 무손실 최적화** 템플릿을 풀고 `/image-lossless-optimize`를 실행하면 Agent가 동봉 Skill로 샘플 PNG와 JPEG를 검사합니다. 명령 뒤에 파일이나 폴더를 지정하면 내 이미지를 검사합니다. `output/optimized-images.zip`에 용량이 줄고 형식·해상도·픽셀값이 일치한 사본과 `report.csv`가 들어갑니다. 이 템플릿은 Windows x64에서 ZIP과 로컬 Agent로 실행합니다. [템플릿 ZIP](public/image-lossless-optimize.zip) · [실행과 지원 형식 안내](examples/image-lossless-optimize/README.md)
+
+Anki(안키)는 질문과 답을 카드로 만들어, 기억이 흐려질 때쯤 다시 보여 주는 복습 기능입니다. 써 보려면 **「업무 지침을 Anki 복습 카드로 만들기」** 예제를 풀고 `/guideline-flashcards`를 실행하세요. 업무 지침에서 만든 카드 파일(`cards.tsv`)을 Anki에 가져와 복습하고, 근거표(`evidence.tsv`)에서 답변의 원문과 확인 필요 항목을 확인할 수 있습니다. [템플릿 ZIP](public/guideline-flashcards.zip) · [Anki를 사용하는 이유와 가져오기 방법](examples/guideline-flashcards/README.md)
+
+**NetworkX 방식으로 부품 공급 중단 영향 찾기**를 풀고 `/supply-impact CELL-01`을 실행하세요. 이 예제는 연결된 데이터를 분석하는 Python 라이브러리 NetworkX의 방식을 참고합니다. 샘플에서 배터리 셀을 바로 사용하는 휴대 조명은 직접 영향이고, 배터리 팩을 거쳐 연결되는 휴대 센서는 간접 영향입니다. Agent 답변과 결과 ZIP에서 연결 단계가 가장 적은 경로와 각 연결의 원본 CSV 행 번호를 확인할 수 있습니다. [템플릿 ZIP](public/supply-impact.zip) · [NetworkX 설명과 실행 안내](examples/supply-impact/README.md)
+
+**DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기**를 풀고 `/receipt-reconcile`을 실행하세요. DuckDB의 표 연결 방식을 참고해 발주번호와 발주항목번호가 같은 입고를 합산합니다. 샘플에서 10개 발주에 6개와 2개가 나눠 들어오면 미입고 2개, 다른 항목에서 4개 발주에 6개가 들어오면 초과 입고 2개로 표시됩니다. Agent 답변과 결과 ZIP에서 두 CSV의 원본 행을 확인할 수 있습니다. [템플릿 ZIP](public/receipt-reconcile.zip) · [DuckDB 설명과 실행 안내](examples/receipt-reconcile/README.md)
+
+**DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기**를 풀고 `/report-snapshot`을 실행하세요. DVC의 데이터 판본 관리 방식을 참고해 원본 CSV·집계 규칙·당시 결과표를 ZIP에 함께 보관합니다. 작업 CSV의 합계가 251개로 바뀌어도 `/report-snapshot replay`에 이전 ZIP을 지정하면 보관된 자료로 240개를 다시 계산합니다. 세 파일의 해시와 재계산한 결과표가 모두 저장 당시와 같으면 재현 성공을 표시합니다. [템플릿 ZIP](public/report-snapshot.zip) · [DVC 설명과 실행 안내](examples/report-snapshot/README.md)
+
+**scikit-learn 방식으로 부품 불량 예측 모델 검증하기**를 풀고 Windows x64와 Python 3.13에서 `/part-defect-eval`을 실행하세요. 학습 Agent가 기준선과 결정 트리를 만들고 평가 Agent가 다른 제조 로트의 부품을 확인합니다. 샘플에서 두 모델의 정확도는 90%이며, 불량 발견 건수는 기준선 0/2건, 결정 트리 2/2건입니다. 정상 오탐과 부품별 예측은 결과 ZIP에서 확인합니다. [템플릿 ZIP](public/part-defect-eval.zip) · [실행 안내](examples/part-defect-eval/README.md)
+
+## 편집 중인 Workflow의 흐름 보기
+
+**Workflow 편집기** 상단에서 **Agent 내보내기** 옆의 **흐름도 보기**를 누르세요. 현재 초안에서 블록을 선택하면 연결된 블록과 분기 조건을 읽을 수 있습니다. 팀 블록에서 **내부 흐름도 열기**를 누르면 팀 안의 작업 순서도 볼 수 있습니다. **닫기** 또는 Esc로 편집기로 돌아갑니다. 같은 창의 **외부 프로젝트 흐름도** 링크는 로컬 폴더를 분석하는 화면을 새 탭에 엽니다.
+
 ## 데이터를 분석하고 발표 자료를 만들기
 
 **예제 템플릿 → 업무 글쓰기 → 고급 → 데이터를 분석하고 발표 자료를 만들기 → 발표 자료 만들기 열기 (새 창)**을 선택하세요. 가상 데이터로 채운 본문 26장을 바로 볼 수 있습니다. **내 자료 가져오기**에서는 Excel·PowerPoint 파일, 웹 주소, SQL 덤프 또는 복사한 조회 결과를 추가할 수 있습니다. 웹사이트가 브라우저의 직접 읽기를 막으면 해당 표나 본문을 붙여 넣으세요.
@@ -245,6 +306,18 @@ flowchart LR
 2. **도구 및 자료**에서 **회의록 작성 Skill** 1판을 여세요. 동료에게 링크로 보낼 때는 공유 범위를 **비밀 링크**로, 작업실에 공개할 때는 **모두에게 공개**로 정한 뒤 **1판 공유**를 누르세요.
 3. 회의록 Agent 편집기로 돌아가 **프로젝트 메뉴 → 버전 → 현재 초안 버전 저장**을 누르세요. **공유 설정**에서 방금 저장한 버전과 Skill에 적용한 공유 범위를 고르고 **선택한 버전 게시**를 누르세요. **현재 공유 주소 복사**로 동료에게 보낼 링크를 복사할 수 있습니다.
 
+## 공식 Agent와 Skill 사용하기
+
+로그인한 뒤 사이드바 **공유**에서 **공유 Agent** 또는 **공유 도구 및 자료**를 여세요. 운영자가 지정한 항목에는 **공식** 표시가 붙습니다. **공식만 보기**를 선택하면 공식 항목만 찾을 수 있습니다. 공유 도구 및 자료에서는 **모두에게 공개** 탭에 이 필터가 있습니다.
+
+- Agent 목록에서 **Agent 사용**을 누르면 소유자도 현재 게시된 버전으로 질문할 수 있습니다.
+- Skill 목록에서 **내 Workflow에 연결**을 누르고 내 프로젝트를 고르세요. 편집기에서 적용할 블록을 선택하고 **선택한 판 연결**을 누르면 그 Skill 판이 연결됩니다.
+- 독립 사본을 편집하려면 공유 상세에서 **내 사본 만들기**를 선택하세요.
+
+DVC 판본 재현과 로컬 파일 예제는 **공유 Agent → Agent 사용**에서 각 예제의 사용법과 템플릿 ZIP을 제공합니다. ZIP을 풀어 OpenCode에서 폴더를 열고 안내된 명령을 실행하세요. 파일 처리는 내 PC에서 동봉 Skill과 실행기로 진행합니다. [프로젝트별 실행 명령](#프로젝트-템플릿을-opencode-agent로-실행하기)
+
+웹 개발·운영 관리자는 자신의 Agent 또는 Skill을 **모두에게 공개**로 게시한 뒤 해당 공유 화면에서 **공식 목록 관리**를 펼칠 수 있습니다. **게시된 항목**을 고르고 **한 줄 소개**를 확인한 뒤 **목록에 올리기**를 누르세요. 이후 게시한 새 판이 목록에 표시됩니다. **목록에서 내리기**를 누르면 공식 표시가 해제되어 전체 공유 목록에서 찾을 수 있습니다. 링크 접근을 종료할 때는 원본의 공유 설정에서 공유를 철회하세요.
+
 ## 내보낸 Agent에서 검토 단계만 다른 모델로 실행하기
 
 1. 편집기에서 검토를 맡길 AI 블록을 선택하세요. **고급 설정 → 내보낸 Agent의 실행 모델**에서 **별도 모델 직접 지정**을 고릅니다. 기본값은 **메인 모델 사용**입니다.
@@ -326,7 +399,7 @@ pnpm install --frozen-lockfile
 
 - `PORT`는 웹 서버 포트, `STUDIO_MCP_PORT`는 내부 도서관 MCP 서버 포트입니다.
 - AI 응답과 설계 제안을 사용하려면 서버에 `OPENAI_API_KEY`를 설정하고, 그 키로 호출할 수 있는 모델 ID를 `OPENAI_MODEL`에 입력하세요. 두 변수는 각각 `.env.local`에 값이 있으면 그 값을 우선 사용합니다. 서버를 시작하는 PowerShell에서 `STUDIO_DISABLE_MODEL`로 모델 호출을 꺼 두었다면 이 설정을 해제하고 서버를 재시작하세요. 모델 설정 없이도 Workflow를 편집하거나 자료를 등록하고, 모델 호출이 없는 Workflow를 실행할 수 있습니다.
-- `STUDIO_ADMIN_IDS`에는 외부 MCP의 서버 자격 증명을 설정하거나 내부망 주소를 등록할 수 있는 운영자 계정의 내부 ID를 지정합니다. 해당 계정으로 로그인한 뒤 브라우저 개발자 도구의 네트워크 탭을 열고 작업실 페이지를 새로 고치세요. `/api/studio`에 보낸 `bootstrap` 요청의 응답에서 `data.user.id`를 확인할 수 있습니다. ID가 여러 개면 공백 없이 쉼표로 구분하세요.
+- `STUDIO_ADMIN_IDS`에는 공식 Agent·Skill 목록을 관리하거나 외부 MCP의 서버 자격 증명을 설정하고 내부망 주소를 등록할 수 있는 운영자 계정의 내부 ID를 지정합니다. 해당 계정으로 로그인한 뒤 브라우저 개발자 도구의 네트워크 탭을 열고 작업실 페이지를 새로 고치세요. `/api/studio`에 보낸 `bootstrap` 요청의 응답에서 `data.user.id`를 확인할 수 있습니다. ID가 여러 개면 공백 없이 쉼표로 구분하세요.
 - `STUDIO_DATA_DIR`에는 작업실이 사용할 데이터 폴더를 지정합니다. 빈 폴더를 지정하면 새 DB가 생성됩니다. 기존 기록을 다른 위치에서 계속 쓰려면 서비스를 종료하고 현재 데이터 폴더를 통째로 복사한 뒤 복사본의 경로를 지정하세요.
 
 환경 설정을 적용하려면 서비스를 다시 시작하세요.

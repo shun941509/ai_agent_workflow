@@ -1,0 +1,12 @@
+.opencode/skills/order-csv-check/SKILL.md
+README.md
+generate_for_agent.py
+order_csv.py
+package_project.py
+release-files.txt
+report.css
+report.py
+sample-orders.csv
+sample-orders-checked.csv
+tests/test_cli.py
+zip_files.py

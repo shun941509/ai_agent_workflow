@@ -2,6 +2,15 @@
 
 **내가 정한 항목으로 데이터를 관리하는 웹앱을 만드는 도구**다. ‘비품 대장’에 비품명·수량·점검일을 지정하면, 이 세 항목으로 비품을 등록하고 검색하는 웹앱을 ZIP으로 받는다. 생성된 앱에는 직접 수정할 수 있는 서버, 화면, SQLite 저장소 초기화 코드와 문서가 들어 있다.
 
+## OpenCode Agent에게 웹앱 생성 요청하기
+
+Python 3.11 이상이 설치된 PC에서 압축을 푼 `web-project-maker` 폴더를 OpenCode로 엽니다. 템플릿은 도구 호출을 지원하는 이 PC의 모델을 사용합니다. 기본 설정은 `http://127.0.0.1:11434/v1`의 `qwen3:8b`입니다. 다른 로컬 서버나 모델을 쓰려면 `opencode.json`의 연결 주소와 모델 ID를 맞추세요.
+
+- OpenCode 대화 입력창에 `/web-project`를 입력하면 비품 대장 샘플로 웹앱 ZIP을 만듭니다.
+- 내 설계로 만들려면 `/web-project "C:\work\비품 대장.json"`을 입력하세요. UTF-8 JSON의 `name`에 앱 이름을, `fields`에 각 입력 항목의 `label`, `kind`, `required`를 지정합니다. 형식은 `text`, `number`, `date`에서 고릅니다. [샘플 설계 원본](blueprint/project.json)
+
+Agent가 `web-project` Skill을 호출하면 `output/generated-web-app.zip`이 생성됩니다. 압축을 별도 폴더에 풀고 `generated-web-app`의 **start.cmd**를 실행하세요. [웹 프로젝트 제작 Skill](.opencode/skills/web-project/SKILL.md)
+
 ## 1. 제작기 실행
 
 1. Studio의 **예제 템플릿 → 웹 개발 → 전문가 → 웹 프로젝트 제작기**에서 **제작기 소스 ZIP 내려받기**를 선택한다. 받은 ZIP을 쓰기 가능한 폴더에 **모두 압축 풀기** 한다.

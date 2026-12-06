@@ -10,7 +10,8 @@ export function isIntroExampleAnswer(graph: Graph, output: string): boolean {
   if (typeof agent?.config.instruction !== 'string' || agent.config.instruction.trim() !== instruction) return false;
   const source = graph.nodes.find(node => node.id === 'rules' && node.type === 'resource.context');
   if (typeof source?.config.content !== 'string' || !source.config.content.includes(membershipRule)) return false;
-  const hasExamplePath = original.edges.every(link => graph.edges.some(edge => edge.from === link.from &&
+  // Earlier copies had the same question and source path without a default Skill.
+  const hasExamplePath = original.edges.filter(link => link.input !== 'skill').every(link => graph.edges.some(edge => edge.from === link.from &&
     edge.to === link.to && edge.kind === link.kind && edge.out === link.out && edge.input === link.input));
   if (!hasExamplePath) return false;
 

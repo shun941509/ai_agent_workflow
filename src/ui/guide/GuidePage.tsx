@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, List, Play, Search } from 'lucide-react';
 import { levels, type Lesson } from '../../domain/types';
 import type { WorkPurpose } from '../../domain/work-documents';
+import type { WorkspaceDestination } from '../WorkspaceNav';
 import { GuideGoals, GuideTroubleshooting, type GuideLesson } from '../WorkflowGuide';
 import { BlockReference, type BlockFilters } from './BlockReference';
 import { GuideWalkthrough } from './GuideWalkthrough';
@@ -34,6 +35,7 @@ type Props = GuidePosition & {
   practiceProjectId?: string;
   modelReady: boolean;
   onNavigate: (position: GuidePosition, href?: string) => void;
+  onOpenMenu: (menu: WorkspaceDestination) => void;
   onStartExample: () => void;
   onOpenTemplate: (id: string) => void;
   onStartWork: (id: WorkPurpose) => void;
@@ -88,7 +90,7 @@ export function GuidePage(props: Props) {
 
 function GuideReader({
   section, step, issue, helpOrigin, userId, lessons, lesson, busy, hasExample, practiceProjectId, modelReady,
-  onNavigate, onStartExample, onOpenTemplate, onStartWork, onStartBlank, onReturn, returnLabel,
+  onNavigate, onOpenMenu, onStartExample, onOpenTemplate, onStartWork, onStartBlank, onReturn, returnLabel,
 }: Props) {
   const activeStep = Math.min(guideSteps.length, Math.max(1, step));
   const current = guideSteps[activeStep - 1];
@@ -283,7 +285,8 @@ function GuideReader({
       </section>
     </> : section === 'blocks' ? <BlockReference headingRef={chapterHeading} filters={blockFilters} onChange={setBlockFilters}
       libraryPreview={libraryPreview} />
-      : section === 'menus' ? <MenuReference headingRef={chapterHeading} />
+      : section === 'menus' ? <MenuReference headingRef={chapterHeading}
+        onOpen={menu => menu === 'guide' ? navigate('start', 1) : onOpenMenu(menu)} />
       : <section className={styles.lookup} aria-labelledby="guide-chapter-title">
       <h2 id="guide-chapter-title" tabIndex={-1} ref={chapterHeading}>{guideSections[section]}</h2>
       {section === 'goals' && <GuideGoals lesson={lesson} lessons={lessons} onStartBlank={onStartBlank} onOpenTemplate={onOpenTemplate} onStartWork={onStartWork} busy={busy}

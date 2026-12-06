@@ -20,6 +20,7 @@ import { preferredList, rememberCanvasMode } from './canvas-preference';
 import { FlowConditionsModal } from './FlowConditionsModal';
 import { AgentScopeDialog } from './AgentScopeDialog';
 import { AgentExportDialog } from './AgentExportDialog';
+import { WorkflowDiagramDialog } from './WorkflowDiagramDialog';
 import { SourceCopyChoice, SourceTestChoice, type SaveReferenceDocument } from './InlineSourceEditor';
 import { useMaterialPreviews } from './use-material-previews';
 import { prepareSourceSave, sourceDraftStore, retainSourceDrafts, sourceDraftKey, type SourceDraft } from './source-drafts';
@@ -1252,6 +1253,7 @@ export default function Editor({
           <section className="ws-authoring-actions" aria-label="설계와 실행 도구">
             <ToolButton icon="shield" onClick={() => setDialog('issues')}>설계 검사</ToolButton>
             <ToolButton icon="spark" onClick={openAi}>AI 설계</ToolButton>
+            <ToolButton icon="workflow" label="Workflow 흐름도 보기" onClick={() => setDialog('workflow-diagram')}>흐름도 보기</ToolButton>
             <ToolButton icon="export" label="Agent 내보내기" onClick={() => setDialog('agent-export')}>
               <small className="ws-export-target">Agent</small>{' 내보내기'}
             </ToolButton>
@@ -1491,6 +1493,9 @@ export default function Editor({
             setDialog(null);
           }}/>}
         {dialog === 'shortcuts' && <CanvasShortcuts onClose={() => setDialog(null)} />}
+        {dialog === 'workflow-diagram' && <WorkflowDiagramDialog title={doc.title} graph={doc.graph}
+          initialPath={path} initialNodeId={selection?.kind === 'node' ? selection.id : undefined}
+          onClose={() => setDialog(null)} />}
         {dialog === 'agent-export' && <AgentExportDialog projectId={project.id} title={doc.title} graph={doc.graph}
           hasSourceDrafts={hasSourceDrafts} onClose={() => setDialog(null)}
           onDownloaded={() => { setStatus('Agent ZIP 다운로드를 시작했습니다.'); setDialog(null); }}/>}

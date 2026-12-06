@@ -377,7 +377,7 @@
   .ws-editor .ws-toolbar { padding-block: var(--space-2); }
   .ws-editor .ws-drawing-spec { margin: 0; font-size: .6875rem; }
   .ws-editor .ws-authoring-actions {
-    flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: var(--space-1);
+    flex: 1 1 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: var(--space-1);
   }
   .ws-editor .ws-authoring-actions .ws-btn {
     flex-direction: column; min-block-size: 2.875rem; gap: var(--space-1); padding: var(--space-1);

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j8qqC2JKIMbMpDlHULq+d0PPPGOOlB/HNMazW4uE6pc='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>typescript · 외부 프로젝트 흐름도</title><style>
+* { box-sizing: border-box }
+.report {
+  --paper: oklch(98% .005 220); --surface: white; --ink: oklch(24% .025 235);
+  --muted: oklch(43% .025 235); --line: oklch(85% .016 230); --grid: oklch(88% .013 230);
+  --accent: oklch(35% .08 187); --tint: oklch(94% .025 185); --wire: oklch(45% .04 225);
+  --branch: oklch(46% .12 57); --focus: oklch(45% .15 250);
+  margin: 0; color: var(--ink); background: var(--paper);
+  font: 1rem/1.5 system-ui, "Malgun Gothic", sans-serif; overflow-wrap: anywhere;
+}
+button, select { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible {
+  outline: .18rem solid var(--focus); outline-offset: .12rem;
+}
+h1, h2, h3, p, figure, ol, ul { margin: 0 }
+.mast { display: flex; flex-wrap: wrap; align-items: baseline; gap: .9rem; color: var(--muted);
+  background: var(--surface); border-bottom: thin solid var(--line); padding: .9rem clamp(1rem, 4vw, 4rem); font-size: .84rem }
+.mast b { color: var(--accent); letter-spacing: -.03em; font-size: 1rem }
+main { max-width: 108rem; margin: auto; padding: 1.7rem clamp(1rem, 4vw, 4rem) 2.5rem }
+.project { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; margin-bottom: 1.25rem }
+h1 { line-height: 1.15; letter-spacing: -.045em; font-size: clamp(1.7rem, 2.8vw, 2.65rem) }
+.project p, .muted, .hint { color: var(--muted); font-size: .87rem }
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .85rem; margin-bottom: 1rem }
+.picker label, h3 { font-size: .9rem; font-weight: 700 }
+select, .panel-title button, .jump { color: var(--ink); background: var(--surface); border: thin solid var(--line); border-radius: .4rem }
+select { max-width: 100%; padding: .45rem 1rem .45rem .65rem }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(19rem, 1fr); align-items: start; gap: 1rem }
+.diagram-panel, #inspector, .warnings, .empty { min-width: 0; background: var(--surface); border: thin solid var(--line); border-radius: .65rem }
+.diagram-panel { overflow: hidden }
+.panel-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .85rem 1.15rem; border-bottom: thin solid var(--line) }
+.panel-title h2 { font-size: 1rem }
+.panel-title nav { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem }
+.panel-title a { font-size: .82rem; color: var(--accent); text-underline-offset: .14em }
+.panel-title button, .jump { padding: .35rem .65rem; font-size: .83rem }
+.panel-title button:hover, .jump:hover { background: var(--tint); border-color: var(--accent) }
+#diagram { background-color: var(--paper); background-image: radial-gradient(var(--grid) .06rem, transparent .075rem);
+  background-size: 1rem 1rem; padding: .65rem; height: clamp(21rem, 62vh, 52rem); overflow: auto; overscroll-behavior: contain }
+#diagram svg { display: block; margin-inline: auto }
+#diagram.fit svg { max-width: 100%; max-height: 100% }
+.node { width: calc(100% - .4rem); height: calc(100% - .4rem); margin: .2rem; background: var(--surface);
+  border: thin solid var(--wire); border-radius: .55rem; display: flex; flex-direction: column; justify-content: center; align-items: start;
+  padding: .3rem .75rem; text-align: left; line-height: 1.15; gap: .25rem }
+.node small { color: var(--muted); font-size: .67rem; font-weight: 650 }
+.node strong { font-size: .87rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.node.branch small { color: var(--branch) }
+.node[aria-pressed=true] { background: var(--tint); border: .15rem solid var(--accent) }
+.node:focus-visible { outline-offset: -.2rem }
+.edge { cursor: pointer }
+.wire { fill: none; stroke: var(--wire); stroke-width: 1.8 }
+marker path { fill: var(--wire) }
+.hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke }
+.optional .wire { stroke-dasharray: 5 4 }
+.edge text { font-size: .73rem; font-weight: 650; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 5; stroke-linejoin: round }
+.edge:focus { outline: none }
+.edge[aria-pressed=true] .wire, .edge:hover .wire, .edge:focus-visible .wire { stroke: var(--accent); stroke-width: 3.5 }
+.edge:focus-visible .hit { stroke: var(--focus); stroke-width: 5 }
+.hint { padding: .7rem 1.1rem; border-top: thin solid var(--line) }
+#inspector { padding: 1.15rem; display: grid; gap: 1.1rem }
+.item-type { color: var(--accent); font-size: .8rem; font-weight: 700; margin-bottom: .25rem }
+.detail-title h2, .empty h2 { font-size: 1.25rem; line-height: 1.4; letter-spacing: -.025em }
+.evidence, .condition, .relations { display: grid; min-width: 0; gap: .4rem }
+.condition p { background: var(--tint); padding: .45rem .7rem; border-left: .18rem solid var(--accent) }
+.location { color: var(--accent); font-size: .82rem; font-weight: 650 }
+code { font-family: ui-monospace, Consolas, "Malgun Gothic", monospace }
+.source { font-size: .78rem; line-height: 1.6; padding: .5rem .45rem .5rem 3.7rem; border: thin solid var(--line); border-radius: .4rem; background: var(--paper) }
+.source li { padding-left: .35rem; white-space: pre-wrap; tab-size: 2 }
+.source li::marker { color: var(--muted) }
+.source li.active-line { background: var(--tint); border-left: .17rem solid var(--accent) }
+.source li.active-line::marker { color: var(--accent); font-weight: bold }
+.jump { text-align: left }
+.warnings, .empty { margin-top: 1rem; padding: .85rem 1.1rem }
+.warnings summary { cursor: pointer; font-weight: 650; font-size: .9rem }
+.warnings ul { margin-top: .5rem }
+@media (max-width: 52rem) {
+  .workspace { grid-template-columns: minmax(0, 1fr) }
+  #diagram { height: clamp(18rem, 44vh, 28rem) }
+}
+</style></head>
+<body class="report"><header class="mast"><b>Workflow Studio</b><p>외부 프로젝트 흐름도</p></header>
+<main><header class="project"><h1>typescript</h1><p>분석한 흐름 4개</p></header>
+<section class="picker"><label for="feature-select">흐름 선택</label><select id="feature-select"><option value="0">프로젝트 실행 · answerTicket</option><option value="1">Agent 전달 · 답변 작성 Agent</option><option value="2">기능 · answerQuestion</option><option value="3">기능 · summarizeNotice</option></select></section>
+<section class="workspace" aria-label="흐름도와 근거 코드"><section class="diagram-panel" aria-labelledby="graph-title"><header class="panel-title"><h2 id="graph-title">실행 흐름도</h2><nav aria-label="흐름도 도구"><a href="#inspector">근거 코드로 이동</a><button id="scale" type="button" aria-pressed="false">전체 보기</button></nav></header><figure id="diagram" tabindex="0" aria-label="흐름도 탐색"></figure><p class="hint">단계나 연결선을 선택하면 해당 근거 코드가 열립니다. 점선은 조건부 연결입니다.</p></section>
+<aside id="inspector" tabindex="-1" aria-label="선택한 항목의 근거"></aside></section>
+<noscript><p>흐름도와 근거 코드를 탐색하려면 브라우저에서 JavaScript 실행을 허용해 주세요.</p></noscript></main>
+<template id="graph-0"><svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="프로젝트 실행 · answerTicket" width="450" height="624" viewBox="0 0 450 624"><defs><marker id="arrow-0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 z"/></marker></defs><g data-edge="0" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="answerTicket → 답변 작성 Agent">
+      <title>answerTicket → 답변 작성 Agent</title><path class="hit" d="M 225 90 V 120 H 225 V 147"/><path class="wire" d="M 225 90 V 120 H 225 V 147" marker-end="url(#arrow-0)"/>
+      
+    </g><g data-edge="1" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="답변 작성 Agent → question.includes(&#39;환불&#39;) 실행 결과">
+      <title>답변 작성 Agent → question.includes(&#39;환불&#39;) 실행 결과</title><path class="hit" d="M 225 218 V 248 H 225 V 275"/><path class="wire" d="M 225 218 V 248 H 225 V 275" marker-end="url(#arrow-0)"/>
+      <text x="225" y="242" text-anchor="middle">실행 결과</text>
+    </g><g data-edge="2" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="question.includes(&#39;환불&#39;) → 환불 검토 Agent 참">
+      <title>question.includes(&#39;환불&#39;) → 환불 검토 Agent 참</title><path class="hit" d="M 225 346 V 376 H 115 V 403"/><path class="wire" d="M 225 346 V 376 H 115 V 403" marker-end="url(#arrow-0)"/>
+      <text x="170" y="370" text-anchor="middle">참</text>
+    </g><g data-edge="3" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="환불 검토 Agent → 결과 반환 실행 결과">
+      <title>환불 검토 Agent → 결과 반환 실행 결과</title><path class="hit" d="M 115 474 V 504 H 225 V 531"/><path class="wire" d="M 115 474 V 504 H 225 V 531" marker-end="url(#arrow-0)"/>
+      <text x="170" y="498" text-anchor="middle">실행 결과</text>
+    </g><g data-edge="4" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="question.includes(&#39;환불&#39;) → 결과 반환 거짓">
+      <title>question.includes(&#39;환불&#39;) → 결과 반환 거짓</title><path class="hit" d="M 225 346 V 376 H 335 V 403"/><path class="wire" d="M 225 346 V 376 H 335 V 403" marker-end="url(#arrow-0)"/>
+      <text x="280" y="370" text-anchor="middle">거짓</text>
+    </g><foreignObject x="132" y="22" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="0" class="node entry" aria-pressed="false" title="answerTicket"><small>시작</small><strong>answerTicket</strong></button></foreignObject><foreignObject x="132" y="150" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="1" class="node agent" aria-pressed="false" title="답변 작성 Agent"><small>Agent</small><strong>답변 작성 Agent</strong></button></foreignObject><foreignObject x="132" y="278" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="2" class="node branch" aria-pressed="false" title="question.includes(&#39;환불&#39;)"><small>조건 분기</small><strong>question.includes(&#39;환불&#39;)</strong></button></foreignObject><foreignObject x="22" y="406" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="3" class="node agent" aria-pressed="false" title="환불 검토 Agent"><small>Agent</small><strong>환불 검토 Agent</strong></button></foreignObject><foreignObject x="132" y="534" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="4" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject><foreignObject x="242" y="406" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="5" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject></svg></template><template id="graph-1"><svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Agent 전달 · 답변 작성 Agent" width="450" height="112" viewBox="0 0 450 112"><defs><marker id="arrow-1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 z"/></marker></defs><foreignObject x="22" y="22" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="0" class="node agent" aria-pressed="false" title="답변 작성 Agent"><small>Agent</small><strong>답변 작성 Agent</strong></button></foreignObject><foreignObject x="242" y="22" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="1" class="node agent" aria-pressed="false" title="환불 검토 Agent"><small>Agent</small><strong>환불 검토 Agent</strong></button></foreignObject></svg></template><template id="graph-2"><svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="기능 · answerQuestion" width="450" height="752" viewBox="0 0 450 752"><defs><marker id="arrow-2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 z"/></marker></defs><g data-edge="0" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="answerQuestion → useLibraryGuide">
+      <title>answerQuestion → useLibraryGuide</title><path class="hit" d="M 225 90 V 120 H 225 V 147"/><path class="wire" d="M 225 90 V 120 H 225 V 147" marker-end="url(#arrow-2)"/>
+      
+    </g><g data-edge="1" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="useLibraryGuide → findGuide 참">
+      <title>useLibraryGuide → findGuide 참</title><path class="hit" d="M 225 218 V 248 H 115 V 275"/><path class="wire" d="M 225 218 V 248 H 115 V 275" marker-end="url(#arrow-2)"/>
+      <text x="170" y="242" text-anchor="middle">참</text>
+    </g><g data-edge="2" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="findGuide → 결과 반환">
+      <title>findGuide → 결과 반환</title><path class="hit" d="M 115 346 V 376 H 115 V 403"/><path class="wire" d="M 115 346 V 376 H 115 V 403" marker-end="url(#arrow-2)"/>
+      
+    </g><g data-edge="3" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="결과 반환 → generateText">
+      <title>결과 반환 → generateText</title><path class="hit" d="M 115 474 V 504 H 225 V 531"/><path class="wire" d="M 115 474 V 504 H 225 V 531" marker-end="url(#arrow-2)"/>
+      
+    </g><g data-edge="4" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="generateText → 결과 반환">
+      <title>generateText → 결과 반환</title><path class="hit" d="M 225 602 V 632 H 225 V 659"/><path class="wire" d="M 225 602 V 632 H 225 V 659" marker-end="url(#arrow-2)"/>
+      
+    </g><g data-edge="5" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="useLibraryGuide → generateText 거짓">
+      <title>useLibraryGuide → generateText 거짓</title><path class="hit" d="M 225 218 V 248 H 335 V 275"/><path class="wire" d="M 225 218 V 248 H 335 V 275" marker-end="url(#arrow-2)"/>
+      <text x="280" y="242" text-anchor="middle">거짓</text>
+    </g><g data-edge="6" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="generateText → 결과 반환">
+      <title>generateText → 결과 반환</title><path class="hit" d="M 335 346 V 376 H 335 V 403"/><path class="wire" d="M 335 346 V 376 H 335 V 403" marker-end="url(#arrow-2)"/>
+      
+    </g><foreignObject x="132" y="22" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="0" class="node entry" aria-pressed="false" title="answerQuestion"><small>시작</small><strong>answerQuestion</strong></button></foreignObject><foreignObject x="132" y="150" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="1" class="node branch" aria-pressed="false" title="useLibraryGuide"><small>조건 분기</small><strong>useLibraryGuide</strong></button></foreignObject><foreignObject x="22" y="278" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="2" class="node call" aria-pressed="false" title="findGuide"><small>함수 호출</small><strong>findGuide</strong></button></foreignObject><foreignObject x="22" y="406" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="3" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject><foreignObject x="132" y="534" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="4" class="node model" aria-pressed="false" title="generateText"><small>모델 호출</small><strong>generateText</strong></button></foreignObject><foreignObject x="132" y="662" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="5" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject><foreignObject x="242" y="278" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="6" class="node model" aria-pressed="false" title="generateText"><small>모델 호출</small><strong>generateText</strong></button></foreignObject><foreignObject x="242" y="406" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="7" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject></svg></template><template id="graph-3"><svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="기능 · summarizeNotice" width="230" height="368" viewBox="0 0 230 368"><defs><marker id="arrow-3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 z"/></marker></defs><g data-edge="0" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="summarizeNotice → generateText">
+      <title>summarizeNotice → generateText</title><path class="hit" d="M 115 90 V 120 H 115 V 147"/><path class="wire" d="M 115 90 V 120 H 115 V 147" marker-end="url(#arrow-3)"/>
+      
+    </g><g data-edge="1" class="edge" role="button" tabindex="0" aria-pressed="false" aria-label="generateText → 결과 반환">
+      <title>generateText → 결과 반환</title><path class="hit" d="M 115 218 V 248 H 115 V 275"/><path class="wire" d="M 115 218 V 248 H 115 V 275" marker-end="url(#arrow-3)"/>
+      
+    </g><foreignObject x="22" y="22" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="0" class="node entry" aria-pressed="false" title="summarizeNotice"><small>시작</small><strong>summarizeNotice</strong></button></foreignObject><foreignObject x="22" y="150" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="1" class="node model" aria-pressed="false" title="generateText"><small>모델 호출</small><strong>generateText</strong></button></foreignObject><foreignObject x="22" y="278" width="186" height="68"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-node="2" class="node return" aria-pressed="false" title="결과 반환"><small>반환</small><strong>결과 반환</strong></button></foreignObject></svg></template><script type="application/json" id="report-data">{"features":[{"name":"answerTicket","nodes":[{"kind":"시작","label":"answerTicket","source":0,"definition":null},{"kind":"Agent","label":"답변 작성 Agent","description":"고객 문의에 답변할 초안을 작성하세요.","source":1,"definition":2},{"kind":"조건 분기","label":"question.includes('환불')","source":3,"definition":null},{"kind":"Agent","label":"환불 검토 Agent","description":"환불 답변의 내용을 확인하고 최종 문장을 반환하세요.","source":4,"definition":5},{"kind":"반환","label":"결과 반환","source":6,"definition":null},{"kind":"반환","label":"결과 반환","source":7,"definition":null}],"edges":[{"from":0,"to":1,"source":1},{"from":1,"to":2,"label":"실행 결과","source":1},{"from":2,"to":3,"label":"참","source":3},{"from":3,"to":4,"label":"실행 결과","source":4},{"from":2,"to":5,"label":"거짓","source":3}],"entry":0},{"name":"Agent 전달 · 답변 작성 Agent","nodes":[{"kind":"Agent","label":"답변 작성 Agent","description":"고객 문의에 답변할 초안을 작성하세요.","source":2,"definition":null},{"kind":"Agent","label":"환불 검토 Agent","description":"환불 답변의 내용을 확인하고 최종 문장을 반환하세요.","source":5,"definition":null}],"edges":[],"entry":0},{"name":"answerQuestion","nodes":[{"kind":"시작","label":"answerQuestion","source":8,"definition":null},{"kind":"조건 분기","label":"useLibraryGuide","source":9,"definition":null},{"kind":"함수 호출","label":"findGuide","source":10,"definition":null},{"kind":"반환","label":"결과 반환","source":11,"definition":null},{"kind":"모델 호출","label":"generateText","source":12,"definition":null},{"kind":"반환","label":"결과 반환","source":13,"definition":null},{"kind":"모델 호출","label":"generateText","source":14,"definition":null},{"kind":"반환","label":"결과 반환","source":15,"definition":null}],"edges":[{"from":0,"to":1,"source":9},{"from":1,"to":2,"label":"참","source":9},{"from":2,"to":3,"source":11},{"from":3,"to":4,"source":12},{"from":4,"to":5,"source":13},{"from":1,"to":6,"label":"거짓","source":9},{"from":6,"to":7,"source":15}],"entry":0},{"name":"summarizeNotice","nodes":[{"kind":"시작","label":"summarizeNotice","source":16,"definition":null},{"kind":"모델 호출","label":"generateText","source":17,"definition":null},{"kind":"반환","label":"결과 반환","source":18,"definition":null}],"edges":[{"from":0,"to":1,"source":17},{"from":1,"to":2,"source":18}],"entry":0}],"excerpts":[{"path":"support.ts","line":4,"start":2,"lines":["import { reviewer, writer } from './team.js';","","export async function answerTicket(question: string) {","  const draft = await run(writer, question);","  if (question.includes('환불')) {"]},{"path":"support.ts","line":5,"start":3,"lines":["","export async function answerTicket(question: string) {","  const draft = await run(writer, question);","  if (question.includes('환불')) {","    const reviewed = await run(reviewer, String(draft.finalOutput));"]},{"path":"team.js","line":3,"start":1,"lines":["import { Agent } from '@openai/agents';","","export const writer = new Agent({","  name: '답변 작성 Agent',","  instructions: '고객 문의에 답변할 초안을 작성하세요.',"]},{"path":"support.ts","line":6,"start":4,"lines":["export async function answerTicket(question: string) {","  const draft = await run(writer, question);","  if (question.includes('환불')) {","    const reviewed = await run(reviewer, String(draft.finalOutput));","    return reviewed.finalOutput;"]},{"path":"support.ts","line":7,"start":5,"lines":["  const draft = await run(writer, question);","  if (question.includes('환불')) {","    const reviewed = await run(reviewer, String(draft.finalOutput));","    return reviewed.finalOutput;","  }"]},{"path":"team.js","line":7,"start":5,"lines":["  instructions: '고객 문의에 답변할 초안을 작성하세요.',","});","export const reviewer = new Agent({","  name: '환불 검토 Agent',","  instructions: '환불 답변의 내용을 확인하고 최종 문장을 반환하세요.',"]},{"path":"support.ts","line":8,"start":6,"lines":["  if (question.includes('환불')) {","    const reviewed = await run(reviewer, String(draft.finalOutput));","    return reviewed.finalOutput;","  }","  return draft.finalOutput;"]},{"path":"support.ts","line":10,"start":8,"lines":["    return reviewed.finalOutput;","  }","  return draft.finalOutput;","}",""]},{"path":"features.ts","line":7,"start":5,"lines":["const model = openai('gpt-4.1-mini');","","export async function answerQuestion(question: string, useLibraryGuide: boolean) {","  if (useLibraryGuide) {","    const guide = findGuide(question);"]},{"path":"features.ts","line":8,"start":6,"lines":["","export async function answerQuestion(question: string, useLibraryGuide: boolean) {","  if (useLibraryGuide) {","    const guide = findGuide(question);","    const answer = await generateText({model, prompt: guide + '\\n질문: ' + question});"]},{"path":"features.ts","line":9,"start":7,"lines":["export async function answerQuestion(question: string, useLibraryGuide: boolean) {","  if (useLibraryGuide) {","    const guide = findGuide(question);","    const answer = await generateText({model, prompt: guide + '\\n질문: ' + question});","    return answer.text;"]},{"path":"guides.js","line":6,"start":4,"lines":["    ['운영', '평일 오전 9시에 엽니다.'],","  ];","  return guides.find(([word]) =\u003e question.includes(word))?.[1] ?? '관련 안내가 없습니다.';","}",""]},{"path":"features.ts","line":10,"start":8,"lines":["  if (useLibraryGuide) {","    const guide = findGuide(question);","    const answer = await generateText({model, prompt: guide + '\\n질문: ' + question});","    return answer.text;","  }"]},{"path":"features.ts","line":11,"start":9,"lines":["    const guide = findGuide(question);","    const answer = await generateText({model, prompt: guide + '\\n질문: ' + question});","    return answer.text;","  }","  const answer = await generateText({model, prompt: question});"]},{"path":"features.ts","line":13,"start":11,"lines":["    return answer.text;","  }","  const answer = await generateText({model, prompt: question});","  return answer.text;","}"]},{"path":"features.ts","line":14,"start":12,"lines":["  }","  const answer = await generateText({model, prompt: question});","  return answer.text;","}",""]},{"path":"features.ts","line":17,"start":15,"lines":["}","","export const summarizeNotice = async (notice: string) =\u003e {","  const result = await generateText({model, prompt: '한 문장으로 요약하세요.\\n' + notice});","  return result.text;"]},{"path":"features.ts","line":18,"start":16,"lines":["","export const summarizeNotice = async (notice: string) =\u003e {","  const result = await generateText({model, prompt: '한 문장으로 요약하세요.\\n' + notice});","  return result.text;","};"]},{"path":"features.ts","line":19,"start":17,"lines":["export const summarizeNotice = async (notice: string) =\u003e {","  const result = await generateText({model, prompt: '한 문장으로 요약하세요.\\n' + notice});","  return result.text;","};",""]}]}</script><script>
+'use strict';
+(() => {
+  const picker = document.getElementById('feature-select');
+  if (!picker) return;
+  const { features, excerpts } = JSON.parse(document.getElementById('report-data').textContent);
+  const canvas = document.getElementById('diagram');
+  const panel = document.getElementById('inspector');
+  const scale = document.getElementById('scale');
+  let feature;
+  let choice;
+
+  function element(tag, text, className) {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+  function jumpButton(label, kind, index) {
+    const button = element('button', label, 'jump');
+    button.type = 'button';
+    button.dataset[kind] = index;
+    return button;
+  }
+  function addEvidence(title, ref) {
+    const section = element('section', undefined, 'evidence');
+    section.append(element('h3', title));
+    const entry = excerpts[ref];
+    if (entry) {
+      section.append(element('code', entry.path + ':' + entry.line, 'location'));
+      if (entry.lines.length) {
+        const list = element('ol', undefined, 'source');
+        list.start = entry.start;
+        entry.lines.forEach((code, offset) => {
+          const line = entry.start + offset;
+          const row = element('li');
+          if (line === entry.line) {
+            row.className = 'active-line';
+            row.setAttribute('aria-label', '근거 줄 ' + line);
+          }
+          row.append(element('code', code || ' '));
+          list.append(row);
+        });
+        section.append(list);
+      } else section.append(element('p', '이 위치의 원문을 읽을 수 없습니다.', 'muted'));
+    } else section.append(element('p', '분석 결과에 별도의 근거 위치가 없습니다.', 'muted'));
+    panel.append(section);
+  }
+  function edgeTitle(edge) {
+    return feature.nodes[edge.from].label + ' → ' + feature.nodes[edge.to].label;
+  }
+  function select(kind, index, focusGraph) {
+    const selected = kind === 'node' ? feature.nodes[index] : feature.edges[index];
+    if (!selected) return;
+    if (choice) choice.setAttribute('aria-pressed', 'false');
+    choice = canvas.querySelector('[data-' + kind + '="' + index + '"]');
+    if (choice) {
+      choice.setAttribute('aria-pressed', 'true');
+      if (focusGraph) choice.focus();
+    }
+    panel.replaceChildren();
+    const head = element('header', undefined, 'detail-title');
+    const origin = kind === 'edge' ? feature.nodes[selected.from] : null;
+    const destination = kind === 'edge' ? feature.nodes[selected.to] : null;
+    const type = kind === 'node' ? selected.kind :
+      (origin.kind === 'Agent' && destination.kind === 'Agent' ? 'Agent 전달' : '단계 연결');
+    head.append(element('p', type, 'item-type'));
+    head.append(element('h2', kind === 'node' ? selected.label : edgeTitle(selected)));
+    panel.append(head);
+    if (kind === 'edge') {
+      if (origin.kind === '조건 분기' || selected.optional || selected.label) {
+        const block = element('section', undefined, 'condition');
+        const isBranch = origin.kind === '조건 분기';
+        const label = selected.label || (selected.optional ? '조건부 연결 · 조건식 미확인' : '');
+        block.append(element('h3', isBranch || selected.optional ? '분기 조건' : '연결 표시'),
+          element('p', isBranch ? [origin.label, label].filter(Boolean).join(' · ') : label));
+        panel.append(block);
+      }
+      addEvidence('전달 근거', selected.source);
+      const navigation = element('nav', undefined, 'relations');
+      navigation.setAttribute('aria-label', '연결된 단계');
+      navigation.append(element('h3', '연결된 단계'),
+        jumpButton('보내는 단계 · ' + feature.nodes[selected.from].label, 'node', selected.from),
+        jumpButton('받는 단계 · ' + feature.nodes[selected.to].label, 'node', selected.to));
+      panel.append(navigation);
+      return;
+    }
+    if (selected.description) panel.append(element('p', selected.description, 'description'));
+    addEvidence(selected.definition !== null ? '호출 위치' : '근거 코드', selected.source);
+    if (selected.definition !== null) addEvidence('정의 위치', selected.definition);
+    const navigation = element('nav', undefined, 'relations');
+    navigation.setAttribute('aria-label', '이 단계의 연결');
+    feature.edges.forEach((edge, i) => {
+      if (edge.from !== index && edge.to !== index) return;
+      if (!feature.nodes[edge.from] || !feature.nodes[edge.to]) return;
+      let label = edge.from === index ? '→ ' + feature.nodes[edge.to].label : '← ' + feature.nodes[edge.from].label;
+      if (edge.label) label += ' · ' + edge.label;
+      else if (edge.optional) label += ' · 조건부';
+      navigation.append(jumpButton(label, 'edge', i));
+    });
+    if (navigation.childElementCount) {
+      navigation.prepend(element('h3', '연결 살펴보기'));
+      panel.append(navigation);
+    }
+  }
+  function activate(event, focusGraph) {
+    const control = event.target.closest('[data-node],[data-edge]');
+    if (!control) return;
+    const kind = control.hasAttribute('data-node') ? 'node' : 'edge';
+    select(kind, Number(control.dataset[kind]), focusGraph);
+  }
+  canvas.addEventListener('click', event => activate(event, false));
+  canvas.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-edge]')) {
+      event.preventDefault();
+      activate(event, false);
+    }
+  });
+  panel.addEventListener('click', event => activate(event, true));
+  scale.addEventListener('click', () => {
+    const fit = canvas.classList.toggle('fit');
+    scale.setAttribute('aria-pressed', String(fit));
+    scale.textContent = fit ? '원래 크기' : '전체 보기';
+  });
+  function openFlow() {
+    const index = Number(picker.value);
+    feature = features[index];
+    choice = undefined;
+    canvas.replaceChildren(document.getElementById('graph-' + index).content.cloneNode(true));
+    canvas.scrollTo(0, 0);
+    if (feature.entry !== null) select('node', feature.entry, false);
+    else panel.replaceChildren(element('p', '선택할 수 있는 단계가 없습니다.'));
+  }
+  picker.addEventListener('change', openFlow);
+  openFlow();
+})();
+</script></body></html>

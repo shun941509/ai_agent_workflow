@@ -35,6 +35,7 @@ test('같은 오류 제보가 회신을 기다리고 숨기기 해제 결과에 
       }
       assert.ok(context.includes(originalReport));
       assert.ok(context.includes('완료 항목 숨기기'));
+      assert.match(instruction, /등록된 작업 지침 \(오류 제보 관찰 구분 Skill/);
       return input;
     });
     const request = {runId: route, input: originalReport};
@@ -96,6 +97,8 @@ test('개발자와 QA가 같은 변경을 동시에 읽고 두 검토 의견이 
     const role = /^역할: (.+)$/m.exec(instruction)?.[1];
     if (role === '개발자' || role === 'QA') {
       assert.equal(input, lesson.question);
+      const expectedSkill = role === '개발자' ? '조건식 변경 검토 Skill' : '표시 동작 시험 설계 Skill';
+      assert.ok(instruction.includes('등록된 작업 지침 (' + expectedSkill));
       const source = context.replace(/^이 경로를 담당하는 역할: [^\n]+\n/, '');
       assert.match(source, /hideCompleted \? todos\.filter\(todo => todo\.completed\) : todos/);
       assert.match(source, /미완료 항목만/);

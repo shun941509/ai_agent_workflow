@@ -60,3 +60,5 @@ web/styles.css
 web/theme.js
 web/vendor/LICENSE-Astryx.txt
 web/vendor/astryx-base.css
+generate_for_agent.py
+.opencode/skills/web-project/SKILL.md

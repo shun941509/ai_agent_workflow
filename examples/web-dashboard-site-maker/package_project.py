@@ -1,6 +1,7 @@
 """배포 목록에 명시한 대시보드 제작기 소스를 ZIP으로 묶는다."""
 
 import argparse
+import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
@@ -8,6 +9,11 @@ from zipfile import ZipFile
 from run import ROOT, archive_write
 
 FOLDER = "web-dashboard-site-maker"
+if not (ROOT / "project_skill_package.py").is_file():
+    sys.path.insert(0, str(ROOT.parent / "agent-project-kit"))
+from project_skill_package import agent_entries
+
+AGENT_SKILL = ("web-dashboard-site", "dashboard-site.zip")
 
 
 def package(output):
@@ -20,6 +26,9 @@ def package(output):
         pending = Path(handle.name)
     try:
         with ZipFile(pending, "w") as archive:
+            additions = agent_entries(*AGENT_SKILL)
+            for name, data in sorted(additions.items()):
+                archive_write(archive, f"{FOLDER}/{name}", data)
             for name in sorted(names):
                 path = PurePosixPath(name)
                 if not path.parts or path.is_absolute() or "\\" in name or ".." in path.parts:

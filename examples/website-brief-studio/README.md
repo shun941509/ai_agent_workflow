@@ -2,6 +2,15 @@
 
 **“동네 공방에 소개, 프로그램, 일정, FAQ와 문의가 있는 웹사이트가 필요해요.”** 이렇게 원하는 사이트를 적으면 편집할 수 있는 구성안을 제안합니다. 내용을 확인한 뒤 실제 사이트를 열어 보고, 독립 실행할 수 있는 전체 소스를 ZIP으로 받습니다.
 
+## OpenCode Agent에게 웹사이트 생성 요청하기
+
+Python 3.11 이상이 설치된 PC에서 압축을 푼 `website-brief-studio` 폴더를 OpenCode로 엽니다. 템플릿은 도구 호출을 지원하는 이 PC의 모델을 사용합니다. 기본 설정은 `http://127.0.0.1:11434/v1`의 `qwen3:8b`입니다. 다른 로컬 서버나 모델을 쓰려면 `opencode.json`의 연결 주소와 모델 ID를 맞추세요.
+
+- OpenCode 대화 입력창에 `/website-brief`를 입력하면 동네 공방 샘플로 사이트 ZIP을 만듭니다.
+- 직접 작성한 UTF-8 텍스트를 쓰려면 `/website-brief "C:\work\사이트 요구사항.txt"`를 입력하세요. 파일에 사이트명, 소개, 페이지, 기능을 적을 수 있습니다. 지원하지 않는 요청은 제작기에서 구성안을 열어 확인하세요.
+
+Agent가 `website-brief` Skill을 호출하면 `output/generated-website.zip`이 생성됩니다. 압축을 별도 폴더에 풀고 `generated-website`의 **start.cmd**를 실행하세요. [웹사이트 제작 Skill](.opencode/skills/website-brief/SKILL.md)
+
 ## 제작기 열기
 
 1. Studio의 **예제 템플릿 → 웹 개발 → 전문가 → 요구사항으로 웹사이트 만들기**에서 **웹사이트 제작 예제 ZIP 내려받기**를 누릅니다.

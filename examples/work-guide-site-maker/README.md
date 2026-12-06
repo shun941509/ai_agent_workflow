@@ -2,6 +2,13 @@
 
 업무 문서를 목차, 절차, 상황별 처리 기준, 체크리스트와 FAQ로 정리하고 실행 가능한 웹사이트를 만듭니다. **사내 장비 반납 업무 가이드** 샘플로 바로 시작할 수 있습니다.
 
+## OpenCode Agent로 완성 사이트 만들기
+
+1. ZIP을 모두 풀고 이 README가 있는 폴더에서 OpenCode를 여세요. Python 3.11 이상과 도구 호출을 지원하는 이 PC의 모델이 필요합니다. 템플릿은 기본으로 `127.0.0.1:11434/v1`의 `qwen3:8b`를 사용합니다. 다른 로컬 모델을 쓰면 `opencode.json`의 모델 ID와 `options.baseURL`을 해당 모델과 루프백 주소에 맞추세요.
+2. OpenCode 입력창에 `/work-guide-site`를 입력하면 사내 장비 반납 샘플을 사용합니다. 내 업무 원문을 쓰려면 `/work-guide-site "C:\업무 자료\장비 반납.md"`처럼 UTF-8 Markdown 또는 TXT 파일 한 개를 지정하세요.
+3. Agent가 `work-guide-site` Skill을 불러오면 `output/work-guide-site.zip`이 생성됩니다. Skill 결과에서 저장 경로와 원문에서 확인할 항목을 읽으세요.
+4. 생성된 ZIP을 다른 폴더에 풀고 `generated-work-guide\start.cmd`를 실행하세요. 브라우저에서 기본 주소 `http://127.0.0.1:8787`을 엽니다.
+
 ## Windows에서 실행하기
 
 1. Python 3.11 이상이 설치된 Windows에서 ZIP을 쓰기 가능한 폴더에 모두 풉니다.

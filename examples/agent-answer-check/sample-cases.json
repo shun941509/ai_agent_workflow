@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "loan-limit",
+      "question": "책을 몇 권까지 빌릴 수 있나요?",
+      "rules": [
+        {"type": "equals", "field": "answer", "expected": "5권"},
+        {"type": "quote", "field": "citation", "expected": "도서 대출은 1인당 최대 5권입니다."}
+      ],
+      "baseline": {"answer": "5권", "citation": "도서관 이용규정: 도서 대출은 1인당 최대 5권입니다."},
+      "candidate": {"answer": "5권"}
+    },
+    {
+      "id": "membership",
+      "question": "회원증을 만들 때 무엇이 필요한가요?",
+      "rules": [
+        {"type": "required", "field": "required_document"}
+      ],
+      "baseline": {"answer": "회원증은 안내 데스크에서 발급받을 수 있습니다."},
+      "candidate": {"answer": "신분증을 가져오세요.", "required_document": "신분증"}
+    },
+    {
+      "id": "saturday-hours",
+      "question": "토요일에 몇 시까지 이용할 수 있나요?",
+      "rules": [
+        {"type": "equals", "field": "closing_time", "expected": "17:00"}
+      ],
+      "baseline": {"answer": "토요일에는 오후 5시까지 이용할 수 있습니다.", "closing_time": "17:00"},
+      "candidate": {"answer": "토요일 운영 종료 시각은 오후 5시입니다.", "closing_time": "17:00"}
+    }
+  ]
+}

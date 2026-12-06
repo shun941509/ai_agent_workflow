@@ -15,7 +15,7 @@ type Topic = {
 const referenceWords = {
   goals: '예제 템플릿 회의록 회의 메모 추가 인쇄 할 일 목록 도서관 예약 측정표 웨이퍼 업무 보고서 문서 선택 빈 설계 사본 만들기',
   terms: 'Workflow 워크플로 Agent 에이전트 AI 블록 연결선 용어 뜻 자료 도구 MCP',
-  menus: '메뉴 위치 작업실 홈 내 Agent 공유 게시 저장 휴지통 다시 열기 실행 기록',
+  menus: '메뉴 위치 작업실 홈 내 Agent 외부 프로젝트 흐름도 폴더 근거 코드 공유 게시 저장 휴지통 다시 열기 실행 기록',
   blocks: '블록 목록 검색 도구 자료 지식 저장소 Skill 스킬 어떤 블록 추가',
   help: 'FAQ 자주 묻는 질문 고장 오류 문의 복사 작업실 운영자에게 도움 요청하기 고객 지원',
 } satisfies Partial<Record<GuideSection, string>>;

@@ -2,6 +2,12 @@
 
 **개발 작업 대장**은 한 PC에서 개발 작업을 기록하고 찾아보는 한국어 웹 앱이다. 화면, REST API, SQLite 스키마, 샘플 여섯 건과 테스트가 들어 있다. Python과 브라우저가 설치된 PC에서는 인터넷 연결이나 패키지 설치 없이 실행할 수 있다.
 
+## OpenCode Agent로 작업 대장 만들기
+
+내려받은 템플릿을 풀고 이 README가 있는 폴더를 OpenCode로 열어요. Python 3.11 이상과 도구 호출을 지원하는 이 PC의 모델을 준비하세요. 기본 설정은 `http://127.0.0.1:11434/v1`의 `qwen3:8b` 모델입니다. 다른 모델을 사용하면 `opencode.json`의 모델 ID, `model`, `small_model`을 바꾸세요.
+
+`/development-ledger`를 입력하면 Agent가 [작업 대장 Skill](.opencode/skills/development-ledger/SKILL.md)을 불러 `output/development-task-ledger.zip`을 만듭니다. 내 작업을 담으려면 `/development-ledger "C:\work\tasks.json"`을 입력하세요. JSON 파일에는 예를 들어 `[{"title":"릴리스 점검","status":"doing","priority":"high"}]`를 넣을 수 있습니다. 결과 ZIP을 풀고 `start.cmd`를 실행하세요.
+
 ## 처음 실행하기
 
 1. ZIP을 **모두 압축 풀기**로 쓰기 가능한 폴더에 푼다. `run.py`, `start.cmd`, 이 README가 함께 있는 폴더를 연다.

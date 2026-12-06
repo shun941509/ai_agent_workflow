@@ -1,0 +1,8 @@
+.opencode/skills/receipt-reconcile/SKILL.md
+README.md
+generate_for_agent.py
+package_project.py
+release-files.txt
+sample-orders.csv
+sample-receipts.csv
+zip_files.py

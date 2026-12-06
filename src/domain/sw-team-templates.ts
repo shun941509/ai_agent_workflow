@@ -1,4 +1,5 @@
 import { Drawing } from './template-drawing';
+import { attachLessonSkill } from './lesson-skills';
 import type { Graph, Lesson } from './types';
 
 const originalReport = '할 일이 사라졌어요';
@@ -72,6 +73,11 @@ function bugTriage(): Graph {
   }
   d.step('usage-guide', 'usage-answer');
   d.step('repro-report', 'report-answer');
+  attachLessonSkill(d, 'sw-bug-observations', {
+    title:'오류 제보 관찰 구분 Skill',
+    content:'# 오류 제보 관찰 구분\n제보자가 실제로 본 동작과 자료에 적힌 표시 규칙을 구분하세요. 필터를 끈 뒤 확인한 목록 상태를 근거로 안내하거나 재현 보고서를 작성하세요. 제보에 없는 환경과 원인은 확인이 필요한 상태로 남기세요.',
+    example:'항목이 다시 보였다는 관찰을 데이터 삭제나 복구가 확인됐다는 결론으로 바꾸지 않습니다.',
+  },7,3,'usage-guide','repro-report');
   return d.graph;
 }
 
@@ -91,6 +97,16 @@ function codeReview(): Graph {
   team.edge('code', 'qa', 'reference', 'ref', 'context');
   team.doc('criteria', '표시 요구사항과 기존 시험 기록', filterTests, 1, 4, 'developer');
   team.edge('criteria', 'qa', 'reference', 'ref', 'context');
+  attachLessonSkill(team, 'sw-code-condition-review', {
+    title:'조건식 변경 검토 Skill',
+    content:'# 조건식 변경 검토\n제공된 코드에서 기존 조건을 인용하세요. 요구사항을 기준으로 켬과 끔 각각의 입력 항목이 어떻게 걸러지는지 확인하고, 차이를 바로잡는 수정식을 제시하세요.',
+    example:'함수의 기존 필터 조건과 제안한 조건을 각각 적습니다.',
+  },2,5,'developer');
+  attachLessonSkill(team, 'sw-filter-test-cases', {
+    title:'표시 동작 시험 설계 Skill',
+    content:'# 표시 동작 시험 설계\n같은 예시 항목으로 켬과 끔을 각각 확인할 수 있게 조건과 기대 항목을 적으세요. 통과 기록이 있는 시험과 수정 후 새로 실행할 시험을 구분하세요.',
+    example:'숨기기 켬과 끔에서 화면에 남아야 하는 항목 이름을 각각 확인합니다.',
+  },3,5,'qa');
   team.node('join', 'control.join', '두 검토 의견 모으기', 3, 2, {merge: 'text', partialFailure: 'fail'});
   team.node('review-summary', 'ai.single_task', '코드 검토 보고서 작성', 4, 2, {
     goal: '개발자의 수정 제안과 QA의 검증 방법을 한 보고서에서 연결합니다.',

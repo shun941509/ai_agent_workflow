@@ -106,6 +106,18 @@ export function db() {
     CREATE TABLE IF NOT EXISTS asset_publications (asset TEXT PRIMARY KEY,version INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS asset_edition_names (asset TEXT NOT NULL,version INTEGER NOT NULL,name TEXT NOT NULL,PRIMARY KEY(asset,version));
     CREATE TABLE IF NOT EXISTS asset_release_audiences (asset TEXT NOT NULL,version INTEGER NOT NULL,audience TEXT NOT NULL,PRIMARY KEY(asset,version));
+    CREATE TABLE IF NOT EXISTS official_agents (
+      project TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, description TEXT);
+    CREATE TABLE IF NOT EXISTS official_skills (
+      asset TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE, description TEXT);
+    -- Deletion and sharing withdrawal both return the original to private. A later
+    -- publication needs an explicit catalog registration to appear again.
+    CREATE TRIGGER IF NOT EXISTS official_agent_unpublished AFTER UPDATE OF visibility,owner ON projects
+      WHEN NEW.visibility<>'public' OR NEW.owner<>OLD.owner
+      BEGIN DELETE FROM official_agents WHERE project=NEW.id; END;
+    CREATE TRIGGER IF NOT EXISTS official_skill_unpublished AFTER UPDATE OF visibility,owner ON assets
+      WHEN NEW.visibility<>'public' OR NEW.owner<>OLD.owner
+      BEGIN DELETE FROM official_skills WHERE asset=NEW.id; END;
     CREATE TABLE IF NOT EXISTS replies (run TEXT NOT NULL,wait_id TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(run,wait_id));
     CREATE TABLE IF NOT EXISTS run_fixtures (conversation TEXT PRIMARY KEY,data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS project_releases (project TEXT NOT NULL REFERENCES projects,version INTEGER NOT NULL,PRIMARY KEY(project,version));

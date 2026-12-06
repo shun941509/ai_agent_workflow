@@ -1,0 +1,9 @@
+.opencode/skills/agent-answer-check/SKILL.md
+README.md
+answer_check.py
+generate_for_agent.py
+package_project.py
+release-files.txt
+report.css
+sample-cases.json
+tests/test_cli.py

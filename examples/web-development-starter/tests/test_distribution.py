@@ -1,15 +1,18 @@
 """문서와 정적 자산, 런타임 의존성 및 배포본의 일관성."""
 import ast
+from contextlib import closing
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
 from urllib.parse import unquote, urlsplit
 import zipfile
 
-from package_project import build, FOLDER, RELEASE_FILES, ROOT
+from package_project import AGENT_SKILL, FOLDER, RELEASE_FILES, ROOT, agent_entries, build
 
 
 class AssetParser(HTMLParser):
@@ -72,10 +75,49 @@ class DistributionTests(unittest.TestCase):
             build(archive)
             first = archive.read_bytes()
             with zipfile.ZipFile(archive) as reader:
-                names = [f"{FOLDER}/{name}" for name in sorted(RELEASE_FILES)]
+                skill_files = agent_entries(*AGENT_SKILL)
+                names = [f"{FOLDER}/{name}" for name in sorted((*RELEASE_FILES, *skill_files))]
+                for name, expected in skill_files.items():
+                    self.assertEqual(reader.read(f"{FOLDER}/{name}"), expected)
                 self.assertEqual(reader.namelist(), names)
                 self.assertFalse(any(name.endswith((".sqlite3", ".db", ".log", ".pyc")) for name in names))
                 for name in RELEASE_FILES:
                     self.assertEqual(reader.read(f"{FOLDER}/{name}"), (ROOT / name).read_bytes(), name)
             build(archive)
             self.assertEqual(first, archive.read_bytes())
+
+    def test_agent_generation_uses_a_fresh_task_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            original = scratch / "starter.zip"
+            build(original)
+            with zipfile.ZipFile(original) as package:
+                package.extractall(scratch)
+            project = scratch / FOLDER
+            input_file = scratch / "작업 목록.json"
+            original_data = '[{"title":"릴리스 점검","status":"doing","priority":"high"}]'
+            input_file.write_text(original_data, encoding="utf-8")
+            command = [sys.executable, "-B", "-X", "utf8", "generate_for_agent.py"]
+            sample = subprocess.run(command, cwd=project, check=True, capture_output=True, text=True, encoding="utf-8")
+            result = project / "output" / "development-task-ledger.zip"
+            self.assertTrue(sample.stdout.startswith("output="))
+            with zipfile.ZipFile(result) as package:
+                sample_site = scratch / "sample"
+                package.extractall(sample_site)
+            with closing(sqlite3.connect(sample_site / "data" / "tasks.sqlite3")) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM tasks").fetchone()[0], 6)
+            subprocess.run([*command, str(input_file)], cwd=project, check=True, capture_output=True)
+            self.assertEqual(input_file.read_text(encoding="utf-8"), original_data)
+            previous = result.read_bytes()
+            with zipfile.ZipFile(result) as package:
+                product = scratch / "product"
+                self.assertIn("start.cmd", package.namelist())
+                package.extractall(product)
+            subprocess.run([sys.executable, "-B", "run.py", "--init-only"], cwd=product, check=True, capture_output=True)
+            with closing(sqlite3.connect(product / "data" / "tasks.sqlite3")) as db:
+                self.assertEqual(db.execute("SELECT title, status, priority FROM tasks").fetchall(),
+                                 [("릴리스 점검", "doing", "high")])
+            input_file.write_text('{"bad":true}', encoding="utf-8")
+            failed = subprocess.run([*command, str(input_file)], cwd=project, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual(result.read_bytes(), previous)

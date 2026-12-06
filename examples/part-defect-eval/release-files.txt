@@ -1,0 +1,16 @@
+.opencode/agents/defect-coordinator.md
+.opencode/agents/defect-evaluator.md
+.opencode/agents/defect-trainer.md
+.opencode/commands/part-defect-eval.md
+.opencode/skills/part-defect-eval/SKILL.md
+README.md
+bootstrap_runtime.py
+generate_for_agent.py
+opencode.json
+package_project.py
+project-skill-runner.mjs
+release-files.txt
+requirements.lock
+sample-evaluation.csv
+sample-train.csv
+zip_files.py

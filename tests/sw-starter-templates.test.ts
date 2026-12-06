@@ -33,6 +33,7 @@ test('the same user request reaches the introductory Agent with the edited accep
   const model: EngineServices['model'] = async request => {
     assert.equal(request.input, lesson.question);
     assert.match(request.input, /숨겼다가 다시 보고/);
+    assert.match(request.instruction, /등록된 작업 지침 \(사용자 요청 해석 Skill/);
     if (request.instruction.includes(revisedInstruction)) return { text: condition };
     assert.match(request.instruction, /기능 요구사항 한 문장/);
     return { text: initial };

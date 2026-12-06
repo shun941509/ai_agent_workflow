@@ -8,18 +8,21 @@ import unittest
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
-from package_project import ROOT, FOLDER, build, release_files
+from package_project import AGENT_SKILL, ROOT, FOLDER, agent_entries, build, release_files
 
 
 class PackageTests(unittest.TestCase):
     def test_reproducible_archive_without_personal_data(self):
         names = release_files()
+        skill_files = agent_entries(*AGENT_SKILL)
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "maker.zip"
-            self.assertEqual(build(target), len(names))
+            self.assertEqual(build(target), len(names) + len(skill_files))
             first = target.read_bytes()
             with ZipFile(target) as archive:
-                self.assertEqual(archive.namelist(), [f"{FOLDER}/{name}" for name in names])
+                self.assertEqual(archive.namelist(), [f"{FOLDER}/{name}" for name in sorted((*names, *skill_files))])
+                for name, expected in skill_files.items():
+                    self.assertEqual(archive.read(f"{FOLDER}/{name}"), expected)
                 for name in names:
                     self.assertNotIn("__pycache__", Path(name).parts)
                     self.assertNotIn("data", Path(name).parts)

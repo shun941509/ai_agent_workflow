@@ -55,6 +55,7 @@
   border-block-start: 2px solid var(--accent);
 }
 .rl-list-surface:has(.rl-delete) { --rl-row-actions: 3.5rem; }
+.rl-list-surface:has(.rl-connect-skill) { --rl-row-actions: 12rem; }
 .rl-scope { flex-wrap: wrap; gap: 0 .6rem; padding-block: .25rem 0; border-bottom: 1px solid var(--border); }
 .rl-scope button { min-width: 0; padding: .6rem .75rem; border: 0; border-block-end: 2px solid transparent; border-radius: 0; color: var(--muted); background: transparent; }
 .rl-scope button:is([aria-pressed=true],[aria-selected=true]) { color: var(--accent); border-bottom-color: currentColor; font-weight: 700; }
@@ -69,6 +70,7 @@
 .rl-search-control svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .rl-search-control input[type=search] { padding-left: 37px; }
 .rl-filter select { min-width: 8.5rem; }
+.rl-official-filter { display: flex; align-items: center; min-block-size: var(--control-height); }
 .rl-result-count { margin: 0 0 11px auto; color: var(--muted); white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
 .rl-column-head, .rl-assets .rl-asset-open {
   display: grid; grid-template-columns: var(--rl-cols); align-items: center; gap: 14px;
@@ -89,6 +91,7 @@
 .rl-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.35rem; height: 1.35rem; color: var(--accent); }
 .resource-library .rl-delete { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--danger); }
 .rl-assets .rl-delete { width: 44px; border: 0; color: var(--muted); background: transparent; }
+.rl-assets .rl-connect-skill { justify-self: end; margin-inline-end: var(--space-3); }
 .resource-library .rl-delete:hover:enabled { background: light-dark(#fff0ee, var(--night-soft-red)); color: var(--danger); }
 .rl-empty { padding: clamp(1.75rem, 4vw, 3rem) .75rem; border-block: 1px solid var(--border); background: var(--paper, var(--surface)); }
 .rl-empty h2 { margin: 0; }
@@ -97,7 +100,7 @@
 .rl-form :is(section, fieldset, label), .rl-details dd, .rl-filegrid > div, .rl-filegrid ul { min-width: 0; }
 .rl-field { display: grid; gap: 5px; min-width: 0; font-weight: 600; font-size: 14px; }
 .rl-field :is(select,input,textarea) { font-weight: 400; }
-.rl-form input:not([type=checkbox]), .rl-form textarea, .rl-filter input { width: 100%; min-width: 0; }
+.rl-form input:not([type=checkbox]), .rl-form textarea, .rl-filter input[type=search] { width: 100%; min-width: 0; }
 .rl-form textarea { resize: vertical; line-height: 1.65; }
 .rl-form fieldset { padding: var(--space-4) 0 0; border: 0; border-block-start: 1px solid var(--rule-strong, var(--border)); }
 .rl-form legend { padding: 0 5px; font-size: 14px; font-weight: 650; }
@@ -186,6 +189,11 @@
 .rl-comparison dd { margin: 0 0 6px; }
 .rl-table-scroll { overflow-x: auto; }
 .rl-table-scroll > * { min-width: 34rem; }
+@container resource-list (max-width: 45rem) {
+  .rl-table-scroll:has(.rl-connect-skill) .rl-column-head { padding-inline-end: 1.375rem; }
+  .rl-assets:has(.rl-connect-skill) li { grid-template-columns: minmax(0, 1fr); }
+  .rl-assets .rl-connect-skill { margin-block-end: var(--space-2); }
+}
 @container resource-list (max-width: 36rem) {
   .rl-filter {
     display: grid;

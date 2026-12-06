@@ -53,7 +53,8 @@ export function rememberResourceList(position: ResourceListPosition) {
 /** Returns false when Studio will receive the requested list through popstate. */
 export function visitResource(route: ResourceRoute, replace = false, view: ResourceView = 'assets') {
   const current = new URLSearchParams(window.location.search);
-  const sameView = (current.get('view') === 'shared-assets') === (view === 'shared-assets');
+  const currentView = current.get('view');
+  const sameView = view === (currentView === 'shared-assets' ? currentView : 'assets');
   const depth: number | undefined = sameView ? window.history.state?.studioResourceDepth : undefined;
   if (route === 'list' && depth) {
     if (replace) {
@@ -69,7 +70,8 @@ export function visitResource(route: ResourceRoute, replace = false, view: Resou
   }
 
   const next = new URLSearchParams();
-  if (view === 'shared-assets') next.set('view', view);
+  if (view !== 'assets') next.set('view', view);
+  if (view === 'shared-assets' && sameView && current.get('official') === '1') next.set('official', '1');
   if (typeof route === 'string') {
     next.set('view', view);
     if (route === 'trash') next.set('folder', 'trash');

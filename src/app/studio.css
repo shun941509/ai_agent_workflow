@@ -57,6 +57,7 @@ button svg {
   grid-template-columns: var(--workspace-nav-width) minmax(0, 1fr);
   min-height: 100dvh;
 }
+.studio-shell[hidden] { display: none; }
 .project-icon {
   display: inline-grid;
   place-items: center;
@@ -571,6 +572,22 @@ button svg {
 .modal-content .btn {
   width: fit-content;
 }
+.shared-opencode-guide .run-output {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.shared-opencode-guide :is(ol, ul) { padding-inline-start: var(--space-5); }
+.shared-opencode-guide li + li { margin-block-start: var(--space-2); }
+.shared-opencode-guide .run-table-scroll { min-width: 0; overflow-x: auto; }
+.shared-opencode-guide table { width: 100%; border-collapse: collapse; }
+.shared-opencode-guide :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.shared-opencode-guide th { background: var(--workspace-bg); }
 .creation-status {
   padding: 8px 12px;
   border-inline-start: 3px solid var(--accent);
@@ -861,6 +878,18 @@ button svg {
 .project-records .project-row { min-height: 4.75rem; }
 .project-records .project-name { line-height: 1.45; }
 .project-records .project-name b { font-weight: 700; }
+.project-official { color: var(--accent); font-size: var(--font-size-sm); }
+.shared-agent-filter { margin-block-start: var(--space-3); }
+.shared-agent-actions { padding-inline-end: var(--space-2); }
+.official-management {
+  margin-block: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: thin solid var(--border);
+  border-radius: var(--radius-element);
+}
+.official-management summary { cursor: pointer; font-weight: 650; }
+.official-management-fields { margin-block-start: var(--space-4); }
+.official-management-field { flex: 1 1 24ch; min-inline-size: 0; }
 .project-records .empty-state { padding: var(--space-10); background: var(--workspace-bg); border-block-start: 1px solid var(--rule-strong); }
 @container (max-width: 44rem) {
   .project-records .project-item:has(.project-row-actions) { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -870,6 +899,7 @@ button svg {
   .project-register { grid-template-columns: minmax(0,1fr); }
   .project-find { display: grid; grid-template-columns: auto minmax(8rem,1fr); column-gap: var(--space-5); align-items: end; }
   .project-total { grid-row: span 2; padding: 0 var(--space-5) 0 0; margin: 0; border: 0; border-inline-end: 1px solid var(--border); }
+  .shared-agent-filter { grid-column: 2; }
 }
 @media (max-width: 720px) {
   .workspace-top { min-height: var(--control-height); gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-4); background: var(--workspace-bg); color: var(--muted); border-color: var(--border); }

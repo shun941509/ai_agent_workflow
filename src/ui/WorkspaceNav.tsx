@@ -10,6 +10,7 @@ import './workspace-nav.css';
 export const workspaceLabels = {
   home: '작업실 홈',
   editor: 'Workflow 편집기',
+  'local-flows': '외부 프로젝트 흐름도',
   projects: '내 Agent',
   templates: '예제 템플릿',
   assets: '도구 및 자료',
@@ -116,6 +117,7 @@ export function WorkspaceNav({
           <nav id="workspace-destinations" className="workspace-rail-links" aria-label="작업 화면">
             {pageButton('home', 'home')}
             {pageButton('editor', 'workflow')}
+            {pageButton('local-flows', 'share')}
             {pageButton('projects', 'folder')}
             {pageButton('assets', 'file')}
             <div role="group" aria-labelledby="workspace-sharing-menu">

@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpRight, Clock3, Plus } from 'lucide-react';
+import { Link } from '@astryxdesign/core/Link';
 import type { Graph, Lesson } from '../domain/types';
 import type { Selection } from './editor/graph';
 import { ResumeHeading } from './home/HomeLayout';
@@ -15,11 +16,12 @@ type HomeProps = {
   onOpen: () => void;
   onNew: () => void;
   onTemplates: () => void;
+  onLocalFlows: () => void;
   onIntro: () => void;
   busy?: boolean;
 };
 
-export default function WorkspaceHome({ project, lesson, selection = null, onOpen, onNew, onTemplates, onIntro, busy }: HomeProps) {
+export default function WorkspaceHome({ project, lesson, selection = null, onOpen, onNew, onTemplates, onLocalFlows, onIntro, busy }: HomeProps) {
   const beginner = lesson?.id === 'beginner';
   const fileLesson = beginner && project?.graph.nodes.some(node => node.type === 'file.create');
   const rules = beginner && project?.graph.nodes.find(node => node.id === 'rules' && node.type === 'resource.context');
@@ -32,6 +34,11 @@ export default function WorkspaceHome({ project, lesson, selection = null, onOpe
         <section className={styles.startActions} aria-label="Agent 시작 방법">
           <button type="button" className="btn primary" onClick={onNew} disabled={busy}><Plus size={16} aria-hidden="true"/>새 Agent 만들기</button>
           <button type="button" className="plain" onClick={onTemplates}>예제 템플릿 보기<ArrowRight size={16} aria-hidden="true"/></button>
+          <Link href="/?view=local-flows" hasUnderline onClick={event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onLocalFlows();
+          }}>외부 프로젝트 흐름도</Link>
         </section>
       </header>
     {project ? <section className={styles.resume} aria-label="마지막 작업">

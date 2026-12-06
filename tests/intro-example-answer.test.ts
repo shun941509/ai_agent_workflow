@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { membershipQuestion } from '../src/domain';
+import { isIntroExampleAnswer } from '../src/domain/intro-example-answer';
 import { authenticate } from '../src/server/auth';
 import { db } from '../src/server/db';
 import { createProject, openProject, saveProject } from '../src/server/projects';
@@ -37,6 +38,10 @@ test('only a membership answer from the original instruction counts in its examp
   };
 
   const goodAnswer = '처음 발급받으실 때에는 본인의 신분증을 지참해 주세요.';
+  const earlierCopy = structuredClone(example.graph!);
+  earlierCopy.nodes = earlierCopy.nodes.filter(node => node.type !== 'instruction.skill');
+  earlierCopy.edges = earlierCopy.edges.filter(edge => edge.input !== 'skill');
+  assert.equal(isIntroExampleAnswer(earlierCopy, goodAnswer), true);
   assert.equal(hasAnswer(example.id), false);
   await ask('토요일에도 여나요?', goodAnswer);
   assert.equal(hasAnswer(example.id), false);

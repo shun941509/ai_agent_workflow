@@ -1,0 +1,16 @@
+.opencode/skills/customer-inquiry-review/SKILL.md
+README.md
+generate_for_agent.py
+inquiry_csv.py
+package_project.py
+release-files.txt
+sample-inquiries.csv
+zip_files.py
+tests/test_cli.py
+result/README.md
+result/run.py
+result/start.cmd
+result/tests/test_review.py
+result/web/index.html
+result/web/review.css
+result/web/review.js

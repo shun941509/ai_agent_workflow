@@ -4,7 +4,7 @@ import type {CanvasBookmark} from './Canvas';
 import type {InspectorTab} from './InspectorTabs';
 
 export type WireChoiceSource = {node:string; output?:string};
-export type EditorDialog = 'ai' | 'issues' | 'import' | 'name' | 'scope' | 'export' | 'agent-export' | 'shortcuts' | 'copy-source' | 'attach-shared' | null;
+export type EditorDialog = 'ai' | 'issues' | 'import' | 'name' | 'scope' | 'export' | 'agent-export' | 'workflow-diagram' | 'shortcuts' | 'copy-source' | 'attach-shared' | null;
 export type PairEdit = 'transfers' | 'conditions';
 export type ConnectionTarget = {from?:string; to?:string; input?:string; routeId?:string; edit?:PairEdit};
 export interface EditorLocation extends EditorFocus {

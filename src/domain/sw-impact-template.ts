@@ -1,4 +1,5 @@
 import { Drawing } from './template-drawing';
+import { attachLessonSkill } from './lesson-skills';
 import type { Graph, Lesson } from './types';
 
 const question = '목록, 상세, 검색, 알림';
@@ -67,6 +68,11 @@ function releaseImpact(): Graph {
     '[상세 QA] 완료한 일을 다시 열어도 완료 표시가 유지됐다. 통과.',
     '[검색 QA] 진행 중인 일만 검색하면 완료한 일이 빠졌다. 통과.',
   ].join('\n'),1,2,'spawn');
+  attachLessonSkill(d, 'sw-qa-observation-evidence', {
+    title:'모듈 QA 기록 검증 Skill',
+    content:'# 모듈 QA 기록 검증\n배정된 모듈 이름과 일치하는 QA 기록에서 실제 관찰과 통과·실패 판정이 있는 행을 함께 인용하세요. 예정된 시험이나 다른 모듈의 결과는 근거에서 제외하세요. 같은 시험의 관찰이 다르면 근거 상충으로 반환하세요.',
+    example:'알림 모듈 담당은 알림 QA 기록만 확인하고 예정된 시험을 통과로 보고하지 않습니다.',
+  },1,3,'spawn');
 
   d.node('selected','data.transform','조사한 모듈 가져오기',2,0,{path:'results'});
   d.node('rows','control.loop','모듈별 원문 또는 미완료 사유 정리',3,0,{maxIterations:20},reportRow());

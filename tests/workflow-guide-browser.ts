@@ -603,6 +603,7 @@ async function exercise() {
     const menuTasks = [
       ['새 Agent 만들기', '작업실 홈', '/'],
       ['내 설계로 질문 시험하기', 'Workflow 편집기', '/?view=editor'],
+      ['외부 프로젝트의 Agent 흐름 확인하기', '외부 프로젝트 흐름도', '/?view=local-flows'],
       ['예전에 만든 설계 찾기', '내 Agent', '/?view=projects'],
       ['Agent가 읽을 원문 등록하기', '도구 및 자료', '/?view=assets'],
       ['공유받은 Agent에 질문하기', '공유 Agent', '/?view=shared'],

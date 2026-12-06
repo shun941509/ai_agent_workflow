@@ -101,8 +101,9 @@ function hasIntroExampleAnswer(p: Project) {
   }
   return false;
 }
-function view(p:Project,user:User,details=false,token?:string){
-  requireThat(canProject(p,user,token),403,'공유 권한이 없습니다.');const mine=p.owner===user.id;const v=!mine&&p.public_version?getVersion(p.id,p.public_version):undefined;
+function view(p:Project,user:User,details=false,token?:string,publicOnly=false){
+  requireThat(!publicOnly||p.visibility==='public'&&p.public_version,403,'현재 모두에게 공개한 Agent가 아닙니다.');
+  requireThat(canProject(p,user,token),403,'공유 권한이 없습니다.');const mine=!publicOnly&&p.owner===user.id;const v=!mine&&p.public_version?getVersion(p.id,p.public_version):undefined;
   let graph:Graph|undefined;
   if(details){
     graph=normalizeKnowledgeReferences(JSON.parse(v?.graph??p.graph) as Graph);
@@ -177,7 +178,7 @@ export function listTrashedProjects(user: User) {
     ).map(row => ({...row, expiresAt:new Date(Date.parse(row.deletedAt) + trashRetentionMs).toISOString()}));
   });
 }
-export function openProject(user:User,id:string,token?:string){const p=project(id);const v=view(p,user,true,token);if(token&&p.visibility==='link'&&p.token===token)grant(user,'project',id,token);return v;}
+export function openProject(user:User,id:string,token?:string,publicOnly=false){const p=project(id);const v=view(p,user,true,token,publicOnly);if(token&&p.visibility==='link'&&p.token===token)grant(user,'project',id,token);return v;}
 export function createProject(user:User,b:any) {
   const create = () => {
     if (b.requestKey === undefined) return insertProject(user,b);

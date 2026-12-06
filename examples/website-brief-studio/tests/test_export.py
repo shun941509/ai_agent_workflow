@@ -7,7 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
+from generate_for_agent import generate
 from server.exporter import BLUEPRINT_FILES, build_site_zip, preview_html
+from server.model import RequestError
 
 
 def example():
@@ -26,6 +28,31 @@ def example():
 
 
 class ExportTests(unittest.TestCase):
+    def test_skill_generates_sample_and_custom_brief_with_no_partial_write(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            destination = root / "output" / "generated-website.zip"
+            self.assertEqual(generate(destination=destination), destination)
+            with ZipFile(destination) as archive:
+                self.assertEqual(json.loads(archive.read("generated-website/site.json"))["title"], "동네 공방")
+            data = "사이트명: 우리 공방\n소개: 공방 수업을 안내합니다.\n페이지: 소개, FAQ\n기능: 검색\nFAQ: 재료 | 재료가 포함됩니다."
+            source = root / "사이트 요구사항.txt"
+            source.write_text(data, encoding="utf-8-sig")
+            generate(source, destination)
+            with ZipFile(destination) as archive:
+                self.assertIsNone(archive.testzip())
+                site = json.loads(archive.read("generated-website/site.json"))
+                self.assertEqual(site["title"], "우리 공방")
+                self.assertEqual(site["features"], {"search": True, "inquiries": False})
+                self.assertEqual([page["slug"] for page in site["pages"]], ["home", "about", "faq"])
+                self.assertIn("재료가 포함됩니다.", str(site["pages"][-1]["items"]))
+            self.assertEqual(source.read_text(encoding="utf-8-sig"), data)
+            first = destination.read_bytes()
+            source.write_text(" ", encoding="utf-8")
+            with self.assertRaises(RequestError):
+                generate(source, destination)
+            self.assertEqual(destination.read_bytes(), first)
+
     def test_zip_is_reproducible_and_excludes_review(self):
         plan = example()
         first = build_site_zip(plan)

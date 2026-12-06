@@ -25,7 +25,7 @@ import { webDesignSingleScreenTemplate } from './web-design-single-screen-templa
 import { webDesignTddReviewTemplate } from './web-design-tdd-review-template';
 import { webDesignStarterTemplates } from './web-design-starter-templates';
 import { webDesignTeamTemplates } from './web-design-team-templates';
-import { lessonWithSkills } from './lesson-skills';
+import { attachLessonSkill, lessonWithSkills } from './lesson-skills';
 import { swImpactTemplate } from './sw-impact-template';
 import type { Graph, Lesson } from './types';
 import { dynamicLessonExample } from './dynamic-lesson-policy';
@@ -66,6 +66,18 @@ function single(kind:'intro'|'beginner'|'release'):Graph {
       version:'1',content:'# 근거 인용\n답변을 먼저 쓰고 다음 줄에 사용한 원문을 한 문장 인용합니다. 해당 사실이 없으면 확인 필요라고 안내합니다.',
     });
     d.edge('skill','agent','reference','ref','skill','근거 인용 지침');
+  } else if (intro) {
+    attachLessonSkill(d, 'library-rule-answer', {
+      title:'도서관 규정 답변 Skill',
+      content:'# 도서관 규정 답변\n질문이 묻는 항목의 규정을 찾아 답하세요. 준비물과 예외는 자료가 확인해 주는 범위에서 안내하세요. 답변 길이와 인용 형식은 Agent의 현재 작업 지시를 따르세요.',
+      example:'회원증 발급에 필요한 준비물을 규정에서 먼저 확인합니다.',
+    },1,2,'agent');
+  } else {
+    attachLessonSkill(d, 'library-edition-answer', {
+      title:'시험 대상 규정판 답변 Skill',
+      content:'# 시험 대상 규정판 답변\n이번 실행에 연결된 규정판에서 질문에 해당하는 문장만 골라 답하고 인용하세요. 다른 판에서 본 수치나 운영시간을 적용하지 마세요. 현재 판에서 확인하지 못한 항목은 확인이 필요하다고 안내하세요.',
+      example:'시험 중인 판의 대출 한도와 일요일 규정을 각각 해당 판의 원문과 대조합니다.',
+    },1,2,'agent');
   }
   return d.graph;
 }
@@ -113,6 +125,11 @@ function intermediate():Graph {
   d.node('followup','ai.single_task','회신과 원래 질문 확인',5,2,{goal:'회신이 실제로 증명하는 범위 안에서 원래 질문에 답합니다.',instruction:'지점 이름만 주어지거나 기간이 없으면 보관 기간을 확인할 수 없다고 안내하세요. 회신에 근거가 있다면 그 문장을 인용하세요.'});
   d.step('ask','followup');d.data('input','followup','question');
   d.node('after','output.answer','회신 후 답변',6,2);d.step('followup','after');
+  attachLessonSkill(d, 'library-answer-evidence', {
+    title:'규정 답변 근거 확인 Skill',
+    content:'# 규정 답변 근거 확인\n검색 결과나 이용자가 보낸 안내문에서 원래 질문에 직접 답하는 구절을 골라 인용하세요. 답변에 필요한 기간·수치가 없다면 확인하지 못한 부분을 밝히세요. 지점명만으로 보관 기간을 추정하지 마세요.',
+    example:'지점 이름만 회신하면 분실물 보관 기간은 확인이 필요하다고 안내합니다.',
+  },5,4,'answer','followup');
   return d.graph;
 }
 
@@ -164,6 +181,16 @@ function parallel():Graph {
   d.step('hours','join');d.step('membership','join');
   d.node('summary','ai.single_task','대표 Agent',5,1,{goal:'운영시간과 회원증 준비물을 한 번에 안내합니다.',instruction:'두 담당자의 결과 안에서만 요약하고 원문 인용을 보존하세요. 실패하거나 자료가 없으면 그 항목만 확인이 필요하다고 말하세요.'});
   d.step('join','summary');d.node('answer','output.answer','방문 안내',6,1);d.step('summary','answer');
+  attachLessonSkill(d, 'library-assigned-evidence', {
+    title:'분담 조사 근거 확인 Skill',
+    content:'# 분담 조사 근거 확인\n맡은 항목만 조사하세요. 검색 결과가 질문에 직접 답하는 경우 원문과 함께 반환하고, 근거가 없으면 자신이 맡은 항목을 확인 필요로 반환하세요.',
+    example:'운영시간 담당은 운영시간을, 회원증 담당은 준비물을 각자 원문과 함께 반환합니다.',
+  },3,3,'hours','membership');
+  attachLessonSkill(d, 'library-partial-summary', {
+    title:'부분 조사 결과 정리 Skill',
+    content:'# 부분 조사 결과 정리\n항목별로 담당자가 확인한 답과 인용을 보존하세요. 자료가 없거나 조사에 실패한 항목은 다른 담당자의 답과 섞지 말고 해당 항목에만 확인 필요를 표시하세요.',
+    example:'회원증 근거가 비어 있어도 확인한 운영시간은 안내에 남깁니다.',
+  },5,2,'summary');
   return teamRoot(d.graph,'도서관 방문 안내 팀','두 담당자에게 병렬로 위임하고 확인된 정보와 미확인 항목을 함께 전달합니다.', '도서관 방문을 준비하는 이용자에게 운영시간과 회원증 발급 준비물을 안내합니다.');
 }
 function peerReview():Graph {
@@ -196,6 +223,11 @@ function peerReview():Graph {
     instruction:'방문자가 읽을 최종 안내문만 작성하세요. 원문에서 확인되는 내용으로 잘못된 문장을 고치고, 자료로 확인할 수 없는 사항은 확인이 필요하다고 안내하세요.'});
   d.step('reviews','revise');d.data('input','revise','question');
   d.edge('source','revise','reference','ref','context');
+  attachLessonSkill(d, 'library-peer-check', {
+    title:'동료 초안 원문 대조 Skill',
+    content:'# 동료 초안 원문 대조\n동료 초안의 운영시간과 준비물을 자료의 해당 문장과 대조하세요. 차이가 있으면 기존 문장, 수정할 문장, 원문 근거를 남기세요. 확인한 사실과 자료에 없는 사항을 구분하세요.',
+    example:'요일별 운영시간이 틀리면 해당 초안과 수정 문장, 안내 원문을 함께 기록합니다.',
+  },5,4,'review-facts','review-clarity');
   d.node('report','control.join','안내문에 검토 기록 첨부',9,1.5,{merge:'sections'});
   d.step('revise','report');d.data('reviews','report');
   d.node('output','output.answer','검토한 안내문',10,1.5);d.step('report','output');
@@ -220,6 +252,11 @@ function dynamic():Graph {
     maxCreatedAgents:4,maxInFlightAgents:2,maxDepth:1,separator:',',failurePolicy:'collect',resultRequirement:'evidence'},investigation.graph);
   d.step('input','spawn');
   d.doc('branches','지점별 안내','중앙도서관은 평일 오전 9시에 엽니다.\n호수도서관은 평일 오전 10시에 엽니다.\n숲도서관은 월요일에 휴관합니다.',1,1,'spawn');
+  attachLessonSkill(d, 'library-branch-evidence', {
+    title:'지점 안내 근거 확인 Skill',
+    content:'# 지점 안내 근거 확인\n배정된 지점 이름과 일치하는 안내만 판단에 사용하세요. 운영시간이나 휴관일이 명시된 원문을 인용하고, 후보에 해당 지점 정보가 없으면 근거 부족으로 반환하세요.',
+    example:'강변도서관 안내문이 비어 있으면 다른 지점의 운영시간을 가져오지 않습니다.',
+  },1,2,'spawn');
   d.node('summary','ai.single_task','지점별 결과 정리',2,0,{goal:'선택한 지점별 담당자와 확인된 안내를 표로 정리합니다.',
     instruction:'확인된 지점마다 원문에서 운영 정보를 인용하세요. results의 지점은 담당자가 조사했습니다. 근거 부족·상충과 담당 작업 오류를 구분하세요. selection.reason이 creation_limit이면 생성 한도 때문에 요청 지점 중 이용자가 이번 조사 대상을 골랐습니다. 선택한 수와 요청한 수를 밝히고 excluded의 각 지점을 선택 제외로 표시하세요. 확인되지 않은 운영 정보는 추측하지 마세요.'});
   d.step('spawn','summary');d.node('output','output.answer','지점 조사 결과',3,0);d.step('summary','output');return d.graph;
@@ -317,8 +354,10 @@ export const libraryTemplates: Lesson[] = [
 ];
 
 export const templates: Lesson[] = [
-  ...libraryTemplates, lessonWithSkills(eventRegistrationTemplate),
-  ...swStarterTemplates, ...swTeamTemplates, lessonWithSkills(releaseChangeReviewTemplate), lessonWithSkills(releaseReviewCycleTemplate), swImpactTemplate,
+  ...libraryTemplates.map(lessonWithSkills),
+  lessonWithSkills(eventRegistrationTemplate),
+  ...swStarterTemplates.map(lessonWithSkills),
+  ...swTeamTemplates.map(lessonWithSkills), lessonWithSkills(releaseChangeReviewTemplate), lessonWithSkills(releaseReviewCycleTemplate), lessonWithSkills(swImpactTemplate),
   lessonWithSkills(purchaseBudgetReservationTemplate),
   ...webDesignStarterTemplates.map(lessonWithSkills),
   lessonWithSkills(webDesignQuestionsTemplate),

@@ -112,11 +112,21 @@ try {
       assert.equal(publicPage.status(),200);
       assert.match(await publicPage.text(),/고급 점검 Skill/);
       const sourceProjects = [
-        { title:'요구사항으로 웹사이트 만들기', file:'website-brief-studio.zip', link:'웹사이트 제작 예제 ZIP 내려받기' },
-        { title:'웹 프로젝트 제작기', file:'web-project-maker.zip', link:'제작기 소스 ZIP 내려받기' },
-        { title:'개발 작업 대장', file:'web-development-starter.zip', link:'전체 소스 ZIP 내려받기' },
-        { title:'업무 가이드 사이트 제작기', file:'work-guide-site-maker.zip', link:'가이드 제작기 ZIP 내려받기' },
-        { title:'웹 대시보드 사이트 제작기', file:'web-dashboard-site-maker.zip', link:'대시보드 제작기 ZIP 내려받기' },
+        { title:'요구사항으로 웹사이트 만들기', file:'website-brief-studio.zip', link:'웹사이트 제작 예제 ZIP 내려받기', command:'/website-brief' },
+        { title:'웹 프로젝트 제작기', file:'web-project-maker.zip', link:'제작기 소스 ZIP 내려받기', command:'/web-project' },
+        { title:'개발 작업 대장', file:'web-development-starter.zip', link:'전체 소스 ZIP 내려받기', command:'/development-ledger' },
+        { title:'업무 가이드 사이트 제작기', file:'work-guide-site-maker.zip', link:'가이드 제작기 ZIP 내려받기', command:'/work-guide-site' },
+        { title:'OpenCode 프로젝트 흐름도', file:'opencode-workflow-map.zip', link:'OpenCode 템플릿 받기', command:'/workflow-map "samples/typescript"' },
+        { title:'Agent 답변 변경 검증기', file:'agent-answer-check.zip', link:'답변 변경 검증기 ZIP 내려받기', command:'/agent-answer-check' },
+        { title:'고객 문의 분류 결과 검토하기', file:'customer-inquiry-review.zip', link:'문의 분류 검토 ZIP 내려받기', command:'/customer-inquiry-review' },
+        { title:'대시보드에 넣기 전 주문 CSV 검수하기', file:'order-csv-check.zip', link:'주문 CSV 검수 ZIP 내려받기', command:'/order-csv-check' },
+        { title:'이미지 무손실 최적화', file:'image-lossless-optimize.zip', link:'이미지 최적화 ZIP 내려받기', command:'/image-lossless-optimize' },
+        { title:'업무 지침을 Anki 복습 카드로 만들기', file:'guideline-flashcards.zip', link:'Anki 복습 카드 템플릿 ZIP 내려받기', command:'/guideline-flashcards' },
+        { title:'NetworkX 방식으로 부품 공급 중단 영향 찾기', file:'supply-impact.zip', link:'부품 공급 영향 분석 ZIP 내려받기', command:'/supply-impact CELL-01' },
+        { title:'DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기', file:'receipt-reconcile.zip', link:'발주·입고 대조 ZIP 내려받기', command:'/receipt-reconcile' },
+        { title:'DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기', file:'report-snapshot.zip', link:'주간 보고서 판본 재현 ZIP 내려받기', command:'/report-snapshot' },
+        { title:'scikit-learn 방식으로 부품 불량 예측 모델 검증하기', file:'part-defect-eval.zip', link:'부품 불량 예측 검증 ZIP 내려받기', command:'/part-defect-eval' },
+        { title:'웹 대시보드 사이트 제작기', file:'web-dashboard-site-maker.zip', link:'대시보드 제작기 ZIP 내려받기', command:'/web-dashboard-site' },
       ];
       await registerBrowserAccount(context);
       if (useWorker) await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
@@ -150,9 +160,81 @@ try {
         await selection.press('Enter');
         await expect(selection).toHaveAttribute('aria-pressed','true');
         await expect(preview.getByRole('heading',{name:project.title,exact:true})).toBeVisible();
+        await expect(preview.locator('code')).toHaveText(project.command);
         await expect(preview.getByRole('img')).toHaveAttribute('src','/project-previews/' + project.file.replace(/\.zip$/,'.png'));
         await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         await expect(preview.getByRole('img')).toHaveCSS('object-fit','contain');
+        if (project.file === 'guideline-flashcards.zip') {
+          const ankiDescription = preview.getByText('Anki(안키)는 질문과 답을 카드로 만들어, 기억이 흐려질 때쯤 다시 보여 주는 복습 기능입니다.');
+          await expect(ankiDescription).toBeVisible();
+          await expect(ankiDescription).toContainText('이 기능을 써 보려면 ‘업무 지침을 Anki 복습 카드로 만들기’ 예제를 실행하세요.');
+          await expect(ankiDescription).toContainText('cards.tsv를 Anki에 가져와 복습하세요.');
+          const ankiGuide = preview.getByRole('link',{name:'Anki 공식 파일 가져오기 안내 (새 창)',exact:true});
+          await expect(ankiGuide).toHaveAttribute('href','https://docs.ankiweb.net/manual/importing/text-files');
+          await expect(ankiGuide).toHaveAttribute('target','_blank');
+          await expect(preview.getByRole('listitem').last()).toHaveText('cards.tsv를 Anki에 가져와 복습');
+        }
+        if (project.file === 'supply-impact.zip') {
+          const supplyDescription = preview.getByText('NetworkX는 연결 관계를 그래프로 나타내고 분석하는 Python 라이브러리입니다.');
+          await expect(supplyDescription).toBeVisible();
+          await expect(supplyDescription).toContainText('점 하나는 부품이나 제품 하나입니다. A → B는 B를 만들 때 A가 들어간다는 뜻입니다.');
+          await expect(supplyDescription).toContainText('배터리 셀 → 휴대 조명(4행)은 직접 영향');
+          await expect(supplyDescription).toContainText('배터리 셀 → 배터리 팩 → 휴대 센서(2·3행)는 간접 영향');
+          await expect(supplyDescription).toContainText('Python 표준 라이브러리');
+          await expect(supplyDescription).toContainText('화살표 수가 가장 적은 경로를 최단 경로로 표시');
+          await expect(supplyDescription).toContainText('화살표마다 원본 CSV 행으로 근거를 확인');
+          const networkxGuide = preview.getByRole('link',{name:'NetworkX 연결 추적 공식 문서 (새 창)',exact:true});
+          await expect(networkxGuide).toHaveAttribute('href','https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.descendants.html');
+          await expect(networkxGuide).toHaveAttribute('target','_blank');
+        }
+        if (project.file === 'receipt-reconcile.zip') {
+          const receiptDescription = preview.getByText('DuckDB는 이 PC의 CSV 같은 파일을 표로 읽고 분석하는 데이터베이스입니다.');
+          await expect(receiptDescription).toBeVisible();
+          await expect(receiptDescription).toContainText('두 CSV에서 발주번호와 발주항목번호가 모두 같은 행을 연결하면');
+          await expect(receiptDescription).toContainText('PO-1001 / 01은 발주 CSV 2행에 10개, 입고 CSV 2행에 6개, 3행에 2개가 기록돼 있습니다.');
+          await expect(receiptDescription).toContainText('입고 합계가 6 + 2 = 8개이므로 미입고는 2개입니다.');
+          await expect(receiptDescription).toContainText('4개 발주에 6개가 들어오면 2개 초과 입고입니다.');
+          await expect(receiptDescription).toContainText('두 CSV의 원본 행 번호');
+          await expect(receiptDescription).toContainText('Python 표준 라이브러리');
+          const duckdbGuide = preview.getByRole('link',{name:'DuckDB 표 연결 공식 문서 (새 창)',exact:true});
+          await expect(duckdbGuide).toHaveAttribute('href','https://duckdb.org/docs/2.0/sql/query_syntax/from#joins');
+          await expect(duckdbGuide).toHaveAttribute('target','_blank');
+        }
+        if (project.file === 'report-snapshot.zip') {
+          const snapshotDescription = preview.getByText('DVC(Data Version Control)는 데이터의 변경 이력을 기록하고', {exact:false});
+          await expect(snapshotDescription).toBeVisible();
+          await expect(snapshotDescription).toContainText('데이터 판본은 특정 시점에 저장해 둔 데이터의 사본입니다.');
+          await expect(snapshotDescription).toContainText('원본 CSV, 집계 규칙, 당시 결과표를 ZIP 하나에 보관');
+          const snapshotExample = preview.getByText('작업 CSV에서 12월 2일 서울 수량을', {exact:false});
+          await expect(snapshotExample).toBeVisible();
+          await expect(snapshotExample).toContainText('40개에서 51개로 바꾸면');
+          await expect(snapshotExample).toContainText('100 + 51 + 100 = 251개');
+          await expect(snapshotExample).toContainText('ZIP 안의 CSV에 당시 집계 규칙을 적용하면 100 + 40 + 100 = 240개');
+          const snapshotHash = preview.getByText('파일 해시는 파일 내용으로 만든 지문입니다.', {exact:false});
+          await expect(snapshotHash).toBeVisible();
+          await expect(snapshotHash).toContainText('ZIP 안에서 수량을 40개에서 51개로 바꾸면 지문이 달라집니다.');
+          await expect(snapshotHash).toContainText('CSV·집계 규칙·당시 결과표의 SHA-256을 저장 당시 값과 먼저 대조');
+          await expect(snapshotHash).toContainText('세 해시와 재계산한 결과표 전체가 모두 일치해야 재현 성공');
+          await expect(snapshotHash).toContainText('Python 표준 라이브러리');
+          await expect(preview.getByRole('listitem').filter({hasText:'저장한 판본 ZIP을 지정해 재현'})).toBeVisible();
+          const dvcGuide = preview.getByRole('link',{name:'DVC 데이터 판본 관리 공식 문서 (새 창)',exact:true});
+          await expect(dvcGuide).toHaveAttribute('href','https://doc.dvc.org/example-scenarios/versioning-data-and-models');
+          await expect(dvcGuide).toHaveAttribute('target','_blank');
+        }
+        if (project.file === 'part-defect-eval.zip') {
+          const training = preview.getByText('scikit-learn은 데이터를 학습해 예측하는 Python 라이브러리입니다.', {exact:false});
+          await expect(training).toContainText('학습 Agent는 학습 CSV로');
+          await expect(training).toContainText('얕은 결정 트리');
+          const assessment = preview.getByText('평가 Agent는 학습에 쓰지 않은 제조 로트의 평가 CSV에서 두 모델을 비교합니다.', {exact:false});
+          await expect(assessment).toBeVisible();
+          await expect(assessment).toContainText('두 모델 모두 20건 중 18건을 맞혔습니다.');
+          await expect(assessment).toContainText('기준선은 불량 2건을 모두 놓쳤고, 결정 트리는 불량 2건을 찾고 정상 2건을 불량으로 표시했습니다.');
+          await expect(preview.getByText('결과 ZIP에서 정확도, 불량 발견·누락·오탐과 원본 행별 예측을 확인할 수 있습니다.')).toBeVisible();
+          await expect(preview.getByRole('listitem').filter({hasText:'OpenCode에서 학습 Agent와 평가 Agent 실행'})).toBeVisible();
+          const classificationGuide = preview.getByRole('link',{name:'scikit-learn 분류 평가 공식 예제 (새 창)',exact:true});
+          await expect(classificationGuide).toHaveAttribute('href','https://scikit-learn.org/stable/auto_examples/model_selection/plot_confusion_matrix.html');
+          await expect(classificationGuide).toHaveAttribute('target','_blank');
+        }
         const downloadEvent = page.waitForEvent('download');
         await preview.getByRole('link',{name:project.link}).press('Enter');
         const download = await downloadEvent;
@@ -170,6 +252,26 @@ try {
       await projectList.getByRole('button',{name:'웹 대시보드 사이트 제작기',exact:true}).press('Enter');
       await expect(preview.getByRole('link',{name:'대시보드 제작기 ZIP 내려받기'})).toBeVisible();
       await expect(referenceDemo).toBeVisible();
+      await projectList.getByRole('button',{name:'Agent 답변 변경 검증기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'답변 변경 검증기 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'고객 문의 분류 결과 검토하기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'문의 분류 검토 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'대시보드에 넣기 전 주문 CSV 검수하기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'주문 CSV 검수 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'이미지 무손실 최적화',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'이미지 최적화 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'업무 지침을 Anki 복습 카드로 만들기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'Anki 복습 카드 템플릿 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'NetworkX 방식으로 부품 공급 중단 영향 찾기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'부품 공급 영향 분석 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'발주·입고 대조 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기',exact:true}).press('Enter');
+      await expect(preview.getByText('100 + 40 + 100 = 240개', {exact:false})).toBeVisible();
+      await expect(preview.getByRole('link',{name:'주간 보고서 판본 재현 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'scikit-learn 방식으로 부품 불량 예측 모델 검증하기',exact:true}).press('Enter');
+      await expect(preview.getByRole('img')).toHaveAttribute('src','/project-previews/part-defect-eval.png');
+      await expect(preview.getByRole('link',{name:'부품 불량 예측 검증 ZIP 내려받기',exact:true})).toBeVisible();
       const splitList = await projectList.boundingBox();
       const splitPreview = await preview.boundingBox();
       assert.ok(splitList && splitPreview && splitPreview.y >= splitList.y + splitList.height, '분할 창에는 목록 아래에 미리보기가 있어야 합니다.');

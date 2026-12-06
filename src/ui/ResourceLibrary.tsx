@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Text } from '@astryxdesign/core/Text';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { ArrowLeft, BookOpen, ChevronRight, Database, FileText, LockKeyhole, Plus, Search, Trash2, Unplug } from 'lucide-react';
 import TrashList, { type TrashEntry } from './TrashList';
@@ -11,6 +14,7 @@ import {useResourceLeave, type ResourceLeaveGuard} from './use-resource-leave';
 import {rememberResourceList,rememberResourceViewport,resourceListKey,resourceListPosition,type ResourceKind as Kind,type ResourceListPosition,type ResourceRoute} from './resource-navigation';
 import './ResourceLibrary.css';
 import type {MaterialLesson} from '../domain/optional-lesson-materials';
+import type {OfficialCatalogItem} from '../domain/official-catalog';
 import {assetNumber, duplicateAssetNames} from './resource-labels';
 import {useCopyField, type CopyResult} from './use-copy-field';
 
@@ -26,7 +30,12 @@ interface SkillImport {
 interface Props {
   assets:AssetItem[]; onChange:()=>Promise<void>; api:(action:string,data?:any)=>Promise<any>;
   sharedCatalog?:boolean;
-  onConnect?:(asset:AssetItem, version:number)=>void;
+  officialItems?:ReadonlyMap<string, OfficialCatalogItem>;
+  officialOnly?:boolean;
+  officialLoading?:boolean;
+  officialManagement?:ReactNode;
+  onOfficialOnlyChange?:(value:boolean)=>void;
+  onConnect?:(asset:AssetItem, version:number, opener?:HTMLElement)=>void;
   onOpenCopy?:(asset:AssetItem)=>void;
   folderLink:ReactNode; onDeleted:(item:AssetItem)=>void;
   onRoute:(route:ResourceRoute,replace?:boolean)=>void;
@@ -203,10 +212,12 @@ export function AssetTrash({folderLink, onRestore}: {
   </section>;
 }
 
-export default function ResourceLibrary({assets,onChange,api,initial,initialVersion,token,isAdmin,folderLink,onDeleted,onRoute,searchRef,onReceive,leaveGuard,sharedCatalog=false,onConnect,onOpenCopy}:Props) {
+export default function ResourceLibrary({assets,onChange,api,initial,initialVersion,token,isAdmin,folderLink,onDeleted,onRoute,searchRef,onReceive,leaveGuard,sharedCatalog=false,officialItems,officialOnly=false,officialLoading=false,officialManagement,onOfficialOnlyChange,onConnect,onOpenCopy}:Props) {
   const [filters,setFilters]=useState(resourceListPosition);
   const {kind:kindFilter,query}=filters;
-  const scope=sharedCatalog && filters.scope!=='shared'?'public':filters.scope;
+  const showOfficial=sharedCatalog && officialOnly;
+  const scope=sharedCatalog && (showOfficial||filters.scope!=='shared')?'public':filters.scope;
+  const shownKind=showOfficial?'skill':kindFilter;
   const sectionTitle=sharedCatalog?'공유 도구 및 자료':'도구 및 자료';
   const library=useRef<HTMLElement>(null);
   const [mode,setMode]=useState<'list'|'view'|'create'|'edit'|'loading'>(initial?'loading':'list');
@@ -274,6 +285,10 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     setFilters(next);
     rememberResourceList(next);
   }
+  function selectScope(next:ResourceListPosition['scope']) {
+    if(next==='shared'&&showOfficial)onOfficialOnlyChange?.(false);
+    filterList({scope:next,focus:'scope-'+next});
+  }
   function switchCatalogTab(event:KeyboardEvent<HTMLDivElement>){
     if(event.altKey||event.ctrlKey||event.metaKey)return;
     let next:'public'|'shared';
@@ -285,7 +300,7 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     }
     event.preventDefault();
     event.currentTarget.querySelector<HTMLButtonElement>('[data-resource-return="scope-'+next+'"]')?.focus();
-    filterList({scope:next,focus:'scope-'+next});
+    selectScope(next);
   }
   useLayoutEffect(()=>{
     if(initial||mode!=='list')return;
@@ -335,7 +350,7 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       window.removeEventListener('popstate',saveViewport,true);
       window.removeEventListener('pagehide',saveViewport);
     };
-  },[initial,mode,searchInput]);
+  },[initial,mode,searchInput,showOfficial]);
   useEffect(()=>{
     if (!deleteTarget) return;
     let current=true;
@@ -631,10 +646,23 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
     }catch(e){if(seq===requestNumber.current)setErr(message(e));}finally{if(seq===requestNumber.current)setBusy(false);}
   }
   const scoped=assets.filter(a=>scope==='all'||scope==='mine'&&a.mine||scope==='shared'&&!a.mine&&a.visibility==='link'||scope==='public'&&a.visibility==='public');
-  const list=scoped.filter(a=>(kindFilter==='all'||a.kind===kindFilter) && a.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  function officialSkill(asset:AssetItem) {
+    if(!sharedCatalog||asset.kind!=='skill'||asset.visibility!=='public')return;
+    const entry=officialItems?.get(asset.id);
+    if(entry?.version===asset.version)return entry;
+  }
+  const term=query.trim().toLocaleLowerCase();
+  const list=scoped.filter(asset=>{
+    if(shownKind!=='all'&&asset.kind!==shownKind)return false;
+    const official=officialSkill(asset);
+    return (!showOfficial||Boolean(official))&&
+      (asset.name.toLocaleLowerCase().includes(term)||official?.description.toLocaleLowerCase().includes(term));
+  });
   const duplicates=duplicateAssetNames(list);
-  const hasFilters=Boolean(query.trim()||kindFilter!=='all');
+  const hasFilters=Boolean(term||kindFilter!=='all'||showOfficial);
+  const loadingOfficial=showOfficial&&officialLoading&&list.length===0;
   function resetFilters() {
+    if(showOfficial)onOfficialOnlyChange?.(false);
     filterList({kind:'all',query:'',focus:'search'});
     searchInput.current?.focus();
   }
@@ -683,6 +711,7 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       await readDetail(initial,initialVersion,token);
       requestAnimationFrame(()=>heading.current?.focus());
     }}>다시 불러오기</button>}
+    {sharedCatalog&&mode==='list'&&officialManagement}
     {mode==='list'&&<section className="rl-list-surface" aria-label="자료 찾기">
       <aside className="rl-index" aria-label="자료 색인">
       <h2>자료 범위</h2>
@@ -690,25 +719,42 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
         onKeyDown={sharedCatalog?switchCatalogTab:undefined}>{(sharedCatalog?catalogScopes:libraryScopes).map(([key,label])=>
         <button key={key} data-resource-return={'scope-'+key}
           {...(sharedCatalog?{role:'tab',id:'catalog-scope-'+key,'aria-selected':scope===key,'aria-controls':'catalog-results',tabIndex:scope===key?0:-1}:{'aria-pressed':scope===key})}
-          onClick={()=>filterList({scope:key,focus:'scope-'+key})}>{label}</button>)}</div>
+          onClick={()=>selectScope(key)}>{label}</button>)}</div>
       </aside>
       <div className="rl-register" {...(sharedCatalog?{id:'catalog-results',role:'tabpanel','aria-labelledby':'catalog-scope-'+scope}:{})}>
       <div className="rl-filter"><label className="rl-field rl-search"><span>검색</span><span className="rl-search-control"><Search size={17} aria-hidden="true"/>
-        <input ref={searchInput} data-resource-return="search" type="search" placeholder="이름으로 찾기" value={query} onChange={e=>filterList({query:e.target.value})}/></span></label>
-        <Field label="종류"><select data-resource-return="kind" aria-label="종류" value={kindFilter} onChange={e=>filterList({kind:e.target.value as Kind|'all'})}><option value="all">모든 종류</option>
+        <input ref={searchInput} data-resource-return="search" type="search" placeholder={sharedCatalog&&scope==='public'?'이름이나 공식 Skill 용도로 찾기':'이름으로 찾기'} value={query} onChange={e=>filterList({query:e.target.value})}/></span></label>
+        <Field label="종류"><select data-resource-return="kind" aria-label="종류" value={shownKind} disabled={showOfficial} onChange={e=>filterList({kind:e.target.value as Kind|'all'})}><option value="all">모든 종류</option>
         {Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
-        <span className="rl-result-count" role="status">자료 {list.length.toLocaleString()}개</span></div>
-      {list.length?<div className="rl-table-scroll"><div className="rl-column-head" aria-hidden="true"><span>이름</span><span>종류</span><span>자료판</span><span>공유 범위</span></div>
-        <ul className="rl-assets" aria-label="자료 목록">{list.map(a=><li key={a.id}><button className="rl-asset-open" data-resource-return={a.id} disabled={busy} onClick={()=>onRoute({id:a.id,edition:String(a.version)})}>
-        <span className="rl-name"><KindIcon kind={a.kind}/><span><strong>{a.name}</strong>{a.exampleLesson&&<small>실습 예제 (원본 1판)</small>}{duplicates.has(a.name)&&<small>자료 번호 {assetNumber(a.id)}</small>}</span></span>
-        <span className="rl-kind-label">{labels[a.kind]}</span><span className="rl-edition">{a.version}판</span>
-        <span className="rl-scope-label">{scopes[a.visibility]}</span><ChevronRight className="rl-open-arrow" size={16} aria-hidden="true"/></button>
-        {!sharedCatalog&&a.mine&&<button type="button" className="rl-delete" aria-label={a.name+' 삭제'} disabled={busy}
-          onClick={event=>askDelete(a,event.currentTarget)}><Trash2 size={16} aria-hidden="true"/></button>}</li>)}</ul></div>:
-        sharedCatalog&&!scoped.length?<div className="rl-empty"><h2>{scope==='shared'?'직접 받은 자료가 없습니다':'모두에게 공개된 자료가 없습니다'}</h2>
+        {sharedCatalog&&scope==='public'&&onOfficialOnlyChange&&<CheckboxInput className="rl-official-filter" label="공식만 보기"
+          data-resource-return="official" value={showOfficial} onChange={onOfficialOnlyChange}/>}
+        <span className="rl-result-count" role="status">{loadingOfficial?'공식 Skill을 확인하는 중입니다.':`자료 ${list.length.toLocaleString()}개`}</span></div>
+      {loadingOfficial?null:list.length?<div className="rl-table-scroll"><div className="rl-column-head" aria-hidden="true"><span>이름</span><span>종류</span><span>자료판</span><span>공유 범위</span></div>
+        <ul className="rl-assets" aria-label="자료 목록">{list.map(asset=>{
+          const official=officialSkill(asset);
+          const connectTitle=sharedCatalog&&asset.kind==='skill'&&onConnect?'shared-skill-'+asset.id:undefined;
+          return <li key={asset.id}>
+            <button className="rl-asset-open" data-resource-return={asset.id} disabled={busy} onClick={()=>onRoute({id:asset.id,edition:String(asset.version)})}>
+              <span className="rl-name"><KindIcon kind={asset.kind}/><span>
+                <strong><Text id={connectTitle} type="inherit" color="inherit">{asset.name}</Text>{official&&<> <Text color="accent" size="sm" weight="semibold">공식</Text></>}</strong>
+                {official&&<small>{official.description}</small>}
+                {asset.exampleLesson&&<small>실습 예제 (원본 1판)</small>}
+                {duplicates.has(asset.name)&&<small>자료 번호 {assetNumber(asset.id)}</small>}
+              </span></span>
+              <span className="rl-kind-label">{labels[asset.kind]}</span><span className="rl-edition">{asset.version}판</span>
+              <span className="rl-scope-label">{scopes[asset.visibility]}</span><ChevronRight className="rl-open-arrow" size={16} aria-hidden="true"/>
+            </button>
+            {connectTitle&&onConnect&&<Button className="rl-connect-skill" label="내 Workflow에 연결" size="sm"
+              aria-haspopup="dialog" aria-describedby={connectTitle} data-resource-return={'connect-'+asset.id} isDisabled={busy}
+              onClick={event=>onConnect(asset,asset.version,event.currentTarget)}/>}
+            {!sharedCatalog&&asset.mine&&<button type="button" className="rl-delete" aria-label={asset.name+' 삭제'} disabled={busy}
+              onClick={event=>askDelete(asset,event.currentTarget)}><Trash2 size={16} aria-hidden="true"/></button>}
+          </li>;
+        })}</ul></div>:
+        sharedCatalog&&!showOfficial&&!scoped.length?<div className="rl-empty"><h2>{scope==='shared'?'직접 받은 자료가 없습니다':'모두에게 공개된 자료가 없습니다'}</h2>
           {scope==='shared'&&<p>받은 비밀 링크를 열면 이곳에서 자료를 다시 찾을 수 있습니다.</p>}</div>:
-        <div className="rl-empty"><h2>{assets.length?'조건에 맞는 자료가 없습니다':'아직 등록한 자료가 없습니다'}</h2>
-          <p>{assets.length?'범위, 종류 또는 검색어를 바꿔 보세요.':'안내문을 등록하거나 SKILL.md 파일을 가져와 시작하세요.'}</p>
+        <div className="rl-empty"><h2>{showOfficial?'조건에 맞는 공식 Skill이 없습니다':assets.length?'조건에 맞는 자료가 없습니다':'아직 등록한 자료가 없습니다'}</h2>
+          <p>{showOfficial||assets.length?'범위, 종류 또는 검색어를 바꿔 보세요.':'안내문을 등록하거나 SKILL.md 파일을 가져와 시작하세요.'}</p>
           {!assets.length&&!sharedCatalog&&!hasFilters&&<div className="rl-first-files">{(['document','skill'] as const).map(id=>
             <button key={id} type="button" data-resource-return={'first-'+id} onClick={()=>start(id)}>
               <KindIcon kind={id}/>{id==='document'?'원문 작성하기':'Skill 가져오기'}<ChevronRight size={16} aria-hidden="true"/>
@@ -769,12 +815,12 @@ export default function ResourceLibrary({assets,onChange,api,initial,initialVers
       {sharedCatalog&&<section className="rl-catalog-use" aria-label="선택한 판 사용">
         <p>Workflow에 연결하면 선택한 {detail.version}판을 사용합니다. 사본은 내 자료에 독립적으로 보관됩니다.</p>
         <div className="rl-actions">
-          {onConnect&&<button type="button" className="rl-primary" disabled={busy} onClick={()=>onConnect(detail.asset,detail.version)}>내 Workflow에 연결</button>}
+          {onConnect&&<button type="button" className="rl-primary" disabled={busy} onClick={event=>onConnect(detail.asset,detail.version,event.currentTarget)}>내 Workflow에 연결</button>}
           <button type="button" disabled={busy} onClick={()=>void copy()}>내 사본 만들기</button>
         </div>
       </section>}
       {(!sharedCatalog||kind==='skill'&&!!payload.files?.length)&&<div className="rl-actions rl-edition-actions">{canManage&&payload.builtin!=='library'&&detail.version===detail.asset.version&&<button disabled={busy} className="rl-primary" onClick={edit}>수정</button>}
-        {!sharedCatalog&&onConnect&&!detail.asset.mine&&detail.asset.releasedVersions?.includes(detail.version)&&<button type="button" className="rl-primary" disabled={busy} onClick={()=>onConnect(detail.asset,detail.version)}>내 Workflow에 연결</button>}
+        {!sharedCatalog&&onConnect&&!detail.asset.mine&&detail.asset.releasedVersions?.includes(detail.version)&&<button type="button" className="rl-primary" disabled={busy} onClick={event=>onConnect(detail.asset,detail.version,event.currentTarget)}>내 Workflow에 연결</button>}
         {!sharedCatalog&&<button disabled={busy} onClick={()=>void copy()}>이 버전의 사본 만들기</button>}
         {kind==='skill'&&payload.files?.length?<button onClick={()=>exportBundle(payload.files!,name)}>Skill ZIP 다운로드</button>:null}
         {canManage&&<button type="button" className="rl-delete" disabled={busy} onClick={event=>askDelete(detail.asset,event.currentTarget)}>

@@ -7,10 +7,40 @@ import tempfile
 import unittest
 import zipfile
 
+from generate_for_agent import generate
 from server.exporter import BLUEPRINT_FILES, build_project_zip
+from server.model import RequestError
 
 
 class ExportTests(unittest.TestCase):
+    def test_skill_generates_sample_and_user_fields_with_no_partial_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            destination = root / "output" / "generated-web-app.zip"
+            self.assertEqual(generate(destination=destination), destination)
+            with zipfile.ZipFile(destination) as archive:
+                spec = json.loads(archive.read("generated-web-app/project.json"))
+                self.assertEqual(spec["name"], "비품 대장")
+            source = root / "나의 설계.json"
+            definition = {
+                "name": "작업 기록",
+                "fields": [
+                    {"label": "작업명", "kind": "text", "required": True},
+                    {"label": "완료일", "kind": "date", "required": False},
+                ],
+            }
+            source.write_text(json.dumps(definition, ensure_ascii=False), encoding="utf-8-sig")
+            generate(source, destination)
+            with zipfile.ZipFile(destination) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(json.loads(archive.read("generated-web-app/project.json")), definition)
+            self.assertEqual(json.loads(source.read_text(encoding="utf-8-sig")), definition)
+            first = destination.read_bytes()
+            source.write_text('{"name":"잘못된 설계","fields":[]}', encoding="utf-8")
+            with self.assertRaises(RequestError):
+                generate(source, destination)
+            self.assertEqual(destination.read_bytes(), first)
+
     def project(self):
         return {"id": 12, "revision": 3, "updated_at": "2026-12-02T00:00:00Z", "name": '견적 "가" <A>',
                 "fields": [{"label": "비품/이름", "kind": "text", "required": True},

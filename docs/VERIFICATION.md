@@ -1,5 +1,177 @@
 # Windows 인수 검증 기록
 
+## scikit-learn 방식으로 부품 불량 예측 모델 검증하기 · 2026-12-07
+
+Windows x64 Python 3.13 환경에 배포 ZIP에 담긴 scikit-learn 1.9.1과 고정 의존성을 패키지 인덱스 없이 설치했다. 샘플 학습은 4개 제조 로트의 80건, 평가는 다른 2개 로트의 20건을 사용했다. 두 모델의 정확도는 18/20건(90%)이었다. 기준선은 불량 0/2건, 놓침 2건, 정상 오탐 0건을 기록했고 결정 트리는 불량 2/2건, 놓침 0건, 정상 오탐 2건을 기록했다. 평가 ZIP에서 원본 행과 부품별 두 예측을 대조했다. CLI 시험 5개에서 제조 로트·부품 중복, 변경된 후보, 원본 행과 입력 보존을 확인했다. [실행 안내](../examples/part-defect-eval/README.md) · [CLI 시험](../examples/part-defect-eval/tests/test_cli.py)
+
+위 결과 ZIP의 지표로 카탈로그 미리보기를 생성했다. Windows Chrome 1,280px·1,440px에서 키보드 선택, 비교 수치, ZIP 다운로드를 확인했고 640px·720px 분할 창에서 다운로드 링크를 확인했다. 프로덕션 빌드와 Astryx 검사도 통과했다. [미리보기](../public/project-previews/part-defect-eval.png) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+Windows OpenCode 1.19.6의 별도 프로필에 해당 버전의 준비된 SDK를 두고 PC 내부 모의 모델을 연결했다. 최종 배포 ZIP에서 동봉 Skill을 읽고 서로 다른 학습·평가 하위 세션을 순서대로 호출했다. 첫 실행에서 Python 환경을 오프라인으로 준비했고, 평가가 학습 모델과 같은 SHA-256을 받아 샘플 지표가 담긴 결과 ZIP을 만들었다. 한글·공백·앰퍼샌드가 있는 사용자 CSV 두 파일도 같은 흐름으로 처리했다. 모의 모델에 사용자 파일명이나 행 내용이 전달되지 않았고, 지정 도구 선택을 지원하지 않는 응답에서도 두 하위 Agent 호출을 확인했다. [네이티브 OpenCode 시험](../tests/part-defect-eval-native.mjs)
+
+## 로컬 OpenCode 예제 공유 Agent 8개 · 2026-12-07
+
+DVC를 포함한 예제 8개를 로컬 작업실의 기존 게시 계정에 각각 **모두에게 공개** 1판으로 게시했다. 공유 목록에서 사용할 수 있는 공개 Agent가 116개에서 124개로 늘어났다. 격리된 작업실에서 게시를 다시 실행해 같은 Agent ID와 판을 반환하는지 확인했다. [게시 명령](../scripts/publish-local-opencode-agents.ts)
+
+Windows Chrome의 별도 계정으로 8개 공개 행을 확인하고, **Agent 사용**을 키보드로 눌러 사용법을 열었다. 8개 다운로드는 배포 ZIP과 바이트 단위로 같았다. DVC 직접 공유 주소에서 1,280px·1,440px과 640px·720px 분할 창을 확인했다. 기본 작업실을 새 빌드로 재시작한 뒤에도 실제 주소에서 ZIP 8개가 배포 파일과 일치했다. 동봉 Skill 검사 2개와 DVC CLI 시험 7개가 통과했다. [공유 브라우저 시험](../tests/local-opencode-shared-agents-browser.ts)
+
+DVC 공유 사용법에 DVC·데이터 판본·파일 해시 설명과 지점별 비교표를 추가해 같은 공유 주소에 **모두에게 공개** 2판을 게시했다. Windows Chrome에서 1,280px·1,440px과 640px·720px 분할 창으로 표 머리글, 서울의 151개와 140개, 합계 251개와 240개 및 ZIP 다운로드를 확인했다. 게시 명령 재실행에서 같은 Agent ID와 2판을 확인했다. [공유 사용법](../src/domain/local-opencode-examples.ts) · [공유 브라우저 시험](../tests/local-opencode-shared-agents-browser.ts)
+
+DuckDB·NetworkX를 포함한 나머지 일곱 Agent의 사용법에 동봉 샘플의 입력 파일, 결과표와 산출물 안내를 넣고 기존 공유 주소에 모두에게 공개 2판으로 게시했다. Windows Chrome에서 일곱 표와 여덟 ZIP 다운로드를 확인했고, DuckDB와 NetworkX 표는 640px·720px 분할 창에서도 확인했다. 일곱 예제의 로컬 CLI 시험 33개와 TypeScript 검사가 통과했다. [공유 사용법](../src/domain/local-opencode-examples.ts) · [공유 브라우저 시험](../tests/local-opencode-shared-agents-browser.ts)
+
+## DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기 · 2026-12-07
+
+배포 ZIP을 Windows의 새 폴더에 풀어 샘플을 보관했다. 지정 주간에 서울 140개, 부산 100개로 합계 240개를 기록했고, 작업 CSV의 12월 2일 서울 수량을 40개에서 51개로 바꿔 새로 보관하면 251개가 나왔다. 이전 판본을 다시 실행하자 원본·규칙·당시 결과의 SHA-256이 일치했고, 재계산 결과표가 당시 결과표와 바이트 단위로 일치해 240개가 재현됐다. 판본 ZIP의 바이트는 재현 후에도 같았다. [샘플 CSV](../examples/report-snapshot/sample-week.csv) · [재현 미리보기](../public/project-previews/report-snapshot.png)
+
+Python CLI 시험 7개에서 원본 해시 불일치, 해시를 맞췄어도 재계산 결과가 다른 경우, 미지원 계산 버전, 중복 ZIP 항목, 출력 경로 충돌이 성공으로 표시되지 않는 것을 확인했다. 추출한 배포본을 다시 묶은 ZIP은 원래 배포본과 바이트 단위로 같았다. 배포 설정에는 외부 MCP와 외부 Skill 경로가 없다. [CLI 시험](../examples/report-snapshot/tests/test_cli.py) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+Windows OpenCode 1.19.6의 별도 프로필에서 PC 내부 모의 모델을 연결해 동봉 Skill을 호출했다. 기본 샘플 보관과 한글·공백·앰퍼샌드가 있는 경로의 CSV 및 규칙 보관, 이전 판본 ZIP 재현을 확인했다. 작업 CSV를 바꾼 뒤에도 기존 판본을 통해 240개가 나왔고, 해당 결과에서 만든 미리보기는 공개 파일과 바이트 단위로 같았다. 해시 불일치와 재계산 결과 불일치는 각각 별도로 표시됐고 두 경우 모두 재현에 실패했다. 기본 로컬 모델의 추론은 검증 범위에 포함하지 않았다.
+
+Windows Chrome 1,280px·1,440px 창에서 키보드 선택, 미리보기, 실행 명령과 최종 ZIP 다운로드를 확인했다. 640px·720px 분할 창에서도 다운로드 링크가 표시됐다. Studio 자동 시험 684개, 프로덕션 빌드와 Astryx 검사가 통과했다. [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+DVC를 포함한 제목과 설명을 추가한 뒤 Windows Chrome에서 새 제목, 251개와 240개가 나오는 과정, 해시 설명, 공식 문서 링크와 갱신한 ZIP 다운로드를 확인했다. 배포 ZIP 안의 설명서와 동봉 Skill 제목을 대조했고 ZIP 시험 2개와 Python CLI 시험 7개가 통과했다. [ZIP 설명서](../examples/report-snapshot/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+데이터 판본과 해시 설명을 보완한 뒤 Windows Chrome 1,280px·1,440px에서 두 계산식과 해시 대조 설명을 확인했다. 640px·720px 분할 창에서 이전 판본의 계산식과 다운로드 링크를 확인했다. 내려받은 ZIP은 배포 파일과 일치했고, 동봉 설명서에는 서울·부산 수량과 합계의 비교표가 들어 있었다. [ZIP 설명서](../examples/report-snapshot/README.md) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+## DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기 · 2026-12-07
+
+동봉 샘플을 실행해 `PO-1001 / 01`의 발주 10개와 분할 입고 6개·2개를 대조했다. 결과는 미입고 2개, 발주 CSV 2행, 입고 CSV 2행·3행이었다. `PO-1001 / 02`는 미입고 5개, `PO-1002 / 01`은 초과 입고 2개였다. 연결할 발주 기록이 없는 입고는 입고 CSV 5행과 함께 검토표에 저장됐다. 카탈로그 미리보기는 이 결과의 CSV로 만들었고 OpenCode 실행 결과로 재생성한 이미지와 바이트 단위로 일치했다. [샘플 미리보기](../public/project-previews/receipt-reconcile.png)
+
+Windows OpenCode 1.19.6에서 PC 내부 모의 모델을 사용해 ZIP에 동봉된 Skill을 실제로 호출했다. 샘플과 한글·공백·앰퍼샌드 경로에 저장한 별도 발주·입고 CSV에서 Agent의 수량 및 원본 행이 결과표와 일치했고, 두 입력 파일의 바이트가 보존됐다. 기본 로컬 모델의 추론은 검증 범위에 포함하지 않았다. 추출본으로 재생성한 배포 ZIP은 원래 ZIP과 바이트 단위로 같았고, 외부 MCP나 외부 Skill 경로 설정이 없었다. [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+Python CLI 시험 7개에서 두 파일의 원본 행 범위, 분할 입고, 동일 입고 중복 제외, 상충 기록 보류, 잘못된 수량과 인코딩을 확인했다. Studio 자동 시험 684개, 프로덕션 빌드와 Astryx 검사가 통과했다. Windows Chrome 1,280px·1,440px 및 640px·720px 분할 창에서 카탈로그 선택, 미리보기와 최종 ZIP 다운로드를 확인했다. [CLI 시험](../examples/receipt-reconcile/tests/test_cli.py) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+DuckDB 안내 개정에서는 로컬 CSV 읽기, 항목별 합산과 표 연결을 공식 문서와 대조했다. 카탈로그·동봉 설명서·미리보기에서 발주번호와 발주항목번호를 연결 기준으로 안내하고, 6개와 2개의 분할 입고 및 별도 항목의 초과 입고를 샘플과 대조했다. 최종 ZIP에서 실행한 결과는 기존 OpenCode 시험의 결과 ZIP과 바이트 단위로 일치했다. Windows Chrome에서 새 제목, 두 계산 예시, 미리보기와 최종 ZIP 다운로드를 확인했다. [동봉 설명서](../examples/receipt-reconcile/README.md) · [DuckDB 공식 로컬 파일 안내](https://duckdb.org/docs/2.0/quickstart)
+
+두 CSV 연결 설명을 보강한 뒤, 발주 CSV 2행과 입고 CSV 2행·3행의 `PO-1001 / 01`을 연결해 `6 + 2 = 8`, `10 − 8 = 2`를 보여 주는지 확인했다. Windows Chrome에서 카탈로그 설명과 최종 ZIP 다운로드를 검증했다. 동봉 설명서의 세 행을 샘플 원본과 대조했고, 새 ZIP에서 다시 실행한 샘플 결과는 기존 결과와 바이트 단위로 일치했다. [동봉 설명서](../examples/receipt-reconcile/README.md#두-csv를-어떻게-연결하나요) · [미리보기](../public/project-previews/receipt-reconcile.png)
+
+## NetworkX 방식으로 부품 공급 중단 영향 찾기 · 2026-12-07
+
+배포 ZIP을 Windows의 새 폴더에 풀고 동봉 샘플을 실행했다. 배터리 셀 `CELL-01`에서 휴대 조명은 직접 영향 1건으로 4행을, 휴대 센서는 간접 영향 1건으로 2행과 3행을 가리켰다. 결과 CSV를 읽어 카탈로그 미리보기를 그렸다. 배포본에서 다시 만든 ZIP은 바이트 단위로 일치했고, 설정에 외부 MCP와 외부 Skill 경로가 없었다. [샘플 입력](../examples/supply-impact/sample-parts.csv) · [카탈로그 미리보기](../public/project-previews/supply-impact.png) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+Python CLI 시험 7개에서 대상 부품 변경, 최단 경로와 동률 순서, 중복 관계의 근거 보존, 여러 줄 CSV 레코드의 실제 줄 번호, 순환 관계의 결과 보류, 잘못된 부품 ID의 이전 결과 보존을 확인했다. [CLI 시험](../examples/supply-impact/tests/test_cli.py)
+
+Windows OpenCode 1.19.6의 별도 프로필에서 이 PC의 모의 모델로 ZIP에 동봉된 Skill을 호출했다. 샘플과 한글·공백·앰퍼샌드가 있는 경로의 사용자 CSV가 각각 직접·간접 제품, 최단 경로와 원본 행을 Agent의 응답에 전달했다. 사용자 CSV의 원본 바이트가 유지됐다. 사용자의 로컬 추론 모델에 연결한 시험은 생략했다.
+
+Windows Chrome의 1,280px·1,440px 창에서 키보드 선택, 명령, 미리보기와 배포 ZIP의 바이트 일치를 확인했다. 640px·720px 분할 창에서도 다운로드 링크에 접근할 수 있었다. Studio 자동 시험 684개, 프로덕션 빌드와 Astryx 검사가 통과했다. [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+NetworkX 안내 개정에서는 그래프의 연결 탐색과 연결 수 기준 최단 경로를 공식 문서와 대조했다. 카탈로그와 동봉 설명서에 적용 방법을 설명하고, 샘플 미리보기에 직접 영향 1단계와 간접 영향 2단계를 표시했다. 새 배포 ZIP에서 샘플을 실행한 결과는 기존 OpenCode 시험 결과와 바이트 단위로 일치했다. Windows Chrome에서 개정된 제목과 설명, 미리보기와 최종 ZIP 다운로드를 확인했다. [동봉 설명서](../examples/supply-impact/README.md) · [NetworkX 최단 경로 문서](https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html)
+
+그래프 설명을 보강한 배포본에서는 배터리 셀에서 휴대 조명과 휴대 센서로 이어지는 두 경로를 카탈로그, 미리보기와 동봉 설명서에 대조했다. Windows Chrome에서 점·화살표의 설명, 두 경로와 원본 행 표시, 최단 경로 안내와 최종 ZIP 다운로드를 확인했다. 최종 ZIP에서 재실행한 샘플 결과가 기존 OpenCode 시험 결과와 바이트 단위로 일치했다. Astryx 재검사는 결과 반환이 지연되어 종료했다. [샘플 미리보기](../public/project-previews/supply-impact.png) · [동봉 설명서](../examples/supply-impact/README.md#배터리-셀로-그래프-읽기)
+
+## 업무 지침을 Anki 복습 카드로 만들기 · 2026-12-06
+
+Windows OpenCode 1.19.6의 별도 프로필에서 PC 내부 모의 모델을 연결하고 배포 ZIP의 동봉 Skill을 호출했다. `cards.tsv`의 답변 1건을 샘플 3행과 대조했다. 샘플 5행의 대체 승인 절차는 `evidence.tsv`에 **확인 필요** 1건으로 남았다. 한글·공백·앰퍼샌드가 있는 경로의 Markdown에서도 카드 답변에 원문 조건과 예외가 함께 들어가고 원본 파일이 보존됐다. 추출본을 다시 묶은 ZIP은 배포본과 바이트 단위로 일치했다. 카탈로그 미리보기는 동봉 샘플의 결과 TSV에서 만들었다. 기본 로컬 모델의 추론은 이번 검증에 포함되지 않았다. [샘플](../examples/guideline-flashcards/sample-guidelines.md) · [카탈로그 미리보기](../public/project-previews/guideline-flashcards.png)
+
+Python CLI 시험 5개에서 원문 줄 번호·CRLF·인용부호 보존, 별도 절의 예외 포함, 근거가 부족하거나 후보가 누락된 항목, 외부 모델 주소 거부, 실행 실패 시 기존 결과 보존을 확인했다. 동봉 Skill 시험과 Studio 자동 시험 684개가 통과했다. 배포 ZIP에는 외부 MCP와 외부 Skill 경로 설정이 없다. [CLI 시험](../examples/guideline-flashcards/tests/test_cli.py) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+Windows Chrome의 1,280px·1,440px 창에서 새 항목을 키보드로 선택해 명령, 미리보기와 내려받은 ZIP의 바이트를 확인했다. 640px·720px 분할 창에서도 다운로드 링크에 접근할 수 있었다. 프로덕션 빌드와 Astryx 검사가 통과했다. [카탈로그 브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+Anki 안내 개정에서는 카탈로그 제목과 복습 방식 설명, 공식 가져오기 링크, 샘플 미리보기, 동봉 설명서를 대조했다. 샘플 UTF-8 TSV의 질문·답변 두 열과 안내에 적힌 탭 구분 및 노트 유형을 공식 매뉴얼에서 확인했다. 이 PC에 데스크톱 Anki 설치본이 없어 앱에서 직접 가져오는 시험은 생략했다. [동봉 설명서](../examples/guideline-flashcards/README.md) · [Anki 공식 가져오기 안내](https://docs.ankiweb.net/manual/importing/text-files)
+
+카탈로그와 배포 ZIP의 설명서에서 Anki 복습 기능을 먼저 소개하고, 같은 기능을 업무 지침 예제로 실습하는 흐름을 확인했다. Windows Chrome의 1,280px·1,440px 창에서 새 설명과 다운로드 파일을 대조했다. 배포 ZIP 안의 설명서도 원본과 일치했다. [카탈로그](../src/ui/guide/TemplateIndex.tsx) · [동봉 설명서](../examples/guideline-flashcards/README.md)
+
+## 이미지 무손실 최적화 · 2026-12-06
+
+별도 Windows OpenCode 1.19.6 프로필에서 PC 내부 모의 모델로 ZIP에 동봉된 Skill을 호출했다. 실행기가 동봉 PNG의 저장 형식과 1,672×941 해상도, 픽셀 데이터를 보존하며 **2,043,733 → 1,792,661바이트(12.28% 절감)**로 줄였다. 이미 최적화한 `photo.jpg`는 **원본 유지**로 보고했다. 한글·공백·앰퍼샌드가 있는 경로의 JPEG는 동봉 실행기로 실제 최적화했다. 디코딩한 픽셀과 EXIF·ICC 보존을 포함한 Python 시험 세 개를 통과했다. 추출본으로 다시 만든 배포 ZIP은 바이트 단위로 일치했고 외부 MCP 설정과 외부 Skill 경로는 없었다. [실행 시험](../examples/image-lossless-optimize/tests/test_cli.py) · [JPEG 실행기 출처](../examples/image-lossless-optimize/bin/PROVENANCE.md)
+
+카탈로그 미리보기는 위 Agent 실행의 `report.csv`, 동봉 원본, 결과 ZIP의 사본을 사용해 그렸다. 샘플 사진은 내장 ImageGen으로 생성했다. 그림 지시는 시안 왼쪽의 아이보리 화분과 베이지색 노트, 부드러운 일광의 정물 장면을 글자와 비교 화면 없이 한 장의 가로 사진으로 만드는 것이었다. PNG 샘플은 생성 사진의 이미지 데이터를 낮은 압축률로 저장한 학습용 사본이다. Windows Chrome의 1,280px·1,440px와 640px·720px 분할 창에서 미리보기, 키보드 선택과 ZIP 다운로드를 확인했다. Studio 자동 시험 684개, 프로덕션 빌드, Astryx 검사가 통과했다. [카탈로그 미리보기](../public/project-previews/image-lossless-optimize.png) · [미리보기 생성기](../scripts/render-image-lossless-preview.ps1) · [브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+## 대시보드에 넣기 전 주문 CSV 검수하기 · 2026-12-06
+
+Windows에서 샘플 5건을 검사해 원본 2행과 4행의 중복 주문번호, 3행의 지점 누락, 5행의 잘못된 금액을 `report.html`과 `errors.csv`에서 대조했다. Python 시험 네 개에서 빈 줄과 여러 줄 값의 원본 시작 행, 부호가 있는 십진수 금액, 잘못된 입력 뒤 기존 결과 보존, 검수 통과 CSV의 바이트 보존을 확인했다. 통과 CSV를 기존 대시보드 검사기로 읽었고, 추출한 템플릿을 다시 패키징한 배포 ZIP은 원래 배포본과 바이트 단위로 일치했다. [검수 실행 시험](../examples/order-csv-check/tests/test_cli.py)
+
+별도 프로필의 Windows OpenCode 1.19.6에서 PC 내부 모의 모델로 동봉 Skill을 호출해 샘플과 한글·공백·앰퍼샌드가 있는 경로의 사용자 CSV를 검사했다. 프로필에는 외부 MCP와 전역 Skill이 없었고, 사용자 주문번호는 모델 요청에 포함되지 않았다. Windows Chrome 1,280px·1,440px 및 640px·720px 분할 창에서 오프라인 보고서와 두 CSV 다운로드를 확인했다. 프로덕션 카탈로그의 키보드 선택, 미리보기, 명령, 다운로드 바이트가 일치했고 Studio 자동 시험 684개, 프로덕션 빌드, Astryx 검사가 통과했다. [동봉 Skill 시험](../tests/project-template-skills.test.ts) · [카탈로그 브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+## 고객 문의 분류 결과 검토하기 · 2026-12-06
+
+Windows OpenCode 1.19.6을 외부 MCP와 전역 Skill이 없는 별도 프로필에서 실행하고 PC 내부 모의 모델로 동봉 Skill을 호출했다. 내장 샘플과 한글·공백·앰퍼샌드가 있는 경로의 사용자 CSV로 검토 프로젝트 ZIP을 각각 만들었다. 사용자 문의 본문은 모델 요청에 포함되지 않았다. 배포 ZIP을 풀어 다시 패키징한 파일은 기존 배포 ZIP과 바이트 단위로 일치했다. [CSV와 ZIP 시험](../examples/customer-inquiry-review/tests/test_cli.py) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+결과 ZIP을 별도 폴더에 풀고 Windows Chrome에서 `Q-001` 배송을 승인하고, `Q-002`의 배송·환불 근거를 비교해 환불로 확정한 뒤 `Q-004`를 보류했다. 확정 CSV에는 확정한 두 건만 들어갔고 세 작업은 변경 이력 CSV에 남았다. 검토 서버를 다시 시작한 뒤 두 CSV의 바이트가 일치했다. 폭 1,280px·1,440px 및 640px·720px에서 문서 가로 넘침과 외부 요청은 없었다. 프로덕션 카탈로그에서 키보드 선택, 미리보기, 명령, 다운로드 바이트를 대조했다. Python 시험 6개, Studio 자동 시험 684개, 프로덕션 빌드 및 Astryx 검사가 통과했다. [검토 상태와 내보내기 시험](../examples/customer-inquiry-review/result/tests/test_review.py) · [카탈로그 브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+## Agent 답변 변경 검증기 · 2026-12-06
+
+배포 ZIP을 Windows의 새 폴더에 풀고 도서관 샘플을 검사했다. `report.html`과 `failures.csv`에서 **새로 실패**, **개선**, **통과 유지**가 각 한 건임을 확인했다. 대출 한도 후보판의 실패 근거는 누락된 규정 인용이다. 새로 압축한 배포 ZIP은 기존 파일과 바이트 단위로 일치했다. Python 시험 네 개에서 사용자 JSON, 미검사 답변, 잘못된 입력 이후의 결과 보존, 정확한 숫자 비교를 확인했다. [CLI 시험](../examples/agent-answer-check/tests/test_cli.py)
+
+외부 MCP와 전역 Skill이 없는 별도 프로필의 Windows OpenCode 1.19.6에서, PC 내부 모의 모델을 사용해 동봉 Skill을 호출했다. 내장 샘플과 한글·공백·앰퍼샌드가 있는 사용자 JSON에서 각각 결과 ZIP이 생성됐고, 사용자가 준 질문은 모델 요청에 포함되지 않았다. Windows Chrome에서 인터넷 연결을 끈 채 보고서를 열고 규칙별 근거와 CSV 다운로드를 확인했다. 1,280px·1,440px 및 640px·720px 분할 창의 페이지 가로 넘침과 외부 요청은 없었다. 프로덕션 카탈로그에서 키보드 선택, 미리보기, 명령, 다운로드 바이트를 대조했고, Studio 자동 시험 684개와 프로덕션 빌드가 통과했다. [동봉 Skill 시험](../tests/project-template-skills.test.ts) · [카탈로그 브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+## 프로젝트 템플릿과 수준별 실습의 기본 Skill · 2026-12-06
+
+공개 ZIP 5개의 프로젝트를 각기 다른 폴더에 풀었다. Windows OpenCode 1.19.6에 같은 PC의 Qwen3 1.7B 모델을 연결해 `website-brief`, `web-project`, `development-ledger`, `work-guide-site`, `web-dashboard-site`를 실행했다. 각 Agent의 실제 Skill 호출이 지정한 경로에 새 결과 ZIP을 저장했다. 결과 ZIP을 개별적으로 풀어 로컬 웹앱을 시작할 수 있음을 확인했다. 수정된 모델 설정을 둔 템플릿을 재압축했을 때 배포용 기본 설정을 담은 기존 ZIP과 바이트 단위로 일치했다. 기존 `workflow-map` 명령도 TypeScript HTML을 생성했다. [배포 Skill 시험](../tests/project-template-skills.test.ts) · [외부 프로젝트 분석 시험](../tests/opencode-template.test.ts)
+
+한글·공백·앰퍼샌드가 있는 JSON 경로를 OpenCode에서 지정해 웹 프로젝트 제작기와 개발 작업 대장도 다시 생성했다. 생성 ZIP에 입력한 프로젝트 이름과 작업명이 반영됐다.
+
+수준별 실습 43개에서 기본 Skill 연결을 확인했다. 새로 연결한 10개 모두 실행 시 담당 Agent의 모델 요청에 Skill 지침이 들어갔고, 새 사본을 내보낸 ZIP에 `SKILL.md`가 포함됐다. 프로덕션 Windows Chrome 1,280px·1,440px에서 프로젝트 6개의 OpenCode 명령과 ZIP 다운로드, 대표 실습의 담당 Agent 연결 및 내보내기를 확인했다. Python 시험 67개, Studio 자동 시험 684개, 프로덕션 빌드 및 Astryx 검사가 통과했다. [실행 시험](../tests/engine.test.ts) · [내보내기 시험](../tests/agent-export-data.test.ts)
+
+## OpenCode Agent가 Skill로 생성한 TypeScript 흐름도 · 2026-12-06
+
+배포 ZIP을 새 폴더에 풀고 Windows OpenCode 1.19.6의 전용 `workflow-reporter` Agent를 이 PC의 Qwen3 1.7B에 연결했다. `/workflow-map "samples/typescript"` 명령 실행 전에는 `output/workflow.html`이 없었다. Agent의 실제 `skill` 도구 호출이 `workflow-map`을 로드하고 `status=saved`, `coverage=complete`와 저장 경로를 반환했다. 생성된 HTML 32,733바이트는 ZIP의 TypeScript 예제 및 [Studio 공개 예제](../public/examples/opencode-typescript-workflow.html)와 일치했다. [Skill·저장 결과 시험](../tests/opencode-template.test.ts)
+
+Studio에서 **외부 프로젝트 흐름도 → 사용 가이드**를 열고 TypeScript 명령을 확인했다. 결과 HTML의 참 연결을 선택하면 `support.ts:6`의 `question.includes('환불')`이 강조된다. `support.ts:5`에서 작성 Agent를 호출하고 7줄에서 초안을 검토 Agent에게 넘긴다. 참 경로의 8줄은 검토 결과를, 거짓 경로의 10줄은 원래 초안을 반환한다. 두 Agent의 정의는 `team.js:3`, `team.js:7`이다. [호출과 조건](../examples/local-flows/typescript/support.ts) · [Agent 정의](../examples/local-flows/typescript/team.js)
+
+이전 모델 설정이 남은 브라우저에서 미인식 프로젝트를 열 때 모델 요청은 0건이었다. Windows Chrome 1,280px·1,440px와 분할 창, ZIP 다운로드와 메뉴 복귀를 검증했다. 타입 검사, 자동 시험 681개, 프로덕션 빌드 및 Astryx 검사가 통과했다. [Studio 브라우저 시험](../tests/local-flows-browser.ts)
+
+## 이전 전용 입력창 버전의 OpenCode 흐름도 생성 · 2026-12-06
+
+격리한 Windows OpenCode 1.19.6에서 처음 표시된 **Connect a provider** 창을 Esc로 닫고, 템플릿의 **로컬 프로젝트 흐름도** 입력창에서 `/workflow-map "samples/typescript"`를 실행했다. **흐름도 생성 완료**에 표시된 `output/workflow.html`을 확인했다. 배포 ZIP을 별도 폴더에 풀어 Python과 TypeScript 예제를 각각 다시 생성했고, 동봉된 HTML과 바이트 단위로 일치했다. 공백·한글·앰퍼샌드가 있는 폴더 경로도 전용 입력창에서 한 개의 인수로 전달됐다. [배포 템플릿 시험](../tests/opencode-template.test.ts)
+
+Chrome에서 HTML을 오프라인으로 열었다. TypeScript 예제의 답변 작성 호출 `support.ts:5`, 정의 `team.js:3`, 환불 분기 `support.ts:6`, 검토 호출 `support.ts:7`, 정의 `team.js:7`을 확인했다. 키보드로도 연결과 근거를 탐색할 수 있었고 HTTP 요청은 0건이었다. Studio의 1,280px·1,440px 창과 분할 창에서 **사용 가이드**, 다운로드, Esc로 닫은 뒤 포커스 복귀와 Agent 선택 유지를 확인했다. [보고서 시험](../tests/opencode-workflow-report.test.ts) · [Studio 브라우저 시험](../tests/local-flows-browser.ts)
+
+원본 프로젝트 내부 및 해당 폴더로 연결되는 Windows 정션에 결과 저장이 차단됐다. 이 PC의 기본 포트에 Ollama 서비스가 없어 AI 추론은 루프백 시험 서버로 검증했다. 자동 분석·선택적 보완, 근거가 있는 AI 추정 표시, 연결 실패 시 정적 결과 유지와 환경 프록시를 통한 외부 전송이 없는 것을 확인했다. 전체 자동 시험 695개와 프로덕션 빌드가 통과했다. [CLI 시험](../tests/opencode-flow-cli.test.ts)
+
+## 작업 화면 메뉴에서 외부 프로젝트 흐름도 이어 보기 · 2026-12-05
+
+Windows Chrome에서 **Workflow 편집기** 바로 아래의 **외부 프로젝트 흐름도** 메뉴와 작업실 홈의 바로가기가 같은 주소를 여는지 확인했다. 선택한 폴더에서 검토 Agent의 정의 `dispatch.py:2`와 전달 근거 `dispatch.py:3`를 열었다. **내 Agent**, 편집기, 작업실 홈을 거치거나 브라우저의 뒤로·앞으로 가기를 사용한 뒤에도 폴더, 선택한 Agent와 근거 줄이 유지됐다. 새로고침하면 기본 예제가 다시 열렸다. 1,280px와 1,440px 창, 760px와 640px 분할 창에서 본문 가로 넘침이 없었다. [작업 화면 메뉴 시험](../tests/local-flows-browser.ts)
+
+로컬 모델 시험 서버의 응답을 보류한 채 다른 메뉴로 이동했다. 흐름도로 돌아와 AI가 추가한 Agent를 선택한 뒤 메뉴를 다시 오가도 같은 근거 코드가 표시됐고 모델 호출은 늘지 않았다. 타입 검사, 자동 시험 688개, 프로덕션 빌드, 가이드·편집기·로컬 흐름도 Chrome 시험을 통과했다. [가이드 시험](../tests/workflow-guide-browser.ts)
+
+## 외부 프로젝트 흐름도의 로컬 AI 분석 · 2026-12-05
+
+Windows Chrome에서 임시 Python 프로젝트와 같은 PC의 Ollama 형식 시험 서버를 사용했다. **연결 저장** 직후 열린 폴더가 자동 분석됐고, 새로고침 후에도 같은 모델로 다음 폴더를 분석했다. 일부만 인식된 별도 폴더에서는 **AI로 누락된 흐름 찾기**를 누를 때 첫 AI 요청이 발생했다. 분석 오류 후에도 기존 단계를 유지했고, 재시도로 추가한 검토 단계의 근거는 `partial.py:7`과 일치했다. 분석 도중 다른 폴더를 선택했을 때 늦은 응답이 새 흐름도에 반영되지 않았다. 소스는 시험용 루프백 모델에만 전달됐고 다른 주소나 Studio 서버로 전송된 요청은 없었다.
+
+같은 줄에서 같은 Agent로 이어지는 서로 다른 조건, 존재하지 않는 근거 줄, 원격 모델과 리디렉션 차단을 시험했다. 전체 자동 시험 688개와 프로덕션 빌드, 폴더·편집기의 Windows Chrome 시험을 통과했다. 실제 모델이 생성하는 흐름의 정확도는 이번 시험에서 측정하지 않았다.
+
+## 기존 Agent 프로젝트의 실행 흐름 · 2026-12-05
+
+Windows Chrome에서 **Agent 프로젝트 예제**와 실제 Python 예제 폴더를 열었다. 기본 그림은 `__main__.py:4`의 입력에서 시작한다. 작성 Agent 호출 위치 `support.py:6`과 정의 위치 `team.py:11`을 확인하고, 환불 분기의 근거인 `support.py:7`에서 검토 호출 `support.py:8`로 이동했다. 두 반환 경로가 모이는 출력은 `__main__.py:5`였다. TypeScript 예제에서도 검토 호출 `support.ts:7`과 JavaScript 정의 `team.js:7`을 대조했다. 1,280·1,440px 창과 760·640px 분할 창에서 전체 배치, 실제 크기, 키보드 선택과 근거 조회를 시험했다. [브라우저 시험](../tests/local-flows-browser.ts)
+
+서로 다른 파일에 정의한 사용자 작성 Agent 클래스, SDK 호출의 선택적 전달과 도구, 같은 Agent의 반복 호출과 호출별 반환 경로를 검증했다. Python에서 대기하거나 예약하지 않은 코루틴은 해당 호출 경로에서 빠지고, JavaScript에서 대기하지 않은 작업은 다음 단계의 선행 조건으로 연결되지 않았다. 전체 자동 시험 672개와 프로덕션 빌드가 통과했다. [실행 흐름 시험](../tests/local-project-workflow.test.ts)
+
+## 외부 프로젝트 폴더의 Agent 흐름도 · 2026-12-05
+
+저장소에 보관한 Studio Agent 내보내기 18개를 분석했다. 단계 69개와 연결 58개의 근거 경로와 줄 번호가 모두 해당 원문을 가리켰고, 모든 연결의 양쪽 단계가 존재했다. 단일 문서와 분할 문서로 내보낸 설계의 분기·순환, 팀의 병렬 작업과 합류도 별도 시험으로 대조했다. [Studio 폴더 시험](../tests/local-studio-agents.test.ts)
+
+일반 Agent 프로젝트에서는 Python·TypeScript의 파일 간 전달과 조건부 전달, LangGraph의 분기·합류, GitHub Copilot의 선택형 전달을 확인했다. 역할이 따로 선언된 경우와 전달 대상이 중복되는 경우도 시험했다. [코드 전달 시험](../tests/local-code-agents.test.ts) · [프로필 시험](../tests/local-agent-profiles.test.ts)
+
+Windows Chrome에서 1,280·1,440px 창과 760·640px 분할 창으로 세 예제를 열었다. 검토 Agent의 정의는 `.github/agents/reviewer.agent.md:2`, 게시 단계로 넘기는 근거는 같은 파일의 9행에서 확인했다. 폴더 선택기로 Python·TypeScript 프로젝트와 실제 내보내기 ZIP을 푼 폴더를 열고, 서로 연결된 Agent가 먼저 선택되는지 확인했다. 분석 중 허용한 요청은 같은 주소의 정적 앱 파일뿐이었고 외부 또는 데이터 전송 요청은 0건이었다. 전체 자동 시험 655개, 타입 검사, 프로덕션 빌드와 편집기·폴더 브라우저 시험이 통과했다. [폴더 브라우저 시험](../tests/local-flows-browser.ts)
+
+## Workflow 편집기의 읽기 전용 흐름도 · 2026-12-05
+
+Windows Chrome에서 **Agent 내보내기** 바로 왼쪽의 **흐름도 보기**를 열었다. 자동 저장 요청을 보류한 상태에서 변경한 분기 블록 이름이 흐름도에 즉시 표시되고, 서버에는 이전 이름이 남아 있음을 확인했다. 승인·보완 경로를 각각 확인하고, 팀의 내부 흐름도에서 참조 연결을 따라간 뒤 상위 설계로 돌아왔다. **외부 프로젝트 흐름도** 링크도 새 탭에서 열렸다.
+
+1,280px·1,440px 창과 760·640 CSS px의 좁은 창에서 마우스·키보드 조작, 대화상자의 가로 경계, 닫은 뒤의 편집기 선택과 버튼 포커스를 검증했다. 탐색 전후에 저장한 그래프 및 리비전이 같았고 전체 자동 시험 634개와 프로덕션 빌드가 통과했다. [편집기 흐름도 브라우저 시험](../tests/editor-flow-diagram-browser.ts)
+
+## 로컬 폴더의 AI 기능별 흐름도 · 2026-12-04
+
+Windows Chrome 1,280px와 1,440px, 760px 분할 창에서 작업실 홈의 **외부 프로젝트 흐름도**를 열었다. Python 예제의 `reply.tool_calls` 분기를 키보드로 선택해 `assistant.py:26`을 확인하고 거짓 경로로 이동해 `assistant.py:36`의 반환을 대조했다. TypeScript/JavaScript 예제에서는 요약 기능의 모델 호출을 선택해 `features.ts:18`을 대조했다. 세 크기 모두 본문 가로 넘침 검사를 통과했다.
+
+200% 확대에 해당하는 640 CSS px·DPR 2에서도 키보드로 같은 Python 분기를 선택했다. 근거 패널에 `assistant.py:26`이 표시됐고 본문 가로 넘침이 없었다.
+
+폴더 선택기로 실제 예제 폴더와 고유 문자열을 넣은 임시 JavaScript 프로젝트를 차례로 열었다. 브라우저가 애플리케이션의 정적 파일 이외의 요청을 차단한 상태에서 임시 파일의 4행을 표시했다. 분석 중 차단 대상 요청은 0건이었고, 파일의 최상위 문장도 실행되지 않았다. 같은 폴더에서 소스를 제거하고 다시 선택하자 이전 결과가 사라졌다. [브라우저 시험](../tests/local-flows-browser.ts)
+
+프로덕션 빌드, 타입 검사, Astryx 빌드 진단과 전체 자동 시험 634개를 통과했다. 폴더와 예제의 Windows 브라우저 시험은 `node scripts/test-browser.mjs --local-flows`로 다시 실행할 수 있다. [분석기 통합 시험](../tests/local-flow.test.ts) · [Python 시험](../tests/local-flow-python.test.ts) · [JavaScript·TypeScript 시험](../tests/local-flow-javascript.test.ts)
+
+## 공유 화면의 공식 Agent·Skill · 2026-12-04
+
+Windows Chrome 1,280px와 1,440px, 720px 분할 창과 200% 확대에 해당하는 640 CSS px·DPR 2에서 두 공유 목록을 검증했다. 운영자가 공개 Agent와 Skill을 공식으로 지정하거나 해제할 수 있고, 일반 계정에서는 공식 여부와 용도로 검색할 수 있다. Agent 목록에서 게시 1판을 실행해 격리 워커의 답변을 확인했다. Skill 목록에서 공개된 판을 연결하고 저장된 Workflow의 참조를 대조했다. 사본 생성, 검색 상태와 키보드 포커스 복원, 이전 공식 목록 및 Skill 상세 주소의 이동도 통과했다. [공유 화면 브라우저 시험](../tests/official-catalog-browser.ts) · [공유 자료 브라우저 시험](../tests/shared-resource-gallery-browser.ts)
+
+프로덕션 빌드, 타입 검사, Astryx 빌드 진단과 자동 시험 615개가 통과했다. Agent 공유 권한 철회, 링크 재발급 및 기존 실행 기록 접근도 브라우저에서 검증했다. 로컬 작업실 업데이트 전후의 공식 등록 정보가 일치했다. 일반 계정으로 이전 공식 목록 주소를 열었을 때 공유 Agent로 이동해 공식 Agent 116개를 표시했고, 공유 도구 및 자료의 공식 필터에서는 Skill 112개를 확인했다. [Agent 만들기와 공유 시험](../tests/creation-sharing-browser.ts)
+
+## 공식 Agent·Skill · 2026-12-03
+
+격리 프로덕션 빌드에서 운영자 계정이 게시된 Agent와 Skill을 목록에 올리고 내리는 흐름을 확인했다. 일반 계정은 같은 항목을 검색·필터링했고 관리 요청은 403으로 거절됐다. 운영자가 Agent를 목록에서 내린 뒤 일반 계정이 열린 공식 메뉴를 다시 누르면 항목이 사라졌다. 기존 공유 주소에서는 계속 열렸다. 공개 철회는 서버 시험에서 확인했다. [공식 목록 서버 시험](../tests/official-catalog.test.ts) · [공식 목록 브라우저 시험](../tests/official-catalog-browser.ts)
+
+Windows Chrome 1,280px·1,440px에서 Agent를 목록에서 바로 실행해 격리 워커의 답변을 확인했다. 게시된 Skill 판을 기존 Workflow에 연결한 뒤 저장된 참조를 대조했다. Agent와 Skill의 독립 사본 생성, Skill 상세에서 돌아왔을 때 검색 상태 복원, 720 CSS px 분할 창과 200% 확대에 해당하는 640 CSS px·DPR 2 환경에서 키보드로 두 작업에 접근하는 흐름도 확인했다. 프로덕션 빌드, 타입 검사, Astryx 빌드 검사와 자동 시험 615개를 통과했다. [브라우저 시험](../tests/official-catalog-browser.ts)
+
 ## 업무 가이드 및 웹 대시보드 사이트 제작기 · 2026-12-03
 
 격리 프로덕션 카탈로그에서 제작기 ZIP 두 개를 받아 배포 파일과 바이트를 대조했다. 키보드로 프로젝트 다섯 개를 선택해 각각의 설명, 완성 화면, 다운로드를 확인했다. 대시보드의 **Dashboard Builder 공개 참고 데모 (새 창)** 링크와 640px·720px 분할 창의 미리보기 위치도 확인했다. [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)

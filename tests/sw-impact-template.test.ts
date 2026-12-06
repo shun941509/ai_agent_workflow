@@ -11,6 +11,7 @@ const services: EngineServices = {
   tool: async () => { throw new Error('출시 판단 실습에서 외부 도구를 호출했습니다.'); },
   model: async request => {
     assert.match(request.instruction, /"references"/);
+    assert.match(request.instruction, /등록된 작업 지침 \(모듈 QA 기록 검증 Skill/);
     const candidates = JSON.parse(request.context.slice(request.context.indexOf('['))) as {quote:string}[];
     assert.ok(candidates[0].quote.startsWith('[' + request.input + ' QA]'));
     const references = candidates.map(({quote}, index) => ({index, quote:quote.includes('실패.') ? '실패.' : '통과.'}));

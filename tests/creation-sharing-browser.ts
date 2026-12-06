@@ -150,7 +150,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     async function searchGallery(page: Page, visible: boolean) {
       await page.goto('/?view=shared');
       await expect(page.getByRole('heading', {name:'공유 Agent', exact:true})).toBeVisible();
-      await page.getByRole('textbox', {name:'Agent 이름 검색'}).fill(title);
+      await page.getByRole('textbox', {name:'이름·용도 검색'}).fill(title);
       const row = galleryRow(page);
       if (visible) await expect(row).toBeVisible();
       else {
@@ -159,8 +159,10 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
       }
       return row;
     }
+    const sharedDetail = (page: Page) => page.getByRole('dialog', {name:title, exact:true});
+    const useSharedDetail = (page: Page) => sharedDetail(page).getByRole('button', {name:'Agent 사용', exact:true});
     async function expectOpen(page: Page, scope: string) {
-      const detail = page.getByRole('dialog', {name:title, exact:true});
+      const detail = sharedDetail(page);
       await expect(detail).toContainText('게시 버전 1 · ' + scope);
       await expect(detail.getByRole('button', {name:'Agent 사용', exact:true})).toBeEnabled();
     }
@@ -242,7 +244,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     const galleryDocument = await gallery.evaluate(() => performance.timeOrigin);
 
     await recipient.goto(secretAddress);
-    await recipient.getByRole('button', {name:'Agent 사용', exact:true}).click();
+    await useSharedDetail(recipient).click();
     const panel = recipient.locator('.studio-run-panel');
     const send = panel.getByRole('button', {name:'질문 실행', exact:true});
     const firstQuestion = '철회 전에 받은 답변';
@@ -260,7 +262,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     // Enter from the gallery so this tab has no invitation token in its URL.
     const background = await received.newPage();
     await (await searchGallery(background, true)).click();
-    await background.getByRole('button', {name:'Agent 사용', exact:true}).click();
+    await useSharedDetail(background).click();
     const originalSize = background.viewportSize()!;
     await background.setViewportSize({width: 960, height: originalSize.height});
     const oldHistory = history(background);
@@ -312,7 +314,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     await gallery.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(galleryRow(gallery)).toHaveCount(0);
     await expect(gallery.getByText('검색 결과가 없습니다.', {exact:true})).toBeVisible();
-    await expect(gallery.getByRole('textbox', {name:'Agent 이름 검색'})).toHaveValue(title);
+    await expect(gallery.getByRole('textbox', {name:'이름·용도 검색'})).toHaveValue(title);
     assert.equal(await gallery.evaluate(() => performance.timeOrigin), galleryDocument, '목록 탭으로 돌아오면 현재 문서에서 공유 상태를 갱신해야 합니다.');
     const priorLinkPage = await received.newPage();
     for (const page of [priorLinkPage, gallery]) {
@@ -338,7 +340,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     }
     await gallery.goto(reissuedAddress);
     await expectOpen(gallery, '비밀 링크');
-    await gallery.getByRole('button', {name:'Agent 사용', exact:true}).click();
+    await useSharedDetail(gallery).click();
     const newPanel = gallery.locator('.studio-run-panel');
     const newQuestion = '재공유 뒤 새 링크로 보낸 질문';
     await newPanel.getByRole('textbox', {name:'Agent에게 보낼 질문'}).fill(newQuestion);
@@ -371,7 +373,7 @@ async function verifySharingAudience(owner: BrowserContext, ownerPage: Page) {
     await expect(backgroundPanel.locator('.run-output')).toHaveText(firstQuestion);
     assert.equal(await background.evaluate(() => performance.timeOrigin), backgroundDocument);
 
-    await priorLinkPage.getByRole('button', {name:'Agent 사용', exact:true}).click();
+    await useSharedDetail(priorLinkPage).click();
     const renewedPanel = priorLinkPage.locator('.studio-run-panel');
     const renewedHistory = history(priorLinkPage);
     const expiredConversation = renewedHistory.getByRole('button').filter({has:priorLinkPage.getByText('공유가 종료된 대화', {exact:true})});

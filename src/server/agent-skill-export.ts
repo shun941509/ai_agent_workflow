@@ -40,6 +40,11 @@ export function authoredSkillName(text:string) {
   return typeof name==='string'&&name.trim()?name:undefined;
 }
 
+export function authoredSkillDescription(text:string) {
+  const description = readSkill(text).fields?.description;
+  return typeof description === 'string' ? description : undefined;
+}
+
 /** Convert the pinned Studio Skill files into project-local skills for all three hosts. */
 export function prepareAgentSkills(pkg: ExportPackage): ExportPackage {
   const files = new Map(pkg.files.map(file => [file.path, file.data]));

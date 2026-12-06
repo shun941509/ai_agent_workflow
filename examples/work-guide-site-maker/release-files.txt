@@ -15,3 +15,5 @@ web/reader.js
 web/vendor/LICENSE-Astryx.txt
 web/vendor/astryx-base.css
 web/vendor/astryx-neutral.css
+generate_for_agent.py
+.opencode/skills/work-guide-site/SKILL.md

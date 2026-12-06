@@ -1,8 +1,11 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
+from shutil import copytree, ignore_patterns
 from zipfile import ZipFile
 
 from dashboard import initial_project
@@ -10,6 +13,39 @@ from run import ProjectStore, ROOT, site_zip
 
 
 class DashboardExportTest(unittest.TestCase):
+    def test_agent_exports_sample_and_local_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            template = folder / "제작기 사본"
+            copytree(ROOT, template, ignore=ignore_patterns("dashboard-state.json", "output", "__pycache__"))
+            command = [sys.executable, "-X", "utf8", "generate_for_agent.py"]
+            result = subprocess.run(command, cwd=template, capture_output=True, encoding="utf-8", check=True)
+            output = template / "output" / "dashboard-site.zip"
+            rows, receipt = result.stdout.splitlines()
+            self.assertEqual(rows, "rows=6")
+            self.assertTrue(receipt.startswith("output="))
+            self.assertEqual(Path(receipt.removeprefix("output=")).resolve(), output.resolve())
+            with ZipFile(output) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertIn("generated-dashboard-site/start.cmd", archive.namelist())
+
+            source = folder / "자체 주문.csv"
+            data = "amount,status,branch,order_date\r\n1000,출고,서울,2026-01-10\r\n"
+            source.write_text(data, encoding="utf-8-sig", newline="")
+            result = subprocess.run([*command, str(source)], cwd=template, capture_output=True, encoding="utf-8", check=True)
+            self.assertIn("rows=1", result.stdout)
+            with ZipFile(output) as archive:
+                declaration = json.loads(archive.read("generated-dashboard-site/dashboard.json"))
+                self.assertEqual(declaration["dataset"]["mapping"]["date"], "order_date")
+                self.assertEqual(archive.read("generated-dashboard-site/data.csv").decode(), data)
+
+            last_success = output.read_bytes()
+            source.write_text(data.replace("2026-01-10", "2026-02-30"), encoding="utf-8", newline="")
+            result = subprocess.run([*command, str(source)], cwd=template, capture_output=True, encoding="utf-8")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("output=", result.stdout)
+            self.assertEqual(output.read_bytes(), last_success)
+
     def test_export_keeps_saved_default_filters_and_full_dataset(self):
         project = initial_project()
         project["filters"] = {"from": "2026-11-09", "to": "2026-11-15", "branch": "부산"}

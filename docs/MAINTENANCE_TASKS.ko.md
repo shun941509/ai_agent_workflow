@@ -1,5 +1,23 @@
 # 기능별 유지보수 가이드
 
+## 외부 프로젝트의 AI 흐름 분석
+
+[OpenCode 템플릿](../examples/opencode-workflow-map) 안의 `/workflow-map` 명령은 `workflow-reporter` Agent를 선택한다. Agent가 [workflow-map Skill](../examples/opencode-workflow-map/.opencode/skills/workflow-map/SKILL.md)을 읽으면 [로컬 도구](../examples/opencode-workflow-map/workflow-report-plugin.mjs)가 지정된 폴더를 [생성기](../examples/opencode-workflow-map/src/cli.ts)로 분석해 `output/workflow.html`을 저장한다. Studio와 정적 분석기 및 흐름도 배치를 공유한다. 관련 코드나 예제 수정 후 `pnpm package:workflow-map`을 실행해 ZIP과 TypeScript 예제 결과를 갱신한다. `pnpm package:workflow-map --directory <새 폴더>`로 배포본을 풀어 OpenCode에서 시험할 수 있다. [패키징 스크립트](../scripts/package-opencode-workflow.mjs) · [템플릿 시험](../tests/opencode-template.test.ts)
+
+[작업 화면 메뉴](../src/ui/WorkspaceNav.tsx)의 **외부 프로젝트 흐름도**와 작업실 홈의 바로가기는 모두 `/?view=local-flows`를 연다. [작업실](../src/ui/Studio.tsx)은 처음 방문할 때 분석 화면을 불러오고, 다른 메뉴나 편집기를 열면 해당 화면을 숨긴다. 이때 분석 결과와 단계 선택을 같은 탭의 메모리에 유지한다. 편집기의 **흐름도 보기** 창에 있는 링크는 독립 페이지 `/local-flows`를 새 탭에서 연다.
+
+[분석 화면](../src/app/local-flows/LocalFlows.tsx)은 브라우저에서 선택한 파일을 읽고 같은 PC의 웹 워커에서 분석한다. [폴더 읽기](../src/domain/local-flow/files.ts)에서 확장자, 생성 파일, 의존성 폴더와 크기 제한을 적용한다. [분석기](../src/domain/local-flow/analyze.ts)는 언어별 분석 결과에서 모델 호출에 도달하는 함수를 찾고 분기, 지역 함수 호출과 반환을 그래프로 만든다. 단계마다 원본 상대 경로와 1부터 시작하는 줄 번호를 보존한다. JavaScript와 TypeScript는 번들에 포함된 `@babel/parser`를 쓰고, Python은 들여쓰기와 토큰을 읽어 지원하는 구문을 해석한다.
+
+[Studio 폴더 분석기](../src/domain/local-flow/studio-agents.ts)는 내보낸 `AGENTS.md`의 블록·연결 또는 `workflow/`의 분할 문서에서 실행 경로를 복원하고, 역할과 작업 선언의 근거 줄을 찾는다. 내보내기 형식이 바뀌면 [실제 ZIP 왕복 시험](../tests/local-studio-agents.test.ts)도 확인한다.
+
+**프로젝트 실행 흐름**은 언어 분석기가 찾은 SDK 실행 호출과 로컬 함수·클래스 메서드 호출을 진입점에서 따라간다. [실행 호출 연결](../src/domain/local-flow/run-flow.ts)은 각 호출 위치에 Agent 정의와 선택 가능한 도구·인계 경로를 연결한다. 같은 Agent를 두 번 호출하면 각 호출의 반환 경로가 구분된다. 프로젝트의 실제 분기에서는 조건문이 있는 줄을, Agent에서는 호출한 줄과 정의한 줄을 각각 보존한다. [실행 흐름 통합 시험](../tests/local-project-workflow.test.ts) · [언어별 호출 시험](../tests/local-run-events.test.ts)
+
+[Agent 코드 분석기](../src/domain/local-flow/code-agents.ts)는 모듈 수준의 OpenAI Agents SDK 전달 후보와 LangGraph 연결을 읽는다. [설정 파일 분석기](../src/domain/local-flow/profiles.ts)는 Copilot의 `handoffs` 선택지를 연결하고, Codex·Claude Code·OpenCode·CrewAI의 역할 정의를 찾는다. 선언만 있는 역할은 독립적으로 표시된다. 전달 대상과 정의의 출처는 다를 수 있으므로 노드와 연결의 근거를 각각 검증한다. [코드 전달 시험](../tests/local-code-agents.test.ts) · [프로필 시험](../tests/local-agent-profiles.test.ts)
+
+**외부 프로젝트 흐름도**의 폴더 선택은 웹 워커의 정적 분석을 사용한다. 실행 순서를 확인할 근거가 부족한 경우 화면의 분석 안내와 확인 가능한 역할·단계를 표시한다. 이전 버전에서 로컬 모델 설정을 저장한 브라우저에서도 모델 요청이 발생하는지 [브라우저 시험](../tests/local-flows-browser.ts)으로 점검한다.
+
+[예제 폴더](../examples/local-flows)는 예제 버튼과 폴더 선택 시험에서 같은 소스를 제공한다. 모델 호출 형태를 확장할 때는 [Python 분석기](../src/domain/local-flow/python.ts) 또는 [JavaScript 분석기](../src/domain/local-flow/javascript.ts)를 수정하고 [교차 파일·근거 위치 시험](../tests/local-flow.test.ts)을 실행한다.
+
 개발 환경과 실행 흐름은 [개발자 가이드](DEVELOPER_GUIDE.ko.md)에 있습니다. 아래에서 바꾸려는 동작을 찾아 담당 함수와 그 동작을 재현하는 시험을 함께 열어 보세요.
 
 ## 경영 보고 예제의 Excel·PowerPoint·미리보기 갱신
@@ -42,6 +60,8 @@
 
 ## 블록·포트·예제 템플릿
 
+프로젝트 ZIP 5개의 배포 스크립트는 [공용 OpenCode 패키징 코드](../examples/agent-project-kit/project_skill_package.py)로 Agent, 명령, 로컬 모델 기본값을 묶는다. Agent가 프로젝트의 `SKILL.md`를 불러오면 [공용 실행기](../examples/agent-project-kit/project-skill-runner.mjs)가 해당 프로젝트의 `generate_for_agent.py`를 호출하고 저장 위치를 돌려준다. 새 프로젝트에 같은 구조를 추가할 때는 이름이 같은 명령과 Skill, 생성 스크립트, 사용자 README의 결과 경로를 대조한다. 실습의 기본 Skill은 [그래프 연결 함수](../src/domain/lesson-skills.ts)와 [실행 시험](../tests/engine.test.ts)을 함께 확인한다.
+
 **웹 개발 → 전문가 → 요구사항으로 웹사이트 만들기**는 한국어 요청에서 구성안을 만들고, 사용자가 확정한 페이지와 기능을 실행 가능한 사이트 ZIP으로 내보냅니다. [제작 예제 개발 가이드](../examples/website-brief-studio/DEVELOPMENT_GUIDE.md)에서 해석 규칙, 렌더러, 문의 저장소를 확인하세요. 루트에서 `python examples/website-brief-studio/package_project.py public/website-brief-studio.zip`으로 제작기 배포본을 갱신한 뒤, 그 사본으로 두 번째 ZIP을 받아 실제 사이트를 다시 실행하세요.
 
 **웹 개발 → 전문가 → 웹 프로젝트 제작기**에서 첫 번째 ZIP은 제작기, 두 번째 ZIP은 사용자가 설계한 독립 앱입니다. [제작기 개발 가이드](../examples/web-project-maker/DEVELOPMENT_GUIDE.md)에서 설계 API와 생성 앱 원본을 찾을 수 있습니다. 저장소 루트에서 `python examples/web-project-maker/package_project.py public/web-project-maker.zip`으로 배포본을 갱신한 뒤, 내려받은 제작기에서 만든 ZIP도 별도 폴더에 풀어 검증하세요. 두 다운로드 항목의 필터와 기사별 링크는 [카탈로그](../src/ui/guide/TemplateIndex.tsx)와 [브라우저 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)에서 함께 관리합니다.
@@ -49,6 +69,24 @@
 **웹 개발 → 전문가 → 개발 작업 대장**은 독립 실행용 프로젝트를 내려받는 항목입니다. [카탈로그](../src/ui/guide/TemplateIndex.tsx)에서 표시 조건과 다운로드 경로를, [프로젝트 소스](../examples/web-development-starter/README.md)에서 독립 실행 코드와 문서를 관리합니다. 수정한 뒤 저장소 루트에서 `python examples/web-development-starter/package_project.py public/web-development-starter.zip`을 실행하세요. ZIP을 새 폴더에 풀어 기본 시험을 실행하고, 카탈로그에서 받은 파일과 로컬 ZIP이 같은지 확인하세요. [브라우저 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
 
 **업무 가이드 사이트 제작기**와 **웹 대시보드 사이트 제작기**는 저장한 편집 내용으로 미리보기와 완성 사이트 ZIP을 만듭니다. 제작기 배포본은 저장소 루트에서 `python examples/work-guide-site-maker/package_project.py public/work-guide-site-maker.zip` 또는 `python examples/web-dashboard-site-maker/package_project.py public/web-dashboard-site-maker.zip`으로 갱신하세요. Windows에서 `node tests/site-maker-zip-browser/browser.cjs`를 실행하면 제작기에서 완성 ZIP을 받고 별도 폴더에서 두 사이트를 시작합니다. 가이드는 `충전기` 검색과 체크 상태의 사본 분리를, 대시보드는 샘플 6건의 기간·지점별 집계와 CSV 교체를 확인합니다. 같은 명령에 `--write-previews`를 추가하면 카탈로그 이미지를 다시 촬영합니다. [가이드 제작기](../examples/work-guide-site-maker/README.md) · [대시보드 제작기](../examples/web-dashboard-site-maker/README.md) · [카탈로그 회귀 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+**웹 개발 → 전문가 → Agent 답변 변경 검증기**는 답변 두 벌을 같은 규칙으로 판정하고 HTML 비교표와 실패 목록 CSV를 내보냅니다. 저장소 루트에서 `python examples/agent-answer-check/package_project.py public/agent-answer-check.zip`으로 배포본을 갱신하세요. Windows의 새 폴더에 ZIP을 풀고 `/agent-answer-check`와 사용자 JSON을 지정한 명령을 각각 실행해 `report.html`과 `failures.csv`를 대조하세요. 카탈로그 미리보기는 샘플로 만든 `report.html`을 Windows Chrome 1,440px에서 열어 촬영합니다. [입력과 실행 안내](../examples/agent-answer-check/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+**웹 개발 → 전문가 → 고객 문의 분류 결과 검토하기**에서는 문의 CSV를 검토 프로젝트 ZIP으로 만듭니다. 저장소 루트에서 `python examples/customer-inquiry-review/package_project.py public/customer-inquiry-review.zip`으로 배포본을 갱신하세요. 새 폴더에서 `/customer-inquiry-review`로 만든 결과 ZIP을 따로 풀고 `start.cmd`를 실행하세요. 배송 제안을 승인하고, 복수 후보 문의를 수정 확정하고, 분류가 애매한 문의를 보류한 뒤 확정 CSV와 이력 CSV를 대조하세요. 다시 시작한 화면에서 판정이 남아 있는지도 확인하세요. [입력과 실행 안내](../examples/customer-inquiry-review/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+**웹 개발 → 전문가 → 대시보드에 넣기 전 주문 CSV 검수하기**는 오류가 있는 모든 행의 원본 시작 행과 사유를 `report.html`과 `errors.csv`에 씁니다. 저장소 루트에서 `python examples/order-csv-check/package_project.py public/order-csv-check.zip`으로 배포본을 갱신하세요. 새 폴더에 풀고 `/order-csv-check`와 정상 주문 CSV를 지정한 명령을 각각 실행하세요. 샘플의 중복 주문번호 두 행을 모두 확인하고, 통과한 결과의 `checked-orders.csv`를 대시보드 제작기에 적용하세요. [검사 기준과 실행 안내](../examples/order-csv-check/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+**웹 개발 → 전문가 → 이미지 무손실 최적화**는 Agent 호출로 PNG·JPEG를 검사하고 작은 사본과 용량 검증표를 내보냅니다. 저장소 루트에서 `python -B examples/image-lossless-optimize/package_project.py public/image-lossless-optimize.zip`으로 배포본을 갱신하세요. Windows x64에서 동봉 샘플을 실행해 `output/optimized-images.zip`을 만든 뒤, `pwsh -File scripts/render-image-lossless-preview.ps1 -ResultZip <결과-ZIP-경로>`로 실제 용량과 절감률을 카탈로그 미리보기에 반영하세요. [실행과 지원 형식 안내](../examples/image-lossless-optimize/README.md) · [미리보기 생성기](../scripts/render-image-lossless-preview.ps1) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+**웹 개발 → 전문가 → 업무 지침을 Anki 복습 카드로 만들기**는 로컬 Markdown 지침 한 파일에서 Anki에 가져갈 `cards.tsv`와 `evidence.tsv`를 만듭니다. 저장소 루트에서 `python -B examples/guideline-flashcards/package_project.py public/guideline-flashcards.zip`으로 배포본을 갱신하세요. Windows에서 새 폴더에 풀고 `/guideline-flashcards`를 실행해 답변을 원문과 대조하고, 확인이 필요한 항목이 근거표에 남는지 확인하세요. `pwsh -File scripts/render-guideline-flashcards-preview.ps1 -ResultZip <결과-ZIP-경로>`로 동봉 샘플의 결과를 미리보기에 반영합니다. [실행과 Anki 가져오기 안내](../examples/guideline-flashcards/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+**웹 개발 → 전문가 → NetworkX 방식으로 부품 공급 중단 영향 찾기**는 로컬 CSV의 구성 관계를 따라 직접·간접 영향 완제품, 제품별 최단 경로와 단계별 원본 행을 내보냅니다. 저장소 루트에서 `python -B examples/supply-impact/package_project.py public/supply-impact.zip`으로 배포본을 갱신하세요. 새 폴더에서 `/supply-impact CELL-01`로 실행해 휴대 조명의 4행과 휴대 센서의 2행·3행을 원본과 대조하세요. `pwsh -File scripts/render-supply-impact-preview.ps1 -ResultZip <결과-ZIP-경로>`로 샘플 미리보기를 갱신합니다. [NetworkX 설명과 CSV 안내](../examples/supply-impact/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+**웹 개발 → 전문가 → DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기**는 발주와 입고 CSV를 발주 항목별로 연결해 미입고·초과 입고와 원본 행을 내보냅니다. 저장소 루트에서 `python -B examples/receipt-reconcile/package_project.py public/receipt-reconcile.zip`으로 배포본을 갱신하세요. 새 폴더에서 `/receipt-reconcile`을 실행해 분할 입고의 합계와 연결 불가 입고의 원본 5행을 대조하세요. `pwsh -File scripts/render-receipt-reconcile-preview.ps1 -ResultZip <결과-ZIP-경로>`로 샘플 미리보기를 갱신합니다. [DuckDB 설명과 CSV 안내](../examples/receipt-reconcile/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+**웹 개발 → 전문가 → DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기**는 로컬 원본 CSV, 규칙, 집계표와 SHA-256 기록을 판본 ZIP으로 저장합니다. 저장소 루트에서 `python -B examples/report-snapshot/package_project.py public/report-snapshot.zip`으로 배포본을 갱신하세요. 새 폴더에서 `/report-snapshot`을 실행하고 저장된 ZIP으로 `/report-snapshot replay`를 실행해 서울 140개, 부산 100개를 대조하세요. `pwsh -File scripts/render-report-snapshot-preview.ps1 -SnapshotZip <판본-ZIP-경로> -ReplayZip <재현-ZIP-경로>`로 샘플 미리보기를 갱신합니다. [DVC 설명과 실행 안내](../examples/report-snapshot/README.md) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
+
+**웹 개발 → 전문가 → scikit-learn 방식으로 부품 불량 예측 모델 검증하기**는 학습·평가 Agent를 순서대로 호출합니다. Windows x64용 Python 3.13에서 잠금 파일의 패키지를 준비해 배포 ZIP을 갱신하고, 새 폴더에서 `/part-defect-eval`을 실행하세요. 두 모델 정확도 90%, 불량 발견 0/2건과 2/2건을 확인하고, 로트가 겹치는 파일의 평가가 중단되는지 확인하세요. `pwsh -File scripts/render-part-defect-eval-preview.ps1 -ResultZip <결과-ZIP-경로>`로 실행 결과를 미리보기에 반영합니다. [입력·오프라인 배포 안내](../examples/part-defect-eval/README.md) · [미리보기 생성기](../scripts/render-part-defect-eval-preview.ps1) · [동봉 Skill 시험](../tests/project-template-skills.test.ts)
 
 **TNC·OCD·CD·OVL·INS 기록으로 어느 LOT부터 검토할까?**에서는 다음 입력으로 판단 양식과 다운로드 결과를 대조하세요.
 
@@ -107,6 +145,8 @@
 
 ## 캔버스와 편집기
 
+**편집 중인 초안의 연결 순서를 보고 싶습니다.** 편집기 상단 **흐름도 보기**는 현재 열어 둔 설계와 선택 블록을 [읽기 전용 흐름도](../src/ui/editor/WorkflowDiagramDialog.tsx)에 전달합니다. 블록 이름, 연결 종류, 분기 단자와 선의 경로는 편집기의 표시 함수를 사용합니다. 팀 안에서 흐름도를 열면 해당 팀에서 시작하고, 흐름도 안에서 다른 블록을 보아도 편집기로 돌아왔을 때의 선택은 유지됩니다. [편집기 브라우저 시험](../tests/editor-flow-diagram-browser.ts)
+
 **특정 AI 블록이 내보낸 Agent에서 다른 모델을 써야 합니다.** 블록의 **고급 설정 → 내보낸 Agent의 실행 모델 → 별도 모델 직접 지정**을 고른 뒤 **Agent 내보내기 → 별도 실행 모델**에서 모델 ID와 키 환경변수 이름을 연결하세요. 설계에는 이 블록이 별도 모델을 쓴다는 선택이 저장되고, 모델 ID와 변수 이름은 해당 ZIP에 담깁니다. 다운로드 후 `.env`의 빈 값에 키를 입력하고 코딩 도구의 로컬 인증 설정에서 그 변수를 연결하세요. [단계 판별과 입력 검사](../src/domain/agent-export.ts) · [ZIP 생성](../src/server/agent-model-instructions.ts) · [웹 실행 시험](../tests/engine-api.test.ts)
 
 **Agent ZIP에서 자료나 단계가 빠집니다.** 편집기의 **Agent 내보내기 → ZIP 내려받기**로 받은 파일을 열어 `AGENTS.md`에서 단계별 입력·분기·승인 조건과 자료 경로를 확인하세요. `project.exportPreview`는 현재 캔버스에서 자료의 버전과 사용 위치를 찾습니다. `project.exportAgent`는 다운로드 시 선택한 자료의 권한과 버전을 다시 확인합니다. 선택 자료의 원본 크기 합계는 중복을 제외하고 32 MiB까지입니다. Skill 원문과 부속 파일은 `.agents/skills/<id>/`에 있고, Claude Code는 `.claude/skills/<id>/SKILL.md`에서 원문을 참조합니다. [자료 선택 화면](../src/ui/editor/AgentExportDialog.tsx) · [자료 확인](../src/server/agent-export.ts) · [Skill 경로 생성](../src/server/agent-skill-export.ts) · [ZIP 시험](../tests/agent-zip.test.ts)
@@ -152,6 +192,8 @@
 
 ## 프로젝트 권한·버전·공유·휴지통
 
+로컬 OpenCode 예제 8개를 작업실의 공유 Agent로 게시하려면 대상 데이터 폴더와 소유자 계정을 확인한 뒤 저장소 루트에서 `node --import tsx scripts/publish-local-opencode-agents.ts <소유자 로그인 이름>`을 실행하세요. `STUDIO_DATA_DIR`을 지정하지 않으면 `.studio-data`에 게시합니다. 명령은 기존 ZIP 8개가 있는지 확인한 뒤 각 Agent의 첫 판을 **모두에게 공개**로 게시하고 공유 주소를 출력합니다. 같은 소유자와 같은 내용으로 재실행하면 기존 게시물을 확인합니다. [게시 명령](../scripts/publish-local-opencode-agents.ts) · [예제 사용법과 배포 ZIP 정보](../src/domain/local-opencode-examples.ts)
+
 `/api/studio`는 세션 쿠키로 요청한 계정을 확인합니다. 클라이언트는 `Project.mine` 값으로 소유자용 버튼을 표시합니다. 서버에서는 `owned`, `canProject`, `canReadProjectEdition`이 수정·열람·특정 버전 접근을 검사합니다. 권한 검사 코드를 바꿀 때는 소유자와 방문자로 같은 API를 호출해 각각 기대한 응답이 나오는지 확인하세요. [화면 데이터 타입](../src/ui/studio-project.ts) · [세션](../src/server/auth.ts) · [API 동작 목록](../src/app/api/studio/route.ts) · [프로젝트 접근 검사](../src/server/projects.ts)
 
 | 작업 | 코드에서 확인할 동작 |
@@ -159,6 +201,7 @@
 | 버전 선택·저장·복원·게시 | 버전 패널을 열면 최신 저장 버전이 선택됩니다. 목록이나 프로젝트 메뉴에서 공유 설정을 바로 열면 현재 게시 버전을, 게시 버전이 없으면 최신 저장 버전을 선택합니다. 버전 패널에서 공유 설정으로 이동할 때는 이미 고른 대상 버전을 이어서 사용합니다. 서버에서 `versions.save`의 `snapshot`은 현재 초안을 저장하고 자료의 참조 버전을 고정합니다. `versions.restore`의 `restore`는 선택한 버전을 초안으로 복원합니다. `versions.publish`의 `publish`는 공유 주소에서 사용할 버전과 범위를 갱신합니다. 다른 탭에서 먼저 저장한 뒤 이전 리비전으로 복원 요청을 보내면 409가 반환되는지, 초안을 복원한 뒤 공유 주소에서 새로 시작한 대화가 기존 게시 버전을 사용하는지 확인하세요. [버전·공유 패널](../src/ui/ProjectVersionPanel.tsx) · [서버 처리](../src/server/projects.ts) · [복원 충돌·공유 화면 시험](../tests/browser-smoke.ts) · [새 대화·기존 대화 시험](../tests/sharing-releases.test.ts) |
 | 게시 판단 실습 | **규정 변경 검증·게시·복구** 템플릿에서 새 실습 사본을 만들면 `createProject`가 기준 버전과 후보 버전, 시험 사례 세 개를 준비합니다. `ReleaseDecisionForm`에서 판단을 입력하면 패널의 `recordDecision`이 `versions.decide`를 보냅니다. `decideRelease`는 요청에 포함된 직전 판단 번호와 게시 상태가 서버의 현재 값과 일치하는지 확인합니다. 판단 기록과 게시 변경은 한 트랜잭션에 저장합니다. [실습 정의](../src/domain/templates.ts) · [판단 양식](../src/ui/ReleaseDecisionForm.tsx) · [서버 처리](../src/server/projects.ts) · [보류·유지·게시·복구 시험](../tests/release-exercise.test.ts) |
 | 비밀 링크 철회·사본 만들기 | `openProject`는 유효한 비밀 링크로 연 사용자에게 프로젝트 접근 권한을 기록합니다. `revoke`는 비공개로 전환하며 토큰을 교체합니다. `projectCopy`는 자료와 하위 Workflow를 별도 사본에 담습니다. 철회한 주소로 프로젝트를 열거나 기존 대화의 대기 요청에 회신하면 거절되는지 확인하세요. 방문자가 `run.get`에 자신의 이전 실행 ID만 보내면 답변(`output`)과 이벤트 목록(`events`)이 비어 있어야 합니다. 철회 전에 만든 독립 사본은 계속 열고 실행할 수 있어야 합니다. [공유·복사](../src/server/projects.ts) · [하위 Workflow 참조](../src/server/workflow-refs.ts) · [공유 시험](../tests/sharing-releases.test.ts) · [두 브라우저 시험](../tests/browser-smoke.ts) |
+| 공유 목록의 공식 Agent·Skill | `officialCatalog.list`는 공유 목록에 표시할 공식 항목을 반환합니다. `officialCatalog.set`은 운영자가 **공식 목록 관리**에서 자신이 소유한 공개 항목을 올리거나 내릴 때 사용합니다. 두 공유 화면의 **공식만 보기**에서 지정 항목을 확인하고, 새 판을 게시한 뒤 목록 버전을 확인하세요. 소유자와 다른 계정에서 행의 **Agent 사용**으로 게시 판을 실행하고, **내 Workflow에 연결**로 Skill 판을 연결하세요. 공식 지정을 해제한 항목은 전체 목록과 기존 공유 주소에서 확인하세요. 예전 공식 목록 주소는 공식 필터를 적용한 공유 Agent로, 공식 Skill 상세 주소는 공유 자료 상세로 연결됩니다. [공유 Agent](../src/ui/Studio.tsx) · [공유 도구 및 자료](../src/ui/ResourceLibrary.tsx) · [공식 지정 저장과 조회](../src/server/official-catalog.ts) · [브라우저 시험](../tests/official-catalog-browser.ts) |
 | 삭제·휴지통 복구·영구 삭제 | `project.delete`의 `deleteProject`는 진행 중이거나 대기 중인 실행을 중지하고 공유와 자동 시작을 해제합니다. `project.restore`는 프로젝트를 비공개로 복구합니다. 선택 항목을 영구 삭제할 때 `purgeTrashedProjects`가 소유자와 각 항목의 리비전을 확인합니다. 삭제 후 72시간이 지나면 복구할 수 없습니다. 워커 정리와 휴지통 조회에서 만료된 프로젝트를 영구 삭제합니다. [휴지통 화면](../src/ui/ProjectTrash.tsx) · [삭제·복구](../src/server/projects.ts) · [연관 데이터 정리](../src/server/project-purge.ts) · [워커 정리 작업](../src/server/worker.ts) · [삭제·복구 시험](../tests/project-deletion.test.ts) · [보관 기한·일괄 삭제 시험](../tests/project-purge.test.ts) |
 
 표에 있는 `*.test.ts` 파일만 실행할 때는 개발자 가이드의 예제를 따르세요. 브라우저 시험은 `pnpm test:browser`, 실제 모델 시험은 `pnpm test:live`로 실행하세요. 특정 실습만 실제 모델로 시험하는 방법은 [검증 기록의 재현 명령](VERIFICATION.md#reproduction-commands)에 있습니다. [시험 파일 지정 예제](DEVELOPER_GUIDE.ko.md#verify-changes) · [전체 검증 명령](../README.md#verification)

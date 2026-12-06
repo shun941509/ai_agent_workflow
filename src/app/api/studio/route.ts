@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {lookupSession,authenticate,logOut,usage} from '../../../server/auth';
-import {assetList,assetShare,canManageMcpCredentials,checkAssetMcp,copyAsset,documentPreviews,readLibraryAsset,sharedAssetList,writeAsset} from '../../../server/assets';
+import {assetList,assetShare,checkAssetMcp,copyAsset,documentPreviews,readLibraryAsset,sharedAssetList,writeAsset} from '../../../server/assets';
 import {deleteAsset,listTrashedAssets,purgeTrashedAssets,restoreAsset} from '../../../server/asset-trash';
 import {assetDeleteImpact,draftArchiveList,inspectImportedDesign,projectSharedAccess,publicationState} from '../../../server/projects';
 import {openProject,listProjects,listTrashedProjects,createProject,saveProject,deleteProject,restoreProject,purgeTrashedProjects,projectCopy,versionList,snapshot,publish,decideRelease,restore,revoke,caseList,caseSave} from '../../../server/projects';
@@ -14,6 +14,8 @@ import {recordEditorVisit,resumeWorkspace} from '../../../server/projects';
 import {prepareAgentExport,previewAgentExport} from '../../../server/agent-export';
 import {buildAgentZip} from '../../../server/agent-zip';
 import {listSkillGuides} from '../../../server/skill-guide-store';
+import {listOfficialCatalog,setOfficialCatalog} from '../../../server/official-catalog';
+import {isStudioOperator} from '../../../server/operators';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 function success(data: unknown, cookie?: string) {
   const res = NextResponse.json({data}, {headers: {'cache-control': 'no-store'}});
@@ -44,11 +46,13 @@ async function handler(req:NextRequest){
    switch(action){
      case 'auth.session':data=user;break;
      case 'skillGuides.list': data=await listSkillGuides();break;
-     case 'bootstrap': data={user,admin:canManageMcpCredentials(user),usage:usage(user),modelReady:modelReady(),projects:listProjects(user),resume:resumeWorkspace(user),assets:assetList(user),sharedAssets:sharedAssetList(user),lessons:templates.map(({graph,...rest})=>rest)};break;
+     case 'bootstrap': data={user,admin:isStudioOperator(user),usage:usage(user),modelReady:modelReady(),projects:listProjects(user),resume:resumeWorkspace(user),assets:assetList(user),sharedAssets:sharedAssetList(user),lessons:templates.map(({graph,...rest})=>rest)};break;
+     case 'officialCatalog.list': data=listOfficialCatalog(user);break;
+     case 'officialCatalog.set': data=setOfficialCatalog(user,b);break;
      case 'editor.visit':data=recordEditorVisit(user,b.id,b.focus);break;
      case 'project.list':data=listProjects(user);break;
      case 'project.trash':data=listTrashedProjects(user);break;
-     case 'project.open':data=openProject(user,b.id,b.token);break;
+     case 'project.open':data=openProject(user,b.id,b.token,b.publicOnly===true);break;
      case 'project.sharedAccess':data=projectSharedAccess(user,b.id,b.token,b.shareGeneration);break;
      case 'project.create':data=createProject(user,b);break;
      case 'project.save':data=saveProject(user,b);break;

@@ -1,4 +1,5 @@
 import { Drawing } from './template-drawing';
+import { attachLessonSkill } from './lesson-skills';
 import type { Lesson } from './types';
 
 const featureRequest = '할 일 앱에서 끝낸 항목을 잠깐 숨겼다가 다시 보고 싶어요.';
@@ -15,6 +16,11 @@ function requirementsGraph() {
   d.node('output', 'output.answer', '요구사항 전달', 2, 0);
   d.step('input', 'agent');
   d.step('agent', 'output');
+  attachLessonSkill(d, 'sw-request-conditions', {
+    title:'사용자 요청 해석 Skill',
+    content:'# 사용자 요청 해석\n사용자가 바꾸려는 대상과 사용자가 조작한 뒤 관찰할 동작을 구분하세요. 요청에서 정해지지 않은 동작은 가정하지 마세요. Agent의 작업 지시에서 확인 조건을 요구하면 조작과 관찰할 결과를 짝지어 적으세요.',
+    example:'완료 항목을 숨기는 동작과 해당 항목을 다시 표시하는 동작을 구분합니다.',
+  },1,1,'agent');
   return d.graph;
 }
 

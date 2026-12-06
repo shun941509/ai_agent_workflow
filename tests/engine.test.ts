@@ -521,12 +521,24 @@ test('초급 실습의 안내 파일은 내 사본의 규정으로 작성한 답
 });
 
 test('도서관 여덟 실습 사본에서 추가 질문·도구·자료판이 전달되는 경로를 확인한다', async()=>{
+  const defaultSkills: Record<string,string[]> = {
+    intro:['도서관 규정 답변 Skill'],
+    intermediate:['규정 답변 근거 확인 Skill'],
+    parallel:['분담 조사 근거 확인 Skill','부분 조사 결과 정리 Skill'],
+    'peer-review':['동료 초안 원문 대조 Skill'],
+    dynamic:['지점 안내 근거 확인 Skill'],
+    release:['시험 대상 규정판 답변 Skill'],
+  };
   for(const lesson of libraryTemplates){
     const graph=createProject(designer,{lesson:lesson.id}).graph!;
     const calls:ModelInput[]=[];
     const model:EngineServices['model']=async req=>{
       calls.push(req);
       if(req.instruction.includes('"category"'))return {text:'{"category":"규정"}'};
+      if(lesson.id==='parallel'&&req.instruction.includes('"answer"')){
+        const {candidates}=JSON.parse(req.input) as {candidates:{quote:string}[]};
+        return {text:JSON.stringify({answer:'확인한 안내',references:[{index:0,quote:candidates[0].quote}]})};
+      }
       if(req.instruction.includes('"references"'))return {text:'{"status":"insufficient","references":[],"reason":"질문을 뒷받침하는 자료 없음"}'};
       return {text:'테스트 어댑터 결과 '+req.input.slice(0,24)};
     };
@@ -550,6 +562,9 @@ test('도서관 여덟 실습 사본에서 추가 질문·도구·자료판이 �
       assert.ok(calls.some(c=>c.context.includes('분실물')&&c.input.includes('14일')));
     }
     assert.equal(r.status,'completed',lesson.id+' '+r.error);assert.ok(r.output&&calls.length>0);
+    for(const title of defaultSkills[lesson.id] ?? []) {
+      assert.ok(calls.some(call=>call.instruction.includes('등록된 작업 지침 ('+title)), lesson.title+' · '+title);
+    }
     if(lesson.id==='parallel'){assert.equal(r.events.filter(e=>e.kind==='lookup').length,2);assert.equal(r.events.filter(e=>e.nodeId==='team'&&e.kind==='result').length,1);}
     if(lesson.id==='peer-review')assert.equal(r.events.filter(e=>e.nodeId.startsWith('review-')&&e.kind==='result').length,2);
     if(lesson.id==='dynamic')assert.equal(r.checkpoint.counts.agents,4);

@@ -6,12 +6,15 @@ import { basename, dirname, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { randomUUID } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 let supervisor;
 let isolated;
 const inherited = process.env.STUDIO_TEST_URL;
-const live = process.argv.includes('--live');
+const catalogOnly = process.argv.includes('--official-catalog');
+const localFlowsOnly = process.argv.includes('--local-flows');
+const live = !catalogOnly && process.argv.includes('--live');
 const testConnectorCredential = 'shared-regression-fixture';
 function started(args, env = process.env, ipc = false) {
   return spawn(process.execPath, args, {
@@ -40,12 +43,14 @@ async function port() {
 }
 try {
   let url = inherited;
+  let catalogAdmin = process.env.STUDIO_TEST_CATALOG_ADMIN_ID;
   if (!url) {
     await successful(
       [require.resolve('next/dist/bin/next'), 'build', '--webpack'],
       { ...process.env, NEXT_TELEMETRY_DISABLED: '1' }
     );
     isolated = await mkdtemp(join(tmpdir(), 'studio-browser-'));
+    catalogAdmin = 'official-catalog-test-' + randomUUID();
     const webPort = await port();
     let mcpPort = await port();
     while (mcpPort === webPort) mcpPort = await port();
@@ -60,6 +65,7 @@ try {
       Object.assign(serviceEnv, {
         STUDIO_DISABLE_MODEL: '1',
         STUDIO_CONNECTOR_GALLERY_FIXTURE: testConnectorCredential,
+        STUDIO_ADMIN_IDS: catalogAdmin,
         OPENAI_API_KEY: '',
         OPENAI_MODEL: '',
       });
@@ -83,8 +89,12 @@ try {
       await wait(300);
     }
   }
-  const env = { ...process.env, STUDIO_TEST_URL: url, ...(isolated ? { STUDIO_TEST_DATA_DIR: isolated } : {}) };
-  const scripts = live
+  const env = {
+    ...process.env, STUDIO_TEST_URL: url,
+    ...(isolated ? { STUDIO_TEST_DATA_DIR: isolated } : {}),
+    ...(catalogAdmin ? { STUDIO_TEST_CATALOG_ADMIN_ID: catalogAdmin } : {}),
+  };
+  const scripts = localFlowsOnly ? ['local-flows-browser', 'editor-flow-diagram-browser'] : catalogOnly ? ['official-catalog-browser'] : live
     ? ['live-service', 'live-tool-approval']
     : [
         'browser-smoke',
@@ -92,6 +102,8 @@ try {
         'agent-decisions-browser',
         'creation-sharing-browser',
         'home-lesson-browser',
+        'local-flows-browser',
+        'editor-flow-diagram-browser',
         'multi-skill-lessons-browser',
         'internal-training-change-notice-browser',
         'release-change-review-browser',
@@ -142,6 +154,7 @@ try {
         'editor-repair-browser',
         'resource-library-browser',
         'shared-resource-gallery-browser',
+        ...(catalogAdmin && env.STUDIO_TEST_DATA_DIR ? ['official-catalog-browser'] : []),
         ...(env.STUDIO_TEST_DATA_DIR ? ['shared-mcp-copy-browser'] : []),
         'trigger-browser',
       ];

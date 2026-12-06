@@ -12,7 +12,7 @@ export function attachLessonSkill(
 }
 
 function connectedSkills(graph: Graph): LessonSkill[] {
-  return graph.nodes.filter(node => node.type === 'instruction.skill').flatMap(skill => {
+  const local = graph.nodes.filter(node => node.type === 'instruction.skill').flatMap(skill => {
     // Installation replaces the package name in assetId with the owner's ID and pins its first edition.
     const bundled = Boolean(skill.config.assetId && skill.config.bundledSkill &&
       skill.id === 'skill-' + skill.config.bundledSkill && Number(skill.config.version) === 1);
@@ -26,10 +26,12 @@ function connectedSkills(graph: Graph): LessonSkill[] {
       });
     return targets.length ? [{id: skill.id, title: skill.title, example, targets, ...(bundled && {bundled: true as const})}] : [];
   });
+  return local.concat(graph.nodes.flatMap(node => node.graph ? connectedSkills(node.graph) : []));
 }
 
 export function lessonWithSkills(lesson: Lesson): Lesson {
   const skills = connectedSkills(lesson.graph);
+  if (!skills.length && !lesson.skillSteps?.length) return lesson;
   const steps = [...lesson.steps.slice(0, -1), ...(lesson.skillSteps ?? []), ...lesson.steps.slice(-1)];
   return {...lesson, skills, steps};
 }

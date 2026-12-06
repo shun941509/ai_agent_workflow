@@ -1,0 +1,7 @@
+.opencode/skills/guideline-flashcards/SKILL.md
+README.md
+generate_for_agent.py
+package_project.py
+release-files.txt
+sample-guidelines.md
+zip_files.py

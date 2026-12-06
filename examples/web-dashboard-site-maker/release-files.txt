@@ -15,3 +15,5 @@ web/index.html
 web/styles.css
 web/vendor/LICENSE-Astryx.txt
 web/vendor/astryx-base.css
+generate_for_agent.py
+.opencode/skills/web-dashboard-site/SKILL.md

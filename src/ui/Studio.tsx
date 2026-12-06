@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import {
   Workflow,
   FolderOpen,
@@ -22,6 +24,7 @@ import {
   PanelsTopLeft,
   Orbit,
   Play,
+  Download,
   History,
   Check,
   Search,
@@ -35,10 +38,13 @@ import {useSharedAgentAccess} from './use-shared-agent-access';
 import DynamicLessonSetup from './DynamicLessonSetup';
 import { dynamicLessonChecks } from '../domain/dynamic-lesson-policy';
 import { savedSkillLesson } from '../domain/lesson-skills';
+import { localOpenCodeGuideFromGraph } from '../domain/local-opencode-agent';
 import HomeDesignProposal, { proposalIntent } from './HomeDesignProposal';
 import { newAgentPurpose, type DesignChangeContext, type DesignProposal } from '../domain/design-proposal';
 import { workDocuments, type WorkDocument, type WorkPurpose } from '../domain/work-documents';
 import ResourceLibrary, { AssetTrash, type AssetItem, type TrashedAsset } from './ResourceLibrary';
+import OfficialCatalogManagement from './OfficialCatalog';
+import type {OfficialCatalog, OfficialCatalogItem} from '../domain/official-catalog';
 import {visitResource, type ResourceRoute, type ResourceView} from './resource-navigation';
 import type { ResourceLeaveGuard } from './use-resource-leave';
 import ProjectVersionPanel, {
@@ -51,9 +57,11 @@ import ProjectVersionPanel, {
 import ProjectTrash, { type TrashedProject } from './ProjectTrash';
 import ProjectActionPicker from './ProjectActionPicker';
 import StudioDialog from './StudioDialog';
+import { FormattedAnswer } from './FormattedAnswer';
 import StudioMark from './StudioMark';
 import ExternalSkillGuides from './ExternalSkillGuides';
 import WorkspaceHome from './WorkspaceHome';
+import type { FlowExample } from '../domain/local-flow/types';
 import { TemplateIndex } from './guide/TemplateIndex';
 import desk from './home/WorkspaceDesk.module.css';
 import LessonHandout from './guide/LessonHandout';
@@ -75,6 +83,9 @@ import { rememberedPosition, rememberWorkspacePosition, trackWorkspacePosition, 
 
 const Editor = dynamic(() => import('./editor/Editor'), {
   loading: () => <main className="loading"><p role="status">편집기를 여는 중입니다…</p></main>,
+});
+const LocalFlows = dynamic(() => import('../app/local-flows/LocalFlows'), {
+  loading: () => <p role="status">외부 프로젝트 흐름도를 여는 중입니다…</p>,
 });
 const GuidePage = dynamic(() => import('./guide/GuidePage').then(module => module.GuidePage), {
   loading: () => <p role="status">가이드를 여는 중입니다…</p>,
@@ -207,11 +218,15 @@ function Modal(props: React.ComponentProps<typeof StudioDialog>) {
     {props.children}
   </StudioDialog>;
 }
-export default function Studio({accountId}: {accountId: string}) {
+export default function Studio({accountId, flowExamples}: {accountId:string; flowExamples:FlowExample[]}) {
   const [data, setData] = useState<Bootstrap | null>(null),
     [view, setView] = useState<WorkspaceDestination>('home'),
     [resolvingEditor, setResolvingEditor] = useState(false),
     [selected, setSelected] = useState<FullProject | null>(null);
+  const [openedLocalFlows, setOpenedLocalFlows] = useState(false);
+  useEffect(() => {
+    if (view === 'local-flows') setOpenedLocalFlows(true);
+  }, [view]);
   const projectRef = useRef<FullProject | null>(null),
     editing = useRef<EditingSession | null>(null),
     saveChain = useRef<Promise<void>>(Promise.resolve()),
@@ -275,12 +290,26 @@ export default function Studio({accountId}: {accountId: string}) {
     [publicToken, setPublicToken] = useState<string>();
   const sharedProject = selected && !selected.mine && (dialog === 'public' || dialog === 'run') ? selected : null;
   const {sharingRevoked, checkAccess} = useSharedAgentAccess(sharedProject, publicToken);
+  const localOpenCodeGuide = sharedProject?.visibility === 'public'
+    ? localOpenCodeGuideFromGraph(sharedProject.graph)
+    : undefined;
   const recheckAccess = useCallback(() => { void checkAccess().catch(() => {}); }, [checkAccess]);
   const [versionPanel, setVersionPanel] = useState<{ key: number; info: VersionInfo; listProject: FullProject | null } | null>(null);
   const [savedDesigns, setSavedDesigns] = useState<{projectId:string; versions:VersionInfo['versions']} | null>(null);
   const sharingRow = useRef<{id: string} | null>(null);
   const restoreShareFocus = useRef<string | null>(null);
   const [pendingPin, setPendingPin] = useState<SharedAssetPin | null>(null);
+  const [officialOnly, setOfficialOnly] = useState(false);
+  const [officialCatalog, setOfficialCatalog] = useState<OfficialCatalog | null>(null);
+  const [officialLoadError, setOfficialLoadError] = useState('');
+  const officialRequest = useRef(0);
+  const sharedOpener = useRef<{view:WorkspaceDestination; element:HTMLElement} | null>(null);
+  const isSharedList = (view === 'shared' || view === 'shared-assets') && !assetLink;
+  const officialItems = useMemo(() => {
+    const items = {agent:new Map<string, OfficialCatalogItem>(), skill:new Map<string, OfficialCatalogItem>()};
+    for (const item of officialCatalog?.items ?? []) items[item.kind].set(item.id, item);
+    return items;
+  }, [officialCatalog]);
   const resourceLeaveGuard = useRef<ResourceLeaveGuard | null>(null);
   const editorPop = useRef<(() => boolean) | null>(null);
   const saveEditorDraft = useRef<((includeEdited?:boolean) => Promise<boolean>) | null>(null);
@@ -298,6 +327,38 @@ export default function Studio({accountId}: {accountId: string}) {
     else if (request === refreshGeneration.current) setData(updated);
     return updated;
   }, [accountId]);
+  const loadOfficialCatalog = useCallback(async (signal?: AbortSignal) => {
+    const request = ++officialRequest.current;
+    setOfficialLoadError('');
+    try {
+      const result = await api<OfficialCatalog>('officialCatalog.list', {}, signal);
+      if (!signal?.aborted && request === officialRequest.current) setOfficialCatalog(result);
+    } catch (err) {
+      if (!signal?.aborted && request === officialRequest.current) setOfficialLoadError(message(err));
+    }
+  }, []);
+  useEffect(() => {
+    if (!isSharedList) return;
+    const controller = new AbortController();
+    function refreshVisibleCatalog() {
+      if (!document.hidden) void loadOfficialCatalog(controller.signal);
+    }
+    refreshVisibleCatalog();
+    document.addEventListener('visibilitychange', refreshVisibleCatalog);
+    return () => {
+      controller.abort();
+      document.removeEventListener('visibilitychange', refreshVisibleCatalog);
+    };
+  }, [view, isSharedList, loadOfficialCatalog]);
+  useLayoutEffect(() => {
+    const opener = sharedOpener.current;
+    if (!opener || opener.view === view && dialog) return;
+    if (opener.view === view && opener.element.isConnected) {
+      opener.element.focus({preventScroll:true});
+      opener.element.scrollIntoView({block:'nearest'});
+    }
+    sharedOpener.current = null;
+  }, [assetLink, dialog, view]);
   function finishProposal(surface: ProposalSurface) {
     delete proposalRequests.current[surface];
     try { sessionStorage.removeItem('studio.proposal.' + surface); } catch { /* Tab storage is optional. */ }
@@ -398,7 +459,13 @@ export default function Studio({accountId}: {accountId: string}) {
     sharingRow.current = null;
     const q = new URLSearchParams(window.location.search),
       token = q.get('token') ?? undefined;
+    if (q.get('view') === 'official-catalog') {
+      q.set('view', q.has('asset') ? 'shared-assets' : 'shared');
+      q.set('official', '1');
+      window.history.replaceState(window.history.state, '', '/?' + q + window.location.hash);
+    }
     const folderView = q.get('view');
+    setOfficialOnly(q.get('official') === '1');
     const practiceRequest = requestedPractice.current;
     requestedPractice.current = null;
     const fromGuide = window.history.state?.returnFromGuide === accountId;
@@ -436,7 +503,11 @@ export default function Studio({accountId}: {accountId: string}) {
         if (visit !== routeGeneration.current) return;
         setPublicToken(token);
         if (q.has('agent') || !p.mine) {
-          choose(p);
+          const published = p.mine && p.visibility === 'public' && p.publicVersion && localOpenCodeGuideFromGraph(p.graph)
+            ? await api<FullProject>('project.open', {id:projectId, publicOnly:true})
+            : undefined;
+          if (visit !== routeGeneration.current) return;
+          choose(published && localOpenCodeGuideFromGraph(published.graph) ? published : p);
           setView('shared');
           setDialog('public');
         } else {
@@ -476,7 +547,7 @@ export default function Studio({accountId}: {accountId: string}) {
       choose(null);
       if (q.has('asset')) {
         setAssetLink({ id: q.get('asset')!, token, edition: q.get('edition') ?? undefined });
-        setView(folderView === 'shared-assets' ? 'shared-assets' : 'assets');
+        setView(folderView === 'shared-assets' ? folderView : 'assets');
       } else {
         setView(
           Object.hasOwn(paths, q.get('view') ?? '')
@@ -584,8 +655,11 @@ export default function Studio({accountId}: {accountId: string}) {
       setError('');
       if (selected && (!selected.mine || dialog === 'public' || dialog === 'run')) {
         choose(null);
-        setView('shared');
-        url('view=shared');
+        if (view !== 'shared' || new URLSearchParams(window.location.search).has('agent')) {
+          setView('shared');
+          setOfficialOnly(false);
+          url('view=shared');
+        }
       }
       if (dialog === 'public' || dialog === 'run') void refresh().catch(e => setError(message(e)));
     }
@@ -663,6 +737,7 @@ export default function Studio({accountId}: {accountId: string}) {
     setError('');
     setLoadFailure('');
     setSearch('');
+    setOfficialOnly(false);
     setLevelFilter('전체');
     setTopicFilter('전체');
     setPagePosition(s === 'assets' || s === 'shared-assets' ? null : {y:0});
@@ -672,6 +747,7 @@ export default function Studio({accountId}: {accountId: string}) {
     setAssetLink(null);
     setPublicToken(undefined);
     const pushed = url(guideEntry?.query ?? (s === 'home' ? '' : 'view=' + s + (trash ? '&folder=trash' : '')), guideEntry?.origin);
+    if (!pushed && (s === 'shared' || s === 'shared-assets')) void loadOfficialCatalog();
     if (!pushed && !trash && s !== 'assets' && s !== 'shared-assets') {
       const state = {...window.history.state};
       delete state.workspacePosition;
@@ -739,6 +815,46 @@ export default function Studio({accountId}: {accountId: string}) {
         if (visit === routeGeneration.current) throw error;
       }
     });
+  }
+  function changeOfficialFilter(checked: boolean) {
+    setOfficialOnly(checked);
+    const address = new URL(window.location.href);
+    if (checked) address.searchParams.set('official', '1');
+    else address.searchParams.delete('official');
+    window.history.replaceState(window.history.state, '', address);
+  }
+  function pickSharedResource(pin: SharedAssetPin, opener?: HTMLElement) {
+    if (opener) sharedOpener.current = {view, element:opener};
+    setPendingPin(pin);
+    modal('pickConnect');
+  }
+  function openSharedProject(item: Project, use: boolean, opener: HTMLElement) {
+    const visit = routeGeneration.current;
+    void action(async () => {
+      const project = await api<FullProject>('project.open', {id:item.id, publicOnly:item.visibility === 'public'}).catch(err => {
+        if (visit === routeGeneration.current && err instanceof StudioApiError && [403, 404].includes(err.status))
+          void loadOfficialCatalog();
+        throw err;
+      });
+      if (visit !== routeGeneration.current) return;
+      if (!project.publicVersion || project.visibility === 'private') throw new Error('현재 공유된 Agent가 아닙니다.');
+      sharedOpener.current = {view, element:opener};
+      setPublicToken(undefined);
+      choose(project);
+      const hasLocalGuide = project.visibility === 'public' && localOpenCodeGuideFromGraph(project.graph);
+      modal(use && !hasLocalGuide ? 'run' : 'public');
+    });
+  }
+  async function setOfficialListing(item: OfficialCatalogItem, listed: boolean, description?: string) {
+    let saved = false;
+    await action(async () => {
+      const result = await api<OfficialCatalog>('officialCatalog.set', {id:item.id, kind:item.kind, listed, description});
+      ++officialRequest.current;
+      setOfficialCatalog(result);
+      setOfficialLoadError('');
+      saved = true;
+    });
+    return saved;
   }
   async function create(body: {title?: string; lesson?: string; graph?: Graph; workDocument?:WorkPurpose; legacy?: unknown; dynamicPolicy?: import('../domain/dynamic-lesson-policy').DynamicLessonPolicy}, options?: EditorEntryOptions) {
     const visit = routeGeneration.current;
@@ -814,9 +930,10 @@ export default function Studio({accountId}: {accountId: string}) {
     returnToProjects();
     notify(restored.title + ' 프로젝트를 복구했습니다.');
   }
-  function openResourceRoute(route:ResourceRoute,replace=false,destination:ResourceView = view === 'shared-assets' ? 'shared-assets' : 'assets') {
+  function openResourceRoute(route:ResourceRoute,replace=false,destination:ResourceView = view === 'shared-assets' ? view : 'assets') {
     if(!visitResource(route,replace,destination))return;
     routeGeneration.current++;
+    if (destination !== view) setOfficialOnly(false);
     setView(destination);
     setInTrash(route==='trash');
     setAssetLink(typeof route==='string'?null:route);
@@ -1002,6 +1119,21 @@ export default function Studio({accountId}: {accountId: string}) {
     shared = (data?.projects ?? []).filter(
       (p) => p.publicVersion && p.visibility !== 'private'
     );
+  function officialAgent(project: Project) {
+    const item = officialItems.agent.get(project.id);
+    return project.visibility === 'public' && item?.version === project.publicVersion ? item : undefined;
+  }
+  const sharedAgents = officialOnly ? shared.filter(officialAgent) : shared;
+  const officialLoading = !officialCatalog && !officialLoadError;
+  function officialControls(kind: OfficialCatalogItem['kind']) {
+    return <>
+      {officialLoadError && <p role="alert">공식 표시를 불러오지 못했습니다. {officialLoadError}{' '}
+        <Button label="다시 불러오기" size="sm" onClick={() => void loadOfficialCatalog()} />
+      </p>}
+      {data?.admin && officialCatalog && <OfficialCatalogManagement kind={kind}
+        catalog={officialCatalog} busy={busy} onSet={setOfficialListing} />}
+    </>;
+  }
   function lessonCard(l: Omit<Lesson, 'graph'>) {
     const Icon = lessonIcons[l.id] ?? BookOpen;
     return (
@@ -1027,36 +1159,45 @@ export default function Studio({accountId}: {accountId: string}) {
     </div>;
   }
   function projects(items: Project[]) {
-    const matches = items.filter((p) =>
-      p.title.toLowerCase().includes(search.toLowerCase())
-    );
+    const term = search.toLocaleLowerCase();
+    const sharedView = view === 'shared';
+    const matches = items.map(project => ({project, official:sharedView ? officialAgent(project) : undefined}))
+      .filter(({project, official}) => (official ? `${official.title} ${official.description}` : project.title)
+        .toLocaleLowerCase().includes(term));
     return matches.length ? (
       <div className="project-list">
-        {matches.map((p) => (
+        {matches.map(({project:p, official}) => (
           <div key={p.id} className="project-item">
             <button
               className="project-row"
               data-project-id={p.id}
-              onClick={() => void open(p)}
+              aria-haspopup={sharedView ? 'dialog' : undefined}
+              onClick={event => sharedView ? openSharedProject(p, false, event.currentTarget) : void open(p)}
             >
               <span className="project-icon">
                 <Workflow size={19} aria-hidden="true" />
               </span>
               <span className="project-name">
-                <b>{p.title}</b>
+                <b id={sharedView ? 'shared-agent-' + p.id : undefined}>{official?.title ?? p.title}</b>
                 <small>
                   {p.lesson
                     ? (data?.lessons.find((l) => l.id === p.lesson)?.level ?? '입문') + ' 실습'
                     : '직접 만든 Workflow'}
                   {p.publicVersion && ' · 게시 v' + p.publicVersion}
                 </small>
+                {official && <small>{official.description}</small>}
               </span>
               <span className="project-meta">
+                {official && <strong className="project-official">공식</strong>}
                 <span className="project-visibility">{visibilityNames[p.visibility]}</span>
                 <time className="project-date" dateTime={p.updated}>수정 {dateLabel(p.updated)}</time>
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
+            {sharedView && <section className="project-row-actions shared-agent-actions">
+              <Button label="Agent 사용" size="sm" aria-haspopup="dialog" aria-describedby={'shared-agent-' + p.id}
+                isDisabled={busy} onClick={event => openSharedProject(p, true, event.currentTarget as HTMLElement)} />
+            </section>}
             {view === 'projects' && p.mine && (
               <div className="project-row-actions">
                 <button type="button" className="project-share" data-share-project-id={p.id}
@@ -1087,7 +1228,7 @@ export default function Studio({accountId}: {accountId: string}) {
           {search
             ? '검색 결과가 없습니다.'
             : view === 'shared'
-              ? '아직 공유된 Agent가 없습니다.'
+              ? officialOnly ? '공식으로 지정된 공유 Agent가 없습니다.' : '아직 공유된 Agent가 없습니다.'
               : '아직 만든 Agent가 없습니다.'}
         </p>
         {search ? (
@@ -1202,6 +1343,7 @@ export default function Studio({accountId}: {accountId: string}) {
   const inEditor = selected?.mine && dialog !== 'public' && dialog !== 'run';
   const versionProject = versionPanel?.listProject ?? selected;
   const currentSession = editing.current;
+  const showEditor = Boolean(inEditor && currentSession);
   const guide = selected && projectLesson(selected, data.lessons);
   const resume = data.resume;
   const homeFocus = resume && validEditorFocus(resume.graph, resume.editorFocus);
@@ -1221,7 +1363,7 @@ export default function Studio({accountId}: {accountId: string}) {
   );
   return (
     <DialogFeedback.Provider value={{ error, status: toast }}>
-      {inEditor && currentSession ? (
+      {inEditor && currentSession && (
         <Editor
           key={selected.id + '-' + editorEntry.key}
           initialSharedAsset={editorEntry.sharedAsset}
@@ -1252,12 +1394,13 @@ export default function Studio({accountId}: {accountId: string}) {
           user={data.user}
           onAccount={handleAccount}
         />
-      ) : (
-        <div className="studio-shell">
-          <WorkspaceNav active={view} user={data.user}
-            onNavigate={navigate} onAccount={handleAccount} busy={busy} />
+      )}
+      {(!showEditor || openedLocalFlows) && (
+        <div className="studio-shell" hidden={showEditor}>
+          {!showEditor && <WorkspaceNav active={view} user={data.user}
+            onNavigate={navigate} onAccount={handleAccount} busy={busy} />}
           <div className="workspace-main">
-            <header className="workspace-top">
+            {!showEditor && <header className="workspace-top">
               <button type="button" className="workspace-parent" onClick={() => navigate('home')} title="작업실 홈 열기">워크스페이스</button>
               <ChevronRight size={14} aria-hidden="true" />
               <strong>{paths[view]}</strong>
@@ -1267,9 +1410,14 @@ export default function Studio({accountId}: {accountId: string}) {
               >
                 {data.modelReady ? '모델 설정됨' : '모델 설정 필요'}
               </span>
-            </header>
-            <main id="workspace-content" tabIndex={-1} className={view === 'home' ? 'workspace-home' : 'workspace-content'}>
+            </header>}
+            <main id={showEditor ? undefined : 'workspace-content'} tabIndex={-1} className={view === 'home' ? 'workspace-home' : 'workspace-content'}>
+              {(openedLocalFlows || view === 'local-flows') && <section hidden={showEditor || view !== 'local-flows'}>
+                <LocalFlows embedded examples={flowExamples} />
+              </section>}
+              {!showEditor && <>
               {view === 'guide' && <GuidePage {...guidePosition}
+                onOpenMenu={navigate}
                 lessons={data.lessons} lesson={guideOrigin?.lesson} userId={data.user.id}
                 onNavigate={goToGuideSection} onOpenTemplate={openGuideTemplate} onStartWork={startGuideWork}
                 hasExample={Boolean(exampleProject)} practiceProjectId={exampleProject?.id} modelReady={data.modelReady}
@@ -1308,6 +1456,7 @@ export default function Studio({accountId}: {accountId: string}) {
                   <WorkspaceHome project={resume ? { title: resume.title, graph: subgraph(resume.graph, homeFocus?.path ?? []) } : null}
                     lesson={homeGuide} selection={homeFocus?.selection} onOpen={openHomeEditor}
                     onNew={newAgent} onTemplates={() => navigate('templates')}
+                    onLocalFlows={() => navigate('local-flows')}
                     onIntro={() => openLesson('intro', 'home-intro')} busy={busy} />
                   <section className={desk.more} aria-label="작업실 둘러보기">
                     <section className={desk.featured}>
@@ -1371,13 +1520,14 @@ export default function Studio({accountId}: {accountId: string}) {
                       </div>
                     )}
                   </header>
+                  {view === 'shared' && officialControls('agent')}
                   {view === 'projects' && inTrash ? (
                     <ProjectTrash key={data.user.id} onRestore={restoreFromTrash} />
                   ) : (
                     <section className="project-register" aria-label="Agent 목록">
                       <aside className="project-find">
-                        <p className="project-total"><strong>{(view === 'projects' ? mine : shared).length}</strong><span>전체 Agent</span></p>
-                        <label className="project-search-label" htmlFor="project-search">Agent 이름 검색</label>
+                        <p className="project-total"><strong>{(view === 'projects' ? mine : sharedAgents).length}</strong><span>{view === 'shared' && officialOnly ? '공식 Agent' : '전체 Agent'}</span></p>
+                        <label className="project-search-label" htmlFor="project-search">{view === 'shared' ? '이름·용도 검색' : 'Agent 이름 검색'}</label>
                         <div className="list-search">
                           <Search size={16} aria-hidden="true" />
                           <input
@@ -1387,10 +1537,15 @@ export default function Studio({accountId}: {accountId: string}) {
                             onChange={e => { setSearch(e.target.value); rememberWorkspacePosition({search:e.target.value}); }}
                           />
                         </div>
+                        {view === 'shared' && <section className="shared-agent-filter" aria-label="Agent 표시 범위">
+                          <CheckboxInput label="공식만 보기" value={officialOnly} onChange={changeOfficialFilter} />
+                        </section>}
                       </aside>
                       <section className="project-records" aria-label="검색 결과">
                         <h2>{search ? '검색 결과' : 'Agent 목록'}</h2>
-                        {projects(view === 'projects' ? mine : shared)}
+                        {view === 'shared' && officialOnly && !officialCatalog
+                          ? officialLoading && <p role="status">공식 Agent를 불러오는 중입니다…</p>
+                          : projects(view === 'projects' ? mine : sharedAgents)}
                       </section>
                     </section>
                   )}
@@ -1402,11 +1557,13 @@ export default function Studio({accountId}: {accountId: string}) {
                 <ResourceLibrary
                   key={data.user.id + ':' + view}
                   sharedCatalog={view === 'shared-assets'}
-                  assets={view === 'shared-assets' ? data.sharedAssets : data.assets}
-                  onConnect={(asset, version) => {
-                    setPendingPin({id:asset.id, kind:asset.kind, name:asset.name, version});
-                    modal('pickConnect');
-                  }}
+                  officialItems={view === 'shared-assets' ? officialItems.skill : undefined}
+                  officialOnly={officialOnly}
+                  officialLoading={officialLoading}
+                  onOfficialOnlyChange={changeOfficialFilter}
+                  officialManagement={view === 'shared-assets' ? officialControls('skill') : undefined}
+                  assets={view === 'assets' ? data.assets : data.sharedAssets}
+                  onConnect={(asset, version, opener) => pickSharedResource({id:asset.id, kind:asset.kind, name:asset.name, version}, opener)}
                   onOpenCopy={copy => {
                     openResourceRoute({id:copy.id, edition:String(copy.version)}, false, 'assets');
                     notify('내 자료에 독립 사본을 만들었습니다.');
@@ -1432,6 +1589,7 @@ export default function Studio({accountId}: {accountId: string}) {
                   token={assetLink?.token}
                 />
               ))}
+              </>}
             </main>
           </div>
         </div>
@@ -1605,6 +1763,7 @@ export default function Studio({accountId}: {accountId: string}) {
       )}
       {dialog === 'public' && selected && (
         <Modal title={selected.title} onClose={close} dismissDisabled={busy}
+          size={localOpenCodeGuide ? 'form' : undefined}
           descriptionId={sharingRevoked ? undefined : 'shared-agent-release'}
           footer={<>
             <button
@@ -1615,19 +1774,31 @@ export default function Studio({accountId}: {accountId: string}) {
             >
               <ClipboardCopy size={16} aria-hidden="true" />내 사본 만들기
             </button>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={busy || sharingRevoked}
-              onClick={() => void runSharedProjectAction(selected, 'run')}
-            >
-              <Play size={16} aria-hidden="true" />
-              {selected.mine && !selected.publicVersion ? '초안 시험' : 'Agent 사용'}
-            </button>
+            {localOpenCodeGuide ? !sharingRevoked && (
+              <a className="btn primary" href={localOpenCodeGuide.example.downloadHref} download>
+                <Download size={16} aria-hidden="true" />{localOpenCodeGuide.example.downloadLabel}
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy || sharingRevoked}
+                onClick={() => void runSharedProjectAction(selected, 'run')}
+              >
+                <Play size={16} aria-hidden="true" />
+                {selected.mine && !selected.publicVersion ? '초안 시험' : 'Agent 사용'}
+              </button>
+            )}
           </>}>
-          {sharingRevoked ? <p className="modal-error" role="alert">게시자가 공유를 철회했습니다</p> : (
+          {sharingRevoked ? <p className="modal-error" role="alert">게시자가 공유를 철회했습니다</p> : <>
             <p id="shared-agent-release">게시 버전 {selected.publicVersion ?? '없음'} · {visibilityNames[selected.visibility]}</p>
-          )}
+            {localOpenCodeGuide && <>
+              <p>{localOpenCodeGuide.example.description}</p>
+              <section className="shared-opencode-guide" aria-label="로컬 OpenCode 사용법">
+                <FormattedAnswer text={localOpenCodeGuide.guide} format="markdown" />
+              </section>
+            </>}
+          </>}
         </Modal>
       )}
       {(dialog === 'versions' || dialog === 'share') && (
