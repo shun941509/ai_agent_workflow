@@ -20,6 +20,7 @@ const projects = [
   ['supply-impact', 'supply-impact', 'supply-impact-results.zip'],
   ['receipt-reconcile', 'receipt-reconcile', 'receipt-reconcile-results.zip'],
   ['report-snapshot', 'report-snapshot', ''],
+  ['flow-poster', 'flow-poster', 'flow-poster-result.zip'],
 ] as const;
 
 test('each downloadable maker registers its bundled Skill and matching OpenCode command', () => {
@@ -98,6 +99,15 @@ test('each downloadable maker registers its bundled Skill and matching OpenCode 
       assert.match(text('sample-week.csv'), /2026-12-02,서울,40/);
       assert.equal(JSON.parse(text('sample-rules.json')).version, 1);
     }
+    if (skill === 'flow-poster') {
+      assert.match(instructions, /references\/algorithmic-art\/SKILL\.md/);
+      assert.match(text('.opencode/skills/flow-poster/references/algorithmic-art/SKILL.md'), /^name: algorithmic-art$/m);
+      assert.match(text('.opencode/skills/flow-poster/references/algorithmic-art/LICENSE.txt'), /Apache License/);
+      const demo = text('poster.html');
+      assert.doesNotMatch(demo, /<script\s+src=/u);
+      assert.match(demo, /p5\.js v1\.11\.10/);
+      assert.equal(demo, readFileSync(new URL('../public/examples/flow-poster.html', import.meta.url), 'utf8'));
+    }
     assert.deepEqual(JSON.parse(text('project-skill.json')), { name: skill, output: 'output/' + result });
   }
 });
@@ -130,6 +140,39 @@ test('part-defect-eval bundles distinct OpenCode roles and hash-pinned Windows w
   const locked = Array.from(text('requirements.lock').matchAll(/--hash=sha256:([a-f0-9]{64})/gu), match => match[1]);
   const wheels = Object.entries(entries).filter(([path]) => path.startsWith(project + '/wheels/') && path.endsWith('.whl'));
   assert.ok(wheels.some(([path]) => /scikit_learn-.*-cp313-cp313-win_amd64\.whl$/u.test(path)));
+  const hashes = wheels.map(([, bytes]) => createHash('sha256').update(bytes).digest('hex'));
+  assert.deepEqual(hashes.sort(), locked.sort());
+});
+
+test('delivery-time-shap bundles its explanation and verification Agents with hash-pinned wheels', () => {
+  const project = 'delivery-time-shap';
+  const entries = unzipSync(readFileSync(new URL('../public/' + project + '.zip', import.meta.url)));
+  function text(name: string) {
+    const file = entries[project + '/' + name];
+    assert.ok(file, project + ' is missing ' + name);
+    return strFromU8(file);
+  }
+  const config = JSON.parse(text('opencode.json'));
+  assert.equal(config.default_agent, 'delivery-coordinator');
+  assert.equal(config.mcp, undefined);
+  assert.equal(config.skills, undefined);
+  assert.equal(new URL(config.provider['workflow-local'].options.baseURL).hostname, '127.0.0.1');
+  assert.match(text('.opencode/commands/' + project + '.md'), /^agent:\s*delivery-coordinator\s*$/m);
+  assert.match(text('.opencode/agents/delivery-coordinator.md'), /^mode:\s*primary\s*$/m);
+  for (const role of ['delivery-explainer', 'delivery-verifier']) {
+    assert.match(text('.opencode/agents/' + role + '.md'), /^mode:\s*subagent\s*$/m);
+  }
+  const skill = text('.opencode/skills/' + project + '/SKILL.md');
+  assert.match(skill, /^name:\s*delivery-time-shap\s*$/m);
+  assert.doesNotMatch(skill, /https?:\/\/|[A-Za-z]:[/\\]/u);
+  const orders = ['sample-train-deliveries.csv', 'sample-evaluation-deliveries.csv'].map(name =>
+    text(name).trim().split(/\r?\n/u).slice(1).map(row => row.split(',')[0]));
+  assert.deepEqual(orders.map(rows => rows.length), [40, 4]);
+  assert.equal(new Set(orders.flat()).size, 44);
+
+  const locked = Array.from(text('requirements.lock').matchAll(/--hash=sha256:([a-f0-9]{64})/gu), match => match[1]);
+  const wheels = Object.entries(entries).filter(([path]) => path.startsWith(project + '/wheels/') && path.endsWith('.whl'));
+  assert.ok(wheels.some(([path]) => /shap-.*-cp312-abi3-win_amd64\.whl$/u.test(path)));
   const hashes = wheels.map(([, bytes]) => createHash('sha256').update(bytes).digest('hex'));
   assert.deepEqual(hashes.sort(), locked.sort());
 });

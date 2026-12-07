@@ -1,0 +1,17 @@
+README.md
+THIRD_PARTY_NOTICES.md
+PHILOSOPHY.md
+index.html
+poster-app.js
+poster-art.js
+sample-preset.json
+vendor/p5.min.js
+vendor/p5-LICENSE.txt
+generate_for_agent.py
+package_project.py
+release-files.txt
+.opencode/skills/flow-poster/SKILL.md
+.opencode/skills/flow-poster/references/algorithmic-art/SKILL.md
+.opencode/skills/flow-poster/references/algorithmic-art/LICENSE.txt
+.opencode/skills/flow-poster/references/algorithmic-art/templates/viewer.html
+.opencode/skills/flow-poster/references/algorithmic-art/templates/generator_template.js

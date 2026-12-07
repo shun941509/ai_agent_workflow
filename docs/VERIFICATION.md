@@ -1,5 +1,29 @@
 # Windows 인수 검증 기록
 
+## 흐름무늬 포스터 제작기 · 2026-12-07
+
+기존 예제 ZIP 16개의 파일 목록과 Skill 원문, 저장소의 실습 정의에서 `algorithmic-art` 연결을 찾지 못했다. 기존 자료에는 설치 목록과 외부 Skill 가이드의 소개가 있었다. 새 예제는 원본 Skill과 라이선스를 동봉하고, 시드가 있는 흐름장과 선 밀도·굽이·색 조합을 바꿀 수 있는 포스터 HTML을 만든다. [예제 안내](../examples/flow-poster/README.md) · [동봉 Skill 검사](../tests/project-template-skills.test.ts)
+
+Windows Chrome의 1,280px·1,440px 창과 640px·720px 분할 창에서 HTML 파일을 오프라인으로 열고 키보드로 조작했다. 시드를 바꾸고 원래 값으로 돌렸을 때 1,200 × 900 캔버스의 픽셀이 일치했고, 바꾼 설정이 화면에 반영되고 PNG가 저장됐다. 같은 빌드의 작업실에서 카탈로그 미리보기, 웹 데모 주소와 ZIP 다운로드를 대조했다. [포스터 시험](../tests/flow-poster-browser.ts) · [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+추출한 ZIP의 Skill 훅을 시험 입력으로 호출해 기본 설정과 사용자 설정을 Python 실행기가 실제 결과 ZIP으로 만드는지 확인했다. 잘못된 설정은 실패하며 기존 결과를 보존했다. OpenCode 실제 모델 연결은 시험하지 않았다. 프로덕션 빌드, 동봉 Skill 시험 4개와 Astryx 빌드 검사가 통과했다.
+
+## 예제 템플릿과 예제 프로젝트 분리 · 2026-12-07
+
+Windows Chrome의 1,280px·1,440px 창과 640px·720px 분할 창에서 **예제 → 예제 프로젝트**를 열었다. 키보드로 프로젝트를 선택해 목록 오른쪽 또는 아래의 미리보기를 확인했다. 프로젝트 16개의 미리보기와 명령을 대조하고, 내려받은 ZIP을 각각 배포 파일과 바이트 단위로 비교했다. **예제 템플릿**에서 적용한 실습 필터가 **예제 프로젝트**에는 적용되지 않았으며, 브라우저 뒤로 가기로 돌아오면 실습 필터가 복원됐다. 앞으로 가기와 새로고침으로도 새 메뉴를 열 수 있었다. [카탈로그 브라우저 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+자동 테스트 686개, 타입 검사, 격리 프로덕션 빌드가 통과했다. Astryx는 빌드의 CSS에서 Core 스타일을 확인했으며 실패 0건이었다. 가이드와 홈 실습 브라우저 시험도 통과했다. 전체 브라우저 스모크는 게시 버전 실습 사본의 안내에서 ‘첫 버전’ 문구를 찾지 못해 중단됐다. 해당 스모크의 메뉴 순서, 키보드 포커스, 가이드 복귀 시나리오를 따로 실행해 통과했다. [가이드 브라우저 시험](../tests/workflow-guide-browser.ts) · [홈 실습 브라우저 시험](../tests/home-lesson-browser.ts) · [작업실 스모크](../tests/browser-smoke.ts)
+
+## SHAP 방식으로 예상 배송 시간을 올리고 내린 항목 확인하기 · 2026-12-07
+
+Windows x64 Python 3.13에서 동봉 SHAP 0.54.1과 scikit-learn 1.9.1을 패키지 인덱스 없이 설치했다. 학습 주문 40건과 평가 주문 4건이 서로 겹치지 않는지 확인했다. 샘플 `A-017`은 기준 35분에 거리 −5분, 대기 주문 +10분을 더해 40분으로 예측했다. 실제 43분과의 절대오차는 3분, 평가 주문 전체의 평균 절대오차는 2.5분이다. 네 CLI 시험에서 학습 데이터 기준 유지, 평가 실제값의 검증 단계 사용, 원본 행 번호, 주문 ID 충돌과 변경된 산출물 검출을 확인했다. [실행 안내](../examples/delivery-time-shap/README.md) · [CLI 시험](../examples/delivery-time-shap/tests/test_cli.py)
+
+실제 결과로 카탈로그 미리보기를 생성했다. 배포 ZIP과 추출한 동봉 파일로 다시 만든 ZIP의 SHA-256이 같았다. 기본 작업실을 갱신한 뒤 다운로드 응답이 배포 파일과 일치하는지 확인했다. 프로덕션 빌드와 동봉 Skill 검사 4개가 통과했다. [미리보기](../public/project-previews/delivery-time-shap.png) · [동봉 Skill 검사](../tests/project-template-skills.test.ts)
+
+Windows 데스크톱 브라우저에서 1,280px·1,440px 창의 키보드 선택, 미리보기, 설명, 공식 문서 링크와 ZIP 다운로드를 확인했다. 640px·720px 분할 창에서도 미리보기와 다운로드 링크를 확인했다. Astryx 검사에서 빌드에 Astryx 스타일이 포함됐음을 확인했다. [카탈로그 시험](../tests/equipment-inspection-recovery-catalog-browser.ts)
+
+Windows OpenCode 1.19.6에서 PC 내부 모의 모델로 동봉 Skill 호출과 두 하위 Agent의 별도 세션을 확인했다. 첫 실행은 동봉 패키지로 Python 환경을 만들었다. 설명·검증 Agent가 같은 모델과 해시를 사용했고, 한글·공백·앰퍼샌드가 있는 CSV 경로도 처리했다. 기본 `qwen3:8b`의 실제 응답은 이 시험 범위에 포함하지 않았다. [네이티브 OpenCode 시험](../tests/delivery-time-shap-native.mjs)
+
 ## scikit-learn 방식으로 부품 불량 예측 모델 검증하기 · 2026-12-07
 
 Windows x64 Python 3.13 환경에 배포 ZIP에 담긴 scikit-learn 1.9.1과 고정 의존성을 패키지 인덱스 없이 설치했다. 샘플 학습은 4개 제조 로트의 80건, 평가는 다른 2개 로트의 20건을 사용했다. 두 모델의 정확도는 18/20건(90%)이었다. 기준선은 불량 0/2건, 놓침 2건, 정상 오탐 0건을 기록했고 결정 트리는 불량 2/2건, 놓침 0건, 정상 오탐 2건을 기록했다. 평가 ZIP에서 원본 행과 부품별 두 예측을 대조했다. CLI 시험 5개에서 제조 로트·부품 중복, 변경된 후보, 원본 행과 입력 보존을 확인했다. [실행 안내](../examples/part-defect-eval/README.md) · [CLI 시험](../examples/part-defect-eval/tests/test_cli.py)
@@ -68,7 +92,7 @@ Windows Chrome의 1,280px·1,440px 창에서 새 항목을 키보드로 선택�
 
 Anki 안내 개정에서는 카탈로그 제목과 복습 방식 설명, 공식 가져오기 링크, 샘플 미리보기, 동봉 설명서를 대조했다. 샘플 UTF-8 TSV의 질문·답변 두 열과 안내에 적힌 탭 구분 및 노트 유형을 공식 매뉴얼에서 확인했다. 이 PC에 데스크톱 Anki 설치본이 없어 앱에서 직접 가져오는 시험은 생략했다. [동봉 설명서](../examples/guideline-flashcards/README.md) · [Anki 공식 가져오기 안내](https://docs.ankiweb.net/manual/importing/text-files)
 
-카탈로그와 배포 ZIP의 설명서에서 Anki 복습 기능을 먼저 소개하고, 같은 기능을 업무 지침 예제로 실습하는 흐름을 확인했다. Windows Chrome의 1,280px·1,440px 창에서 새 설명과 다운로드 파일을 대조했다. 배포 ZIP 안의 설명서도 원본과 일치했다. [카탈로그](../src/ui/guide/TemplateIndex.tsx) · [동봉 설명서](../examples/guideline-flashcards/README.md)
+카탈로그와 배포 ZIP의 설명서에서 Anki 복습 기능을 먼저 소개하고, 같은 기능을 업무 지침 예제로 실습하는 흐름을 확인했다. Windows Chrome의 1,280px·1,440px 창에서 새 설명과 다운로드 파일을 대조했다. 배포 ZIP 안의 설명서도 원본과 일치했다. [카탈로그](../src/ui/guide/ExampleProjects.tsx) · [동봉 설명서](../examples/guideline-flashcards/README.md)
 
 ## 이미지 무손실 최적화 · 2026-12-06
 

@@ -609,6 +609,7 @@ async function exercise() {
       ['공유받은 Agent에 질문하기', '공유 Agent', '/?view=shared'],
       ['공유받은 자료 연결하기', '공유 도구 및 자료', '/?view=shared-assets'],
       ['완성 예제로 연습하기', '예제 템플릿', '/?view=templates'],
+      ['예제 프로젝트 내려받기', '예제 프로젝트', '/?view=example-projects'],
       ['처음부터 따라 해 보기', '가이드', '/?view=guide&section=start&step=1'],
       ['업무에 맞는 Skill 배우기', '외부 Skill 추천', '/?view=skill-guides'],
     ];

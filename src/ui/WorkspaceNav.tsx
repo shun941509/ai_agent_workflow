@@ -13,6 +13,7 @@ export const workspaceLabels = {
   'local-flows': '외부 프로젝트 흐름도',
   projects: '내 Agent',
   templates: '예제 템플릿',
+  'example-projects': '예제 프로젝트',
   assets: '도구 및 자료',
   shared: '공유 Agent',
   'shared-assets': '공유 도구 및 자료',
@@ -128,6 +129,7 @@ export function WorkspaceNav({
             <div role="group" aria-labelledby="workspace-examples-menu">
               <h2 id="workspace-examples-menu">예제</h2>
               {pageButton('templates', 'book')}
+              {pageButton('example-projects', 'grid')}
             </div>
             <div role="group" aria-labelledby="workspace-help-menu">
               <h2 id="workspace-help-menu">도움말</h2>

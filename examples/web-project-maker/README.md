@@ -13,7 +13,7 @@ Agent가 `web-project` Skill을 호출하면 `output/generated-web-app.zip`이 �
 
 ## 1. 제작기 실행
 
-1. Studio의 **예제 템플릿 → 웹 개발 → 전문가 → 웹 프로젝트 제작기**에서 **제작기 소스 ZIP 내려받기**를 선택한다. 받은 ZIP을 쓰기 가능한 폴더에 **모두 압축 풀기** 한다.
+1. Studio의 **예제 → 예제 프로젝트 → 웹 프로젝트 제작기**에서 **제작기 소스 ZIP 내려받기**를 선택한다. 받은 ZIP을 쓰기 가능한 폴더에 **모두 압축 풀기** 한다.
 2. `web-project-maker` 폴더에서 **start.cmd**를 두 번 누른다. 또는 그 폴더의 PowerShell에서 `python run.py`를 실행한다. Python 3.11 이상과 내장 SQLite 모듈이 필요하다. 기존 설치는 `python -c "import sys, sqlite3; print(sys.version, sqlite3.sqlite_version)"`으로 확인할 수 있다.
 3. 서버 창을 열어 둔 채 브라우저에서 **http://127.0.0.1:8780**을 연다. 별도 설치, 로그인, API 키는 필요하지 않다.
 

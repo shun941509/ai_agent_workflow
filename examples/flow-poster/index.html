@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>흐름무늬 포스터 제작기</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      --color-paper: oklch(96% .018 87);
+      --color-panel: oklch(98% .013 91);
+      --color-ink: oklch(24% .031 161);
+      --color-subtle: oklch(40% .027 150);
+      --color-rule: oklch(78% .028 122);
+      --color-accent: oklch(35% .086 158);
+      --color-accent-hover: oklch(29% .075 158);
+      --color-accent-ink: oklch(99% .015 90);
+      --color-wash: oklch(91% .032 129);
+      --color-warm: oklch(45% .108 41);
+      --space-1: .25rem;
+      --space-2: .5rem;
+      --space-3: .75rem;
+      --space-4: 1rem;
+      --space-5: 1.25rem;
+      --space-6: 1.5rem;
+      --space-8: 2rem;
+      --radius-control: .375rem;
+      --rule: .0625rem;
+      --font-mono: ui-monospace, Consolas, monospace;
+      margin: 0;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      font: 1rem/1.55 "Malgun Gothic", system-ui, sans-serif;
+    }
+
+    h1, h2, p, figure { margin: 0; }
+
+    .masthead, .studio {
+      width: min(100% - clamp(2rem, 6vw, 5rem), 82rem);
+      margin-inline: auto;
+    }
+
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-4);
+      padding-block: var(--space-6) var(--space-4);
+      border-bottom: var(--rule) solid var(--color-rule);
+    }
+
+    h1 {
+      font: 700 clamp(1.75rem, 3.35vw, 2.75rem)/1.2 Georgia, "Batang", serif;
+      letter-spacing: -.06em;
+      overflow-wrap: anywhere;
+    }
+
+    .format, output {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .format {
+      flex: none;
+      color: var(--color-subtle);
+      font-size: .8125rem;
+      white-space: nowrap;
+    }
+
+    .studio {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 20rem);
+      align-items: start;
+      gap: clamp(var(--space-4), 3vw, var(--space-8));
+      padding-block: var(--space-5) var(--space-8);
+    }
+
+    .print { min-width: 0; }
+
+    .paper {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      aspect-ratio: 4 / 3;
+      padding: clamp(var(--space-2), 1.3vw, var(--space-4));
+      border: var(--rule) solid var(--color-rule);
+      background: var(--color-wash);
+    }
+
+    .paper canvas {
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+      box-shadow: 0 .2rem .5rem oklch(24% .031 161 / .18);
+    }
+
+    figcaption {
+      padding-block: var(--space-2);
+      color: var(--color-subtle);
+      font-size: .875rem;
+      overflow-wrap: anywhere;
+    }
+
+    #poster-status[data-error] { color: var(--color-warm); }
+
+    .controls {
+      min-width: 0;
+      padding-inline: var(--space-5);
+      background: var(--color-panel);
+      border: var(--rule) solid var(--color-rule);
+      border-top: .1875rem solid var(--color-accent);
+    }
+
+    .controls > section { padding-block: var(--space-4); }
+
+    .controls > section + section { border-top: var(--rule) solid var(--color-rule); }
+
+    h2 {
+      margin-bottom: var(--space-2);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -.035em;
+    }
+
+    form, .split, .slider label, .palette-row {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    form, .slider label, .palette-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stack { display: grid; gap: var(--space-2); }
+
+    button, select, input[type="number"] {
+      min-width: 0;
+      min-height: 2.5rem;
+      border: var(--rule) solid var(--color-rule);
+      border-radius: var(--radius-control);
+      background: var(--color-panel);
+      color: var(--color-ink);
+      font: inherit;
+    }
+
+    button, select { cursor: pointer; }
+
+    button {
+      padding-inline: var(--space-2);
+      font-size: .875rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--color-accent);
+      background: var(--color-wash);
+    }
+
+    button:disabled {
+      color: var(--color-subtle);
+      cursor: default;
+      opacity: .7;
+    }
+
+    .primary {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+    }
+
+    .primary:hover {
+      border-color: var(--color-accent-hover);
+      background: var(--color-accent-hover);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding-inline: var(--space-3);
+      font-family: var(--font-mono);
+      font-weight: 650;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 1.5rem;
+      margin: 0;
+      accent-color: var(--color-accent);
+      cursor: pointer;
+    }
+
+    select { width: 100%; padding-inline: var(--space-2); }
+
+    :focus-visible {
+      outline: .1875rem solid var(--color-warm);
+      outline-offset: .125rem;
+    }
+
+    .slider + .slider { margin-top: var(--space-2); }
+    .slider label { align-items: baseline; }
+
+    .slider output {
+      min-width: 3.5ch;
+      color: var(--color-subtle);
+      text-align: right;
+    }
+
+    .palette-row { align-items: stretch; }
+    .palette {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1rem);
+      gap: .1875rem;
+      align-items: center;
+    }
+
+    .palette i {
+      display: block;
+      height: 1rem;
+      border: var(--rule) solid var(--color-rule);
+      border-radius: 50%;
+      background: var(--swatch);
+    }
+
+    .palette[data-palette="tide"] i:nth-child(1) { --swatch: rgb(49 108 123); }
+    .palette[data-palette="tide"] i:nth-child(2) { --swatch: rgb(105 194 179); }
+    .palette[data-palette="tide"] i:nth-child(3) { --swatch: rgb(246 185 132); }
+    .palette[data-palette="copper"] i:nth-child(1) { --swatch: rgb(158 78 54); }
+    .palette[data-palette="copper"] i:nth-child(2) { --swatch: rgb(213 126 85); }
+    .palette[data-palette="copper"] i:nth-child(3) { --swatch: rgb(225 172 112); }
+    .palette[data-palette="lichen"] i:nth-child(1) { --swatch: rgb(74 113 66); }
+    .palette[data-palette="lichen"] i:nth-child(2) { --swatch: rgb(153 177 109); }
+    .palette[data-palette="lichen"] i:nth-child(3) { --swatch: rgb(204 155 110); }
+
+    @media (max-width: 50rem) {
+      .studio { grid-template-columns: minmax(0, 1fr); }
+      .masthead { flex-wrap: wrap; gap: var(--space-2); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <h1>흐름무늬 포스터 제작기</h1>
+    <p class="format">PNG · 1200 × 900</p>
+  </header>
+  <main class="studio">
+    <figure class="print">
+      <section class="paper" id="poster-mount" aria-label="포스터 미리보기"></section>
+      <figcaption id="poster-status" aria-live="polite" aria-atomic="true">포스터를 그리고 있습니다.</figcaption>
+      <noscript><p>포스터를 만들려면 브라우저에서 JavaScript를 켜세요.</p></noscript>
+    </figure>
+    <aside class="controls" aria-label="포스터 설정" inert>
+      <section class="stack" aria-labelledby="seed-label">
+        <h2 id="seed-label"><label for="seed">시드</label></h2>
+        <form id="seed-form">
+          <input type="number" id="seed" min="1" max="999999" step="1" value="314159" required>
+          <button type="submit">시드 적용</button>
+        </form>
+        <section class="split" aria-label="시드 이동">
+          <button type="button" id="previous-seed">이전 시드</button>
+          <button type="button" id="next-seed">다음 시드</button>
+        </section>
+        <button type="button" id="random-seed">무작위 시드</button>
+      </section>
+      <section aria-labelledby="pattern-label">
+        <h2 id="pattern-label">무늬</h2>
+        <section class="slider">
+          <label for="density">선 밀도 <output id="density-value" for="density" aria-hidden="true">520</output></label>
+          <input type="range" id="density" min="160" max="1000" step="1" value="520">
+        </section>
+        <section class="slider">
+          <label for="curl">굽이 <output id="curl-value" for="curl" aria-hidden="true">58</output></label>
+          <input type="range" id="curl" min="0" max="100" step="1" value="58">
+        </section>
+      </section>
+      <section aria-labelledby="palette-label">
+        <h2 id="palette-label"><label for="palette">색 조합</label></h2>
+        <section class="palette-row">
+          <select id="palette">
+            <option value="tide">물결</option>
+            <option value="copper">구리</option>
+            <option value="lichen">이끼</option>
+          </select>
+          <b class="palette" data-palette="tide" aria-hidden="true"><i></i><i></i><i></i></b>
+        </section>
+      </section>
+      <section class="stack" aria-label="포스터 저장과 초기화">
+        <section class="split">
+          <button type="button" id="redraw">다시 그리기</button>
+          <button type="button" id="reset">초기화</button>
+        </section>
+        <button type="button" class="primary" id="download" disabled>PNG 내려받기</button>
+      </section>
+    </aside>
+  </main>
+  <script src="vendor/p5.min.js"></script>
+  <script src="poster-art.js"></script>
+  <script>window.FLOW_POSTER_PRESET = null;</script>
+  <script src="poster-app.js"></script>
+</body>
+</html>

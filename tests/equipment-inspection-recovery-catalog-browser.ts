@@ -126,17 +126,45 @@ try {
         { title:'DuckDB 방식으로 발주·입고를 맞춰 미입고 수량 찾기', file:'receipt-reconcile.zip', link:'발주·입고 대조 ZIP 내려받기', command:'/receipt-reconcile' },
         { title:'DVC 방식으로 주간 보고서에 쓴 데이터 판본 보관하고 집계 재현하기', file:'report-snapshot.zip', link:'주간 보고서 판본 재현 ZIP 내려받기', command:'/report-snapshot' },
         { title:'scikit-learn 방식으로 부품 불량 예측 모델 검증하기', file:'part-defect-eval.zip', link:'부품 불량 예측 검증 ZIP 내려받기', command:'/part-defect-eval' },
+        { title:'SHAP 방식으로 예상 배송 시간을 올리고 내린 항목 확인하기', file:'delivery-time-shap.zip', link:'배송 시간 기여도 검증 ZIP 내려받기', command:'/delivery-time-shap' },
         { title:'웹 대시보드 사이트 제작기', file:'web-dashboard-site-maker.zip', link:'대시보드 제작기 ZIP 내려받기', command:'/web-dashboard-site' },
+        { title:'흐름무늬 포스터 제작기', file:'flow-poster.zip', link:'포스터 제작기 ZIP 내려받기', command:'/flow-poster' },
       ];
       await registerBrowserAccount(context);
       if (useWorker) await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
       const docs = useWorker ? await advancedFiles(context) : undefined;
       const page = await context.newPage();
       await page.goto('/?view=templates');
-      await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'웹 개발'});
-      const projectList = page.getByRole('region',{name:'프로젝트 템플릿',exact:true});
+      const examples = page.getByRole('group',{name:'예제',exact:true});
+      const projectsMenu = examples.getByRole('button',{name:'예제 프로젝트',exact:true});
+      const templatesMenu = examples.getByRole('button',{name:'예제 템플릿',exact:true});
+      const projectsHeading = page.getByRole('heading',{name:'예제 프로젝트',level:1,exact:true});
+      const projectList = page.getByRole('region',{name:'프로젝트 목록',exact:true});
       const preview = page.getByRole('region',{name:'프로젝트 미리보기',exact:true});
+      const level = page.getByRole('combobox',{name:'실습 수준',exact:true});
+      const topic = page.getByRole('combobox',{name:'실습 주제',exact:true});
+      const menu = page.getByRole('button',{name:'작업실 메뉴',exact:true});
+      await expect(templatesMenu).toHaveAttribute('aria-current','page');
+      await level.selectOption({label:'고급'});
+      await topic.selectOption({label:'도서관'});
+      await expect(projectList).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
+      await projectsMenu.press('Enter');
+      await expect(page).toHaveURL('/?view=example-projects');
+      await expect(projectsMenu).toHaveAttribute('aria-current','page');
+      await expect(projectsHeading).toBeVisible();
+      await expect(level).toHaveCount(0);
+      await expect(topic).toHaveCount(0);
       await expect(projectList.getByRole('button')).toHaveCount(sourceProjects.length);
+      await page.goBack();
+      await expect(templatesMenu).toHaveAttribute('aria-current','page');
+      await expect(level).toHaveValue('고급');
+      await expect(topic).toHaveValue('도서관');
+      await expect(preview).toHaveCount(0);
+      await page.goForward();
+      await expect(projectsHeading).toBeVisible();
+      await page.reload();
+      await expect(projectsMenu).toHaveAttribute('aria-current','page');
       await expect(preview.getByRole('heading',{name:sourceProjects[0].title,exact:true})).toBeVisible();
       const lastStep = preview.getByRole('listitem').last();
       assert.equal(await lastStep.evaluate(step => getComputedStyle(step,'::before').flexShrink), '0');
@@ -148,10 +176,6 @@ try {
         await expect.poll(() => preview.getByRole('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
         await page.screenshot({path:join(process.env.STUDIO_SCREENSHOTS,'template-b-' + width + '.png')});
       }
-      await page.getByRole('combobox',{name:'실습 수준'}).selectOption({label:'고급'});
-      await expect(projectList).toHaveCount(0);
-      await expect(preview).toHaveCount(0);
-      await page.getByRole('combobox',{name:'실습 수준'}).selectOption({label:'전문가'});
       for (const project of sourceProjects) {
         const archive = await context.request.get('/' + project.file);
         assert.equal(archive.status(),200);
@@ -235,22 +259,48 @@ try {
           await expect(classificationGuide).toHaveAttribute('href','https://scikit-learn.org/stable/auto_examples/model_selection/plot_confusion_matrix.html');
           await expect(classificationGuide).toHaveAttribute('target','_blank');
         }
+        if (project.file === 'delivery-time-shap.zip') {
+          const model = preview.getByText('SHAP은 모델 예측값이 기준보다 얼마나 높아지거나 낮아졌는지 항목별로 보여 줍니다.', {exact:false});
+          await expect(model).toBeVisible();
+          await expect(model).toContainText('로컬 학습 CSV');
+          await expect(model).toContainText('다른 주문을 담은 평가 CSV');
+          await expect(model).toContainText('기준 시간은 학습 데이터에서 정합니다.');
+          const explanation = preview.getByText('설명 Agent는 주문별 예측 시간과', {exact:false});
+          await expect(explanation).toBeVisible();
+          await expect(explanation).toContainText('샘플 A-017은 기준 35분에서 배송 거리 2km가 5분을 내리고 대기 주문 5건이 10분을 올려 40분으로 예측됩니다.');
+          const verification = preview.getByText('검증 Agent는 기준 시간과 기여도의 합이', {exact:false});
+          await expect(verification).toBeVisible();
+          await expect(verification).toContainText('실제 43분으로 절대오차가 3분');
+          await expect(verification).toContainText('평가 4건의 평균 절대오차는 2.5분');
+          await expect(verification).toContainText('predictions.csv, contributions.csv, validation.md');
+          await expect(preview.getByRole('listitem').filter({hasText:'OpenCode에서 설명 Agent와 검증 Agent 실행'})).toBeVisible();
+          const shapGuide = preview.getByRole('link',{name:'SHAP TreeExplainer 공식 문서 (새 창)',exact:true});
+          await expect(shapGuide).toHaveAttribute('href','https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html');
+          await expect(shapGuide).toHaveAttribute('target','_blank');
+        }
+        if (project.file === 'flow-poster.zip') {
+          const demo = preview.getByRole('link',{name:'웹 데모 열기',exact:true});
+          await expect(demo).toHaveAttribute('href','/examples/flow-poster.html');
+          const html = await context.request.get('/examples/flow-poster.html');
+          assert.equal(html.status(),200);
+          assert.match(await html.text(), /흐름무늬 포스터 제작기/);
+        }
         const downloadEvent = page.waitForEvent('download');
         await preview.getByRole('link',{name:project.link}).press('Enter');
         const download = await downloadEvent;
         assert.equal(download.suggestedFilename(),project.file);
         assert.deepEqual(await readFile(await download.path()),await readFile('public/' + project.file));
       }
+      await page.setViewportSize({width:width/2,height:900});
+      await menu.press('Enter');
+      await expect(projectsMenu).toHaveAttribute('aria-current','page');
+      await menu.press('Escape');
+      await expect(projectsMenu).toBeHidden();
+      await projectList.getByRole('button',{name:'웹 대시보드 사이트 제작기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'대시보드 제작기 ZIP 내려받기'})).toBeVisible();
       const referenceDemo = preview.getByRole('link',{name:'Dashboard Builder 공개 참고 데모 (새 창)',exact:true});
       await expect(referenceDemo).toHaveAttribute('href','https://nateriera.github.io/dashboard-builder/');
       await expect(referenceDemo).toHaveAttribute('target','_blank');
-      await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'도서관'});
-      await expect(projectList).toHaveCount(0);
-      await expect(preview).toHaveCount(0);
-      await page.getByRole('combobox',{name:'실습 주제'}).selectOption({label:'웹 개발'});
-      await page.setViewportSize({width:width/2,height:900});
-      await projectList.getByRole('button',{name:'웹 대시보드 사이트 제작기',exact:true}).press('Enter');
-      await expect(preview.getByRole('link',{name:'대시보드 제작기 ZIP 내려받기'})).toBeVisible();
       await expect(referenceDemo).toBeVisible();
       await projectList.getByRole('button',{name:'Agent 답변 변경 검증기',exact:true}).press('Enter');
       await expect(preview.getByRole('link',{name:'답변 변경 검증기 ZIP 내려받기',exact:true})).toBeVisible();
@@ -272,10 +322,22 @@ try {
       await projectList.getByRole('button',{name:'scikit-learn 방식으로 부품 불량 예측 모델 검증하기',exact:true}).press('Enter');
       await expect(preview.getByRole('img')).toHaveAttribute('src','/project-previews/part-defect-eval.png');
       await expect(preview.getByRole('link',{name:'부품 불량 예측 검증 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'SHAP 방식으로 예상 배송 시간을 올리고 내린 항목 확인하기',exact:true}).press('Enter');
+      await expect(preview.getByRole('img')).toHaveAttribute('src','/project-previews/delivery-time-shap.png');
+      await expect(preview.getByRole('link',{name:'배송 시간 기여도 검증 ZIP 내려받기',exact:true})).toBeVisible();
+      await projectList.getByRole('button',{name:'흐름무늬 포스터 제작기',exact:true}).press('Enter');
+      await expect(preview.getByRole('link',{name:'웹 데모 열기',exact:true})).toBeVisible();
       const splitList = await projectList.boundingBox();
       const splitPreview = await preview.boundingBox();
       assert.ok(splitList && splitPreview && splitPreview.y >= splitList.y + splitList.height, '분할 창에는 목록 아래에 미리보기가 있어야 합니다.');
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '분할 창에서 템플릿 목록이 옆으로 넘치지 않아야 합니다.');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '분할 창에서 예제 프로젝트 목록이 옆으로 넘치지 않아야 합니다.');
+      await menu.press('Enter');
+      await templatesMenu.press('Enter');
+      await expect(page).toHaveURL('/?view=templates');
+      await expect(projectList).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
+      await topic.selectOption({label:'웹 개발'});
+      await level.selectOption({label:'전문가'});
       await page.locator('[data-lesson-trigger="equipment-inspection-recovery"]').press('Enter');
       const guide = page.getByRole('dialog',{name:titles.lesson});
       await expect(guide.getByRole('region',{name:'연결된 Skill'}).locator('dt')).toHaveCount(6);
@@ -291,5 +353,5 @@ try {
       if (docs) await checkWorkspace(page,docs,receipt,width);
     } finally { await context.close(); }
   }
-  console.log('PASS 웹 개발 전문가 사본과 독립 실습 열기' + (useWorker?' · 고급의 실제 두 파일과 여섯 시도의 기록을 전문가 결과로 전달':''));
+  console.log('PASS 예제 프로젝트 미리보기·ZIP과 예제 템플릿 전문가 실습' + (useWorker?' · 고급의 실제 두 파일과 여섯 시도의 기록을 전문가 결과로 전달':''));
 } finally { await browser.close(); }

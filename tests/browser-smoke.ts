@@ -1555,13 +1555,13 @@ async function checkEditorNavigation() {
     async function checkRail(current: string) {
       await expect(nav.getByRole('button')).toHaveText([
         '작업실 홈', 'Workflow 편집기', '외부 프로젝트 흐름도', '내 Agent', '도구 및 자료',
-        '공유 Agent', '공유 도구 및 자료', '예제 템플릿', '가이드', '외부 Skill 추천',
+        '공유 Agent', '공유 도구 및 자료', '예제 템플릿', '예제 프로젝트', '가이드', '외부 Skill 추천',
       ]);
       await expect(nav.getByRole('heading', { level: 2 })).toHaveText(['공유', '예제', '도움말']);
       await expect(nav.getByRole('group', { name: '공유', exact: true }).getByRole('button'))
         .toHaveText(['공유 Agent', '공유 도구 및 자료']);
       await expect(nav.getByRole('group', { name: '예제', exact: true }).getByRole('button'))
-        .toHaveText(['예제 템플릿']);
+        .toHaveText(['예제 템플릿', '예제 프로젝트']);
       await expect(nav.getByRole('group', { name: '도움말', exact: true }).getByRole('button'))
         .toHaveText(['가이드', '외부 Skill 추천']);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(current);
@@ -1590,7 +1590,7 @@ async function checkEditorNavigation() {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '내 작업실', exact: true })).toBeVisible({ timeout: 60000 });
     await checkDesktopWindows('작업실 홈');
-    for (const label of ['작업실 홈', '내 Agent', '도구 및 자료', '예제 템플릿', '공유 도구 및 자료', '공유 Agent']) {
+    for (const label of ['작업실 홈', '내 Agent', '도구 및 자료', '예제 템플릿', '예제 프로젝트', '공유 도구 및 자료', '공유 Agent']) {
       await menu(label).click();
       await checkRail(label);
       await menu('가이드').click();

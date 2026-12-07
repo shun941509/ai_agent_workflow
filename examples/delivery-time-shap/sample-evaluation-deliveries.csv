@@ -1,0 +1,5 @@
+order_id,distance_km,queued_orders,delivery_minutes
+A-016,2,1,22
+A-017,2,5,43
+A-018,8,1,32
+A-019,8,5,47

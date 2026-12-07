@@ -63,6 +63,7 @@ import ExternalSkillGuides from './ExternalSkillGuides';
 import WorkspaceHome from './WorkspaceHome';
 import type { FlowExample } from '../domain/local-flow/types';
 import { TemplateIndex } from './guide/TemplateIndex';
+import { ExampleProjects } from './guide/ExampleProjects';
 import desk from './home/WorkspaceDesk.module.css';
 import LessonHandout from './guide/LessonHandout';
 import type { GuideLesson } from './WorkflowGuide';
@@ -1502,6 +1503,7 @@ export default function Studio({accountId, flowExamples}: {accountId:string; flo
                 onLevel={level => { setLevelFilter(level); rememberWorkspacePosition({level}); }}
                 onTopic={topic => { setTopicFilter(topic); rememberWorkspacePosition({topic}); }}
                 renderLesson={lessonCard} />}
+              {view === 'example-projects' && <ExampleProjects />}
               {(view === 'projects' || view === 'shared') && (
                 <section className="project-directory">
                   <header className="section-heading first">

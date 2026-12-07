@@ -1,0 +1,16 @@
+.opencode/agents/delivery-coordinator.md
+.opencode/agents/delivery-explainer.md
+.opencode/agents/delivery-verifier.md
+.opencode/commands/delivery-time-shap.md
+.opencode/skills/delivery-time-shap/SKILL.md
+README.md
+bootstrap_runtime.py
+generate_for_agent.py
+opencode.json
+package_project.py
+project-skill-runner.mjs
+release-files.txt
+requirements.lock
+sample-evaluation-deliveries.csv
+sample-train-deliveries.csv
+zip_files.py
